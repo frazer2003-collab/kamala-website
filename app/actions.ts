@@ -2350,8 +2350,10 @@ function formatBookingEmailDate(iso: string) {
 }
 
 export type WalkInBookingState = {
-  status: "idle" | "error";
+  status: "idle" | "error" | "redirect";
   error?: string;
+  /** Client navigates here after a successful create (avoids redirect()+useActionState miss). */
+  redirectTo?: string;
   values: {
     guestName: string;
     guestPhone: string;
@@ -2659,8 +2661,13 @@ export async function createWalkInBooking(
   revalidatePath("/staff");
   revalidatePath("/staff/calendar");
   revalidatePath("/staff/reservations");
-  redirect(
-    calendarHrefFromFormData(formData, {
+  // Return a URL for the client to router.replace — redirect() inside
+  // useActionState often fails to navigate on the first Save (staff had to
+  // press twice), especially after the day panel rewrote the URL with
+  // history.replaceState outside the Next.js router.
+  return {
+    status: "redirect",
+    redirectTo: calendarHrefFromFormData(formData, {
       month: arrival.slice(0, 7),
       booking: data.id,
       extras: {
@@ -2668,7 +2675,8 @@ export async function createWalkInBooking(
         ...(guestEmail !== walkInEmailFallback ? { conversation: "1" } : {}),
       },
     }),
-  );
+    values: walkInValuesFromForm(formData, arrival),
+  };
 }
 
 export async function createRoomBlock(formData: FormData) {

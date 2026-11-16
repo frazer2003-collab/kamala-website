@@ -1,12 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import {
   createWalkInBooking,
   type WalkInBookingState,
 } from "@/app/actions";
 import { BookingSourceField } from "@/components/booking-source-field";
-import { StaffFormBusyBridge } from "@/components/staff-busy";
+import { StaffBusyEffect, StaffFormBusyBridge } from "@/components/staff-busy";
 import { staffCapacityErrorMessage } from "@/lib/booking-overbook";
 import {
   formatBookingSource,
@@ -168,6 +169,7 @@ export function CalendarWalkInForm({
     }),
     [date],
   );
+  const router = useRouter();
   const [state, formAction, pending] = useActionState(createWalkInBooking, initialState);
   const [fields, setFields] = useState(() => fieldsFromValues(initialState.values));
   const [syncedState, setSyncedState] = useState(state);
@@ -176,15 +178,25 @@ export function CalendarWalkInForm({
   const emailRef = useRef<HTMLInputElement>(null);
   const totalRef = useRef<HTMLInputElement>(null);
   const revealTarget = useRef<"email" | "total" | null>(null);
+  const redirecting = state.status === "redirect" && Boolean(state.redirectTo);
+  const busy = pending || redirecting;
 
   // A rejected save returns what staff typed. Adopt it in one update during
   // render rather than a chain of setState calls in an effect.
   if (syncedState !== state) {
     setSyncedState(state);
-    if (state.status !== "idle") {
+    if (state.status === "error") {
       setFields(fieldsFromValues(state.values));
     }
   }
+
+  // Success returns a URL instead of server redirect() so the first Save lands
+  // on the new stay even when the day panel already rewrote the address bar.
+  useEffect(() => {
+    if (state.status === "redirect" && state.redirectTo) {
+      router.replace(state.redirectTo);
+    }
+  }, [router, state]);
 
   const {
     arrival,
@@ -233,7 +245,7 @@ export function CalendarWalkInForm({
       const meta = event.metaKey || event.ctrlKey;
       if (meta && event.key === "Enter") {
         event.preventDefault();
-        if (!canManage || pending) return;
+        if (!canManage || busy) return;
         formRef.current?.requestSubmit();
         return;
       }
@@ -241,13 +253,13 @@ export function CalendarWalkInForm({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        if (!pending) onBack();
+        if (!busy) onBack();
       }
     }
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [canManage, onBack, pending]);
+  }, [busy, canManage, onBack]);
 
   const departureBounds = departureBoundsForArrival(arrival);
 
@@ -326,6 +338,7 @@ export function CalendarWalkInForm({
         ref={formRef}
       >
         <StaffFormBusyBridge />
+        <StaffBusyEffect active={redirecting} message="Opening stay…" />
         <CalendarRangeFields fromIso={fromIso} monthKey={monthKey} toIso={toIso} />
         <input name="room-id" type="hidden" value={roomId} />
         {roomUnitId ? (
@@ -343,7 +356,7 @@ export function CalendarWalkInForm({
               autoCapitalize="words"
               autoComplete="name"
               autoFocus
-              disabled={!canManage || pending}
+              disabled={!canManage || busy}
               id="walk-in-guest-name"
               maxLength={GUEST_NAME_MAX}
               minLength={2}
@@ -360,7 +373,7 @@ export function CalendarWalkInForm({
               aria-describedby={phoneInvalid ? errorId : undefined}
               aria-invalid={phoneInvalid || undefined}
               autoComplete="tel"
-              disabled={!canManage || pending}
+              disabled={!canManage || busy}
               id="walk-in-guest-phone"
               inputMode="tel"
               maxLength={30}
@@ -378,7 +391,7 @@ export function CalendarWalkInForm({
             <input
               aria-describedby={datesInvalid ? errorId : undefined}
               aria-invalid={datesInvalid || undefined}
-              disabled={!canManage || pending}
+              disabled={!canManage || busy}
               id="walk-in-arrival"
               name="arrival"
               onChange={(event) => changeArrival(event.target.value)}
@@ -395,7 +408,7 @@ export function CalendarWalkInForm({
                 undefined
               }
               aria-invalid={datesInvalid || undefined}
-              disabled={!canManage || pending}
+              disabled={!canManage || busy}
               id="walk-in-departure"
               max={departureBounds?.max}
               min={departureBounds?.min}
@@ -421,7 +434,7 @@ export function CalendarWalkInForm({
             <select
               aria-describedby={bedInvalid ? errorId : undefined}
               aria-invalid={bedInvalid || undefined}
-              disabled={!canManage || pending}
+              disabled={!canManage || busy}
               id="walk-in-bed-setup"
               name="bed-setup"
               onChange={(event) =>
@@ -441,7 +454,7 @@ export function CalendarWalkInForm({
             </select>
           </div>
           <BookingSourceField
-            disabled={!canManage || pending}
+            disabled={!canManage || busy}
             id="walk-in-booking-source"
             onChange={(value) =>
               setFields((current) => ({
@@ -468,7 +481,7 @@ export function CalendarWalkInForm({
                 }
                 aria-invalid={emailInvalid || undefined}
                 autoComplete="email"
-                disabled={!canManage || pending}
+                disabled={!canManage || busy}
                 id="walk-in-guest-email"
                 name="guest-email"
                 onChange={(event) => setField("guestEmail", event.target.value)}
@@ -484,7 +497,7 @@ export function CalendarWalkInForm({
             <div className="field-pair field-pair--wide">
               <button
                 className="button button--quiet"
-                disabled={!canManage || pending}
+                disabled={!canManage || busy}
                 onClick={() => {
                   revealTarget.current = "email";
                   setField("showEmail", true);
@@ -508,7 +521,7 @@ export function CalendarWalkInForm({
                     .join(" ")
                 }
                 aria-invalid={totalInvalid || undefined}
-                disabled={!canManage || pending}
+                disabled={!canManage || busy}
                 id="walk-in-custom-total"
                 inputMode="decimal"
                 min={0}
@@ -529,7 +542,7 @@ export function CalendarWalkInForm({
             <div className="field-pair field-pair--wide">
               <button
                 className="button button--quiet"
-                disabled={!canManage || pending}
+                disabled={!canManage || busy}
                 onClick={() => {
                   revealTarget.current = "total";
                   setField("showTotal", true);
@@ -546,7 +559,7 @@ export function CalendarWalkInForm({
           <label htmlFor="walk-in-deposit-paid">
             <input
               checked={depositPaid}
-              disabled={!canManage || pending}
+              disabled={!canManage || busy}
               id="walk-in-deposit-paid"
               name="deposit-paid"
               onChange={(event) =>
@@ -574,7 +587,7 @@ export function CalendarWalkInForm({
                 <label>
                   <input
                     checked={paymentCollectedVia === "cash"}
-                    disabled={!canManage || pending}
+                    disabled={!canManage || busy}
                     name="payment-collected-via"
                     onChange={() => setField("paymentCollectedVia", "cash")}
                     required
@@ -586,7 +599,7 @@ export function CalendarWalkInForm({
                 <label>
                   <input
                     checked={paymentCollectedVia === "thai_bank"}
-                    disabled={!canManage || pending}
+                    disabled={!canManage || busy}
                     name="payment-collected-via"
                     onChange={() => setField("paymentCollectedVia", "thai_bank")}
                     required
@@ -598,7 +611,7 @@ export function CalendarWalkInForm({
                 <label>
                   <input
                     checked={paymentCollectedVia === "stripe"}
-                    disabled={!canManage || pending}
+                    disabled={!canManage || busy}
                     name="payment-collected-via"
                     onChange={() => setField("paymentCollectedVia", "stripe")}
                     required
@@ -618,7 +631,7 @@ export function CalendarWalkInForm({
         <div className="field-pair field-pair--wide">
           <label htmlFor="walk-in-note">Note</label>
           <textarea
-            disabled={!canManage || pending}
+            disabled={!canManage || busy}
             id="walk-in-note"
             name="staff-note"
             onChange={(event) => setField("staffNote", event.target.value)}
@@ -630,14 +643,14 @@ export function CalendarWalkInForm({
         <div className="calendar-day-panel__actions">
           <button
             className="button button--quiet"
-            disabled={pending}
+            disabled={busy}
             onClick={onBack}
             type="button"
           >
             Back
           </button>
-          <button className="button button--primary" disabled={!canManage || pending} type="submit">
-            {pending ? "Saving…" : "Save"}
+          <button className="button button--primary" disabled={!canManage || busy} type="submit">
+            {busy ? "Saving…" : "Save"}
           </button>
         </div>
       </form>

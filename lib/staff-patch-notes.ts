@@ -18,6 +18,20 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-11-16-walk-in-one-save",
+    date: "2026-11-16",
+    title: "New booking saves on first Save",
+    summary:
+      "Creating a calendar booking opens the new stay after one Save — no second press.",
+    image: {
+      src: "/staff/patch-notes/desk-ops.jpg",
+      alt: "Calendar new booking form with a single Save",
+    },
+    changes: [
+      "New booking Save opens the stay on the first press.",
+    ],
+  },
+  {
     id: "2026-11-09-desk-qa-fixes",
     date: "2026-11-09",
     title: "Home links, Finance books, trip pickup, stock hint",
