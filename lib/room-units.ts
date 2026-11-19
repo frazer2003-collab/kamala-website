@@ -257,7 +257,8 @@ export function getRoomUnitById(units: RoomUnit[], unitId: string | null | undef
 }
 
 export function isUnitEligibleForRoom(unit: RoomUnit, roomId: string) {
-  return unit.roomIds.includes(roomId);
+  // Same pool rules as getUnitsForRoomType (chart number lists + roomIds).
+  return getUnitsForRoomType([unit], roomId).length > 0;
 }
 
 export type UnitOccupancy = {

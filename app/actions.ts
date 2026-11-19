@@ -37,6 +37,7 @@ import {
 } from "@/lib/booking-payments";
 import { getBankClaimCardError } from "@/lib/booking-payment-race";
 import { resolveConfirmPaidAt } from "@/lib/booking-confirm";
+import { bookingReservesRoom } from "@/lib/booking-reservation";
 import { isStaffCalendarManageableStay } from "@/lib/staff-calendar-stay";
 import {
   guestBankRefundSentence,
@@ -92,7 +93,10 @@ import {
   STRIPE_BANK_CHARGE_RATE,
 } from "@/lib/payment-pricing";
 import { isBankTransferAvailable } from "@/lib/bank-transfer";
-import { resolveCalendarDoorDrop } from "@/lib/calendar-door-drop";
+import {
+  resolveCalendarDoorDrop,
+  roomIdForDoorAssign,
+} from "@/lib/calendar-door-drop";
 import {
   findUnitAssignmentConflict,
   getAssignableUnitsForStay,
@@ -1221,19 +1225,26 @@ export async function updateConfirmedBooking(
     redirect(`${bookingHref}&error=invalid-dates`);
   }
 
-  const capacity = await checkStayCapacity(
-    typeChange.roomId,
-    arrival,
-    departure,
-    nextRoom.availableCount,
-    { excludeBookingId: bookingId },
-  );
+  // Already-sold stays can change door/type without a new inventory slot.
+  // Park-and-swap needs that: parked holds still count as sold, so can-add-one
+  // wrongly blocked moving a confirmed stay onto the other freed door/type.
+  const dateRangeGrew =
+    arrival < booking.arrival_date || departure > booking.departure_date;
+  if (!bookingReservesRoom(booking) || dateRangeGrew) {
+    const capacity = await checkStayCapacity(
+      typeChange.roomId,
+      arrival,
+      departure,
+      nextRoom.availableCount,
+      { excludeBookingId: bookingId },
+    );
 
-  if (!capacity.ok) {
-    if (capacity.reason === "verify-failed") {
-      return { status: "error", error: "capacity-verify-failed" };
+    if (!capacity.ok) {
+      if (capacity.reason === "verify-failed") {
+        return { status: "error", error: "capacity-verify-failed" };
+      }
+      return { status: "error", error: "unavailable" };
     }
-    return { status: "error", error: "unavailable" };
   }
 
   if (effectiveRoomUnitId) {
@@ -1533,7 +1544,18 @@ export async function assignStayRoomUnit(formData: FormData) {
     }
 
     const unit = getRoomUnitById(units, roomUnitId);
-    if (!unit || !isUnitEligibleForRoom(unit, booking.roomId)) {
+    const nextRoomId = roomIdForDoorAssign(
+      {
+        id: stayId,
+        roomId: booking.roomId,
+        roomUnitId: booking.roomUnitId,
+        arrivalDate: booking.arrivalDate,
+        departureDate: booking.departureDate,
+      },
+      roomUnitId,
+      units,
+    );
+    if (!unit || !nextRoomId) {
       redirect(appendCalendarError(fallbackHref, "invalid-room-number"));
     }
 
@@ -1559,31 +1581,13 @@ export async function assignStayRoomUnit(formData: FormData) {
       redirect(appendCalendarError(fallbackHref, "room-number-taken", conflict.error));
     }
 
-    const supabase = createStaffSupabaseClient();
-    const { error: unitError } = await supabase.rpc("staff_set_booking_room_unit", {
-      p_booking_id: stayId,
-      p_room_unit_id: roomUnitId,
-    });
-
-    if (unitError) {
-      if (/Could not find the function|schema cache|PGRST202/i.test(unitError.message)) {
-        const { error: fallbackError } = await supabase
-          .from("booking_requests")
-          .update({ room_unit_id: roomUnitId })
-          .eq("id", stayId);
-        if (fallbackError) {
-          const classified = classifyRoomUnitSaveError(fallbackError.message);
-          redirect(
-            appendCalendarError(
-              fallbackHref,
-              classified.code === "room-unit-cache" ? "room-unit-rpc" : classified.code,
-              classified.detail,
-            ),
-          );
-        }
-      } else {
-        redirect(appendCalendarError(fallbackHref, "save-failed", unitError.message));
-      }
+    const assignError = await setBookingRoomUnitId(
+      stayId,
+      roomUnitId,
+      nextRoomId !== booking.roomId ? nextRoomId : null,
+    );
+    if (assignError) {
+      redirect(appendCalendarError(fallbackHref, "save-failed", assignError));
     }
 
     revalidatePath("/staff/calendar");
@@ -1668,9 +1672,19 @@ export async function assignStayRoomUnit(formData: FormData) {
 async function setBookingRoomUnitId(
   bookingId: string,
   roomUnitId: string | null,
+  roomId?: string | null,
 ) {
   const supabase = createStaffSupabaseClient();
-  if (roomUnitId) {
+  let roomName: string | null = null;
+  if (roomId) {
+    const room = await getRoomForBooking(roomId);
+    if (!room) {
+      return "That room type is not set up.";
+    }
+    roomName = room.name;
+  }
+
+  if (roomUnitId && !roomId) {
     const { error: unitError } = await supabase.rpc("staff_set_booking_room_unit", {
       p_booking_id: bookingId,
       p_room_unit_id: roomUnitId,
@@ -1682,9 +1696,15 @@ async function setBookingRoomUnitId(
       return unitError.message;
     }
   }
+
   const { error } = await supabase
     .from("booking_requests")
-    .update({ room_unit_id: roomUnitId })
+    .update({
+      room_unit_id: roomUnitId,
+      ...(roomId && roomName
+        ? { room_id: roomId, room_name: roomName }
+        : {}),
+    })
     .eq("id", bookingId);
   return error?.message ?? null;
 }
@@ -1783,7 +1803,11 @@ export async function applyCalendarDoorDrop(formData: FormData) {
   }
 
   if (plan.action === "assign") {
-    const errorMessage = await setBookingRoomUnitId(plan.bookingId, plan.unitId);
+    const errorMessage = await setBookingRoomUnitId(
+      plan.bookingId,
+      plan.unitId,
+      plan.roomId,
+    );
     if (errorMessage) {
       redirect(appendCalendarError(fallbackHref, "save-failed", errorMessage));
     }
@@ -1797,7 +1821,11 @@ export async function applyCalendarDoorDrop(formData: FormData) {
     if (displaceError) {
       redirect(appendCalendarError(fallbackHref, "save-failed", displaceError));
     }
-    const assignError = await setBookingRoomUnitId(plan.sourceId, plan.unitId);
+    const assignError = await setBookingRoomUnitId(
+      plan.sourceId,
+      plan.unitId,
+      plan.roomId,
+    );
     if (assignError) {
       redirect(appendCalendarError(fallbackHref, "save-failed", assignError));
     }
@@ -1810,6 +1838,7 @@ export async function applyCalendarDoorDrop(formData: FormData) {
     const moveTargetError = await setBookingRoomUnitId(
       plan.targetId,
       plan.sourceUnitId,
+      plan.targetRoomId,
     );
     if (moveTargetError) {
       await setBookingRoomUnitId(plan.sourceId, plan.sourceUnitId);
@@ -1818,6 +1847,7 @@ export async function applyCalendarDoorDrop(formData: FormData) {
     const moveSourceError = await setBookingRoomUnitId(
       plan.sourceId,
       plan.targetUnitId,
+      plan.sourceRoomId,
     );
     if (moveSourceError) {
       await setBookingRoomUnitId(plan.targetId, plan.targetUnitId);

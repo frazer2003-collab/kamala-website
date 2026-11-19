@@ -18,6 +18,22 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-11-19-door-swap-park",
+    date: "2026-11-19",
+    title: "Park-and-swap doors works across rooms",
+    summary:
+      "After clearing two door numbers, you can put each stay on the other door — including Superior ↔ Deluxe.",
+    image: {
+      src: "/staff/patch-notes/park-door.jpg",
+      alt: "Calendar No # row and door bars for swapping stays",
+    },
+    changes: [
+      "Parked stays can take each other’s freed doors, not only their original numbers.",
+      "Dropping a stay on another type’s door moves the room type with the door.",
+      "Dragging one stay onto another swaps doors (and types when the doors differ).",
+    ],
+  },
+  {
     id: "2026-11-16-walk-in-one-save",
     date: "2026-11-16",
     title: "New booking saves on first Save",
