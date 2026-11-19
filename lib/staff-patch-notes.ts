@@ -18,18 +18,18 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
-    id: "2026-11-19-new-booking-back-to-board",
+    id: "2026-11-19-save-closes-stay-panel",
     date: "2026-11-19",
-    title: "New booking Save returns to the calendar",
+    title: "Save closes stay panels",
     summary:
-      "After Save on a new booking, the form closes and you are back on the calendar board with a short confirmation.",
+      "Save on a new booking or Save changes on a stay closes the panel and returns you to the calendar board.",
     image: {
       src: "/staff/patch-notes/desk-ops.jpg",
-      alt: "Calendar board after saving a new booking",
+      alt: "Calendar board after saving a stay",
     },
     changes: [
-      "Save closes the new-booking panel instead of opening the stay detail.",
-      "Saving shows Saving booking… then Updating calendar… while the board refreshes.",
+      "New booking Save and Save changes both close the detail panel.",
+      "You land back on the calendar with a short confirmation while the board updates.",
     ],
   },
   {

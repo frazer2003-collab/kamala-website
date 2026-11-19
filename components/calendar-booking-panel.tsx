@@ -1,9 +1,10 @@
 "use client";
-import { StaffFormBusyBridge } from "@/components/staff-busy";
+import { StaffBusyEffect, StaffFormBusyBridge } from "@/components/staff-busy";
 import { BookingSourceField } from "@/components/booking-source-field";
 import { CalendarRangeFields } from "@/components/calendar-range-fields";
 import "@/app/calendar-cancel-reason.css";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import {
   cancelConfirmedBooking,
@@ -185,6 +186,7 @@ export function CalendarBookingPanel({
     paymentCollectedVia,
   ]);
 
+  const router = useRouter();
   const saveAction = useMemo(
     () => updateConfirmedBooking.bind(null, databaseId),
     [databaseId],
@@ -193,6 +195,15 @@ export function CalendarBookingPanel({
     saveAction,
     idleUpdateState,
   );
+  const redirecting =
+    saveState.status === "redirect" && Boolean(saveState.redirectTo);
+  const saveBusy = savePending || redirecting;
+
+  useEffect(() => {
+    if (saveState.status === "redirect" && saveState.redirectTo) {
+      router.replace(saveState.redirectTo);
+    }
+  }, [router, saveState]);
 
   const cancelAction = useMemo(
     () => cancelConfirmedBooking.bind(null, databaseId, monthKey),
@@ -266,7 +277,8 @@ export function CalendarBookingPanel({
         </p>
       ) : null}
       <form action={formAction} className="calendar-manage-form">
-        <StaffFormBusyBridge />
+        <StaffFormBusyBridge message="Saving changes…" />
+        <StaffBusyEffect active={redirecting} message="Updating calendar…" />
         <CalendarRangeFields fromIso={fromIso} monthKey={monthKey} toIso={toIso} />
         <div className="field-pair">
           <label htmlFor={`calendar-room-type-${bookingKey}`}>Room type</label>
@@ -574,7 +586,7 @@ export function CalendarBookingPanel({
           />
           <span className="field-help" id={emailHelpId}>
             Leave blank if the guest has no email. Saving a real email unlocks
-            Conversation above and opens the chat so you can message them.
+            Conversation on this stay.
           </span>
         </div>
         <div className="field-pair field-pair--wide guest-note">
@@ -584,7 +596,7 @@ export function CalendarBookingPanel({
         <div className="field-pair field-pair--wide">
           <label htmlFor={`calendar-staff-note-${bookingKey}`}>Note</label>
           <textarea
-            disabled={!canManage}
+            disabled={!canManage || saveBusy}
             id={`calendar-staff-note-${bookingKey}`}
             name="staff-note"
             onChange={(event) =>
@@ -596,11 +608,16 @@ export function CalendarBookingPanel({
           />
         </div>
         <button
+          aria-busy={saveBusy || undefined}
           className="button button--primary"
-          disabled={!canManage || savePending}
+          disabled={!canManage || saveBusy}
           type="submit"
         >
-          {savePending ? "Saving…" : "Save changes"}
+          {redirecting
+            ? "Updating calendar…"
+            : savePending
+              ? "Saving…"
+              : "Save changes"}
         </button>
       </form>
 

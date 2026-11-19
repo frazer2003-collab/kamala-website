@@ -1144,8 +1144,10 @@ export async function confirmBookingRequest(formData: FormData) {
 }
 
 export type UpdateConfirmedBookingState = {
-  status: "idle" | "error";
+  status: "idle" | "error" | "redirect";
   error?: string;
+  /** Client navigates here after a successful save (closes the stay panel). */
+  redirectTo?: string;
 };
 
 export async function updateConfirmedBooking(
@@ -1385,9 +1387,7 @@ export async function updateConfirmedBooking(
   }
 
   // Former walk-ins get a conversation link once a real guest email is saved.
-  const hadConversationLink = guestHasConversationLink(booking.guest_email);
-  const hasConversationLink = guestHasConversationLink(guestEmail);
-  if (hasConversationLink) {
+  if (guestHasConversationLink(guestEmail)) {
     const token = await ensureConversationToken(bookingId);
     if (!token) {
       redirect(`${bookingHref}&error=conversation-token`);
@@ -1432,18 +1432,17 @@ export async function updateConfirmedBooking(
   }
 
   revalidatePath("/staff/calendar");
-  redirect(
-    calendarHrefFromFormData(formData, {
+  // Return a board URL for the client — omit booking so Save changes closes
+  // the detail panel (same pattern as new booking Save).
+  return {
+    status: "redirect",
+    redirectTo: calendarHrefFromFormData(formData, {
       month: arrival.slice(0, 7),
-      booking: bookingId,
       extras: {
         saved: "1",
-        ...(hasConversationLink && !hadConversationLink
-          ? { conversation: "1" }
-          : {}),
       },
     }),
-  );
+  };
 }
 
 export async function updateInboxBookingRoomType(formData: FormData) {
