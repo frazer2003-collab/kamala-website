@@ -18,6 +18,21 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-11-19-new-booking-back-to-board",
+    date: "2026-11-19",
+    title: "New booking Save returns to the calendar",
+    summary:
+      "After Save on a new booking, the form closes and you are back on the calendar board with a short confirmation.",
+    image: {
+      src: "/staff/patch-notes/desk-ops.jpg",
+      alt: "Calendar board after saving a new booking",
+    },
+    changes: [
+      "Save closes the new-booking panel instead of opening the stay detail.",
+      "Saving shows Saving booking… then Updating calendar… while the board refreshes.",
+    ],
+  },
+  {
     id: "2026-11-19-door-swap-park",
     date: "2026-11-19",
     title: "Park-and-swap doors works across rooms",

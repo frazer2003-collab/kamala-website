@@ -190,8 +190,8 @@ export function CalendarWalkInForm({
     }
   }
 
-  // Success returns a URL instead of server redirect() so the first Save lands
-  // on the new stay even when the day panel already rewrote the address bar.
+  // Success returns a calendar URL (no booking/day panel) so Save closes the
+  // form and returns to the board — even if the day panel rewrote the address bar.
   useEffect(() => {
     if (state.status === "redirect" && state.redirectTo) {
       router.replace(state.redirectTo);
@@ -337,8 +337,8 @@ export function CalendarWalkInForm({
         className="calendar-manage-form calendar-walk-in"
         ref={formRef}
       >
-        <StaffFormBusyBridge />
-        <StaffBusyEffect active={redirecting} message="Opening stay…" />
+        <StaffFormBusyBridge message="Saving booking…" />
+        <StaffBusyEffect active={redirecting} message="Updating calendar…" />
         <CalendarRangeFields fromIso={fromIso} monthKey={monthKey} toIso={toIso} />
         <input name="room-id" type="hidden" value={roomId} />
         {roomUnitId ? (
@@ -649,8 +649,13 @@ export function CalendarWalkInForm({
           >
             Back
           </button>
-          <button className="button button--primary" disabled={!canManage || busy} type="submit">
-            {busy ? "Saving…" : "Save"}
+          <button
+            aria-busy={busy || undefined}
+            className="button button--primary"
+            disabled={!canManage || busy}
+            type="submit"
+          >
+            {redirecting ? "Updating calendar…" : pending ? "Saving…" : "Save"}
           </button>
         </div>
       </form>

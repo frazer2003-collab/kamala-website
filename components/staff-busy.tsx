@@ -16,8 +16,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { formatCalendarMonthLabel, parseCalendarMonth } from "@/lib/calendar";
 
 const DEFAULT_BUSY_MESSAGE = "Working…";
-/** Calm full-screen cover only after a real wait — bar shows immediately. */
-const COVER_AFTER_MS = 500;
+/** Full-screen cover after a short wait — bar shows immediately. */
+const COVER_AFTER_MS = 280;
 const NAV_SAFETY_MS = 12_000;
 
 type StaffBusyContextValue = {

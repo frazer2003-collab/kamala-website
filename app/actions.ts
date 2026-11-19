@@ -2687,22 +2687,17 @@ export async function createWalkInBooking(
     });
   }
 
-  revalidatePath("/");
-  revalidatePath("/staff");
+  // Calendar board only — avoid extra path revalidates so Save returns faster.
   revalidatePath("/staff/calendar");
   revalidatePath("/staff/reservations");
-  // Return a URL for the client to router.replace — redirect() inside
-  // useActionState often fails to navigate on the first Save (staff had to
-  // press twice), especially after the day panel rewrote the URL with
-  // history.replaceState outside the Next.js router.
+  // Client router.replace (not redirect()): first Save must leave the day panel
+  // and land on the board. Omit booking/room/date/mode so the detail sheet closes.
   return {
     status: "redirect",
     redirectTo: calendarHrefFromFormData(formData, {
       month: arrival.slice(0, 7),
-      booking: data.id,
       extras: {
         created: "walk-in",
-        ...(guestEmail !== walkInEmailFallback ? { conversation: "1" } : {}),
       },
     }),
     values: walkInValuesFromForm(formData, arrival),
