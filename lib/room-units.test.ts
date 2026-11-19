@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   SAMPLE_ROOM_UNITS,
   applyDefaultRoomIds,
+  getFreeDoorOptionsForAssign,
   getPrimaryRoomIdForUnit,
   getTimelineDoorUnits,
   getTimelineUnitsForRoomType,
@@ -163,5 +164,50 @@ describe("hasAssignableUnitForStay", () => {
       }),
       false,
     );
+  });
+});
+
+describe("getFreeDoorOptionsForAssign", () => {
+  it("lists free doors across types so park-and-swap can cross Family GF and Superior", () => {
+    const unit116 = SAMPLE_ROOM_UNITS.find((unit) => unit.number === "116");
+    const unit120 = SAMPLE_ROOM_UNITS.find((unit) => unit.number === "120");
+    assert.ok(unit116);
+    assert.ok(unit120);
+
+    const shortNames = new Map([
+      ["courtyard", "Superior"],
+      ["ground", "Family GF"],
+      ["garden", "Deluxe"],
+      ["loft", "Family"],
+    ]);
+
+    const options = getFreeDoorOptionsForAssign({
+      units: SAMPLE_ROOM_UNITS,
+      arrivalDate: "2026-12-03",
+      departureDate: "2026-12-05",
+      excludeId: "family-stay",
+      occupancies: [
+        occupancyFromBooking({
+          databaseId: "family-stay",
+          roomUnitId: null,
+          arrivalDate: "2026-12-03",
+          departureDate: "2026-12-05",
+          guest: "Jun",
+        }),
+        occupancyFromBooking({
+          databaseId: "superior-stay",
+          roomUnitId: null,
+          arrivalDate: "2026-12-03",
+          departureDate: "2026-12-05",
+          guest: "Superior guest",
+        }),
+      ],
+      roomShortNameById: shortNames,
+    });
+
+    const labels = options.map((option) => option.label);
+    assert.ok(labels.includes("#116 Family GF"));
+    assert.ok(labels.includes("#120 Superior"));
+    assert.equal(options.length, SAMPLE_ROOM_UNITS.length);
   });
 });

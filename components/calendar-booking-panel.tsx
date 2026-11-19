@@ -27,7 +27,12 @@ import {
   type RoomPromotionRate,
 } from "@/lib/pricing";
 import type { RoomUnit, UnitOccupancy } from "@/lib/room-units";
-import { getAssignableUnitsForStay, getRoomUnitById } from "@/lib/room-units";
+import {
+  getAssignableUnitsForStay,
+  getFreeDoorOptionsForAssign,
+  getPrimaryRoomIdForUnit,
+  getRoomUnitById,
+} from "@/lib/room-units";
 
 type BedCode = "" | "TWN" | "DBL";
 
@@ -210,20 +215,56 @@ export function CalendarBookingPanel({
     [databaseId, monthKey],
   );
 
-  const assignableUnits = useMemo(() => {
-    const free = getAssignableUnitsForStay({
+  const roomShortNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const room of rooms) {
+      map.set(room.id, room.name);
+    }
+    return map;
+  }, [rooms]);
+
+  // Parked / swap: list every free door (with type). Same-type list alone
+  // blocked Superior ↔ Family GF after both stays were cleared to No #.
+  const doorOptions = useMemo(() => {
+    const freeAny = getFreeDoorOptionsForAssign({
       units: roomUnits,
-      roomId: fields.roomId,
       arrivalDate: fields.arrivalDate,
       departureDate: fields.departureDate,
       excludeId: databaseId || undefined,
       occupancies,
+      roomShortNameById,
     });
     const current = getRoomUnitById(roomUnits, fields.roomUnitId);
-    if (current && !free.some((unit) => unit.id === current.id)) {
-      return [current, ...free];
+    if (current && !freeAny.some((option) => option.unit.id === current.id)) {
+      const primaryId = getPrimaryRoomIdForUnit(current);
+      const typeLabel =
+        (primaryId && roomShortNameById.get(primaryId)) || primaryId || "";
+      return [
+        {
+          unit: current,
+          label: typeLabel ? `#${current.number} ${typeLabel}` : `#${current.number}`,
+        },
+        ...freeAny,
+      ];
     }
-    return free;
+    // Prefer same-type doors first when already assigned, but keep others for swap.
+    if (fields.roomUnitId) {
+      const sameTypeIds = new Set(
+        getAssignableUnitsForStay({
+          units: roomUnits,
+          roomId: fields.roomId,
+          arrivalDate: fields.arrivalDate,
+          departureDate: fields.departureDate,
+          excludeId: databaseId || undefined,
+          occupancies,
+        }).map((unit) => unit.id),
+      );
+      return [
+        ...freeAny.filter((option) => sameTypeIds.has(option.unit.id)),
+        ...freeAny.filter((option) => !sameTypeIds.has(option.unit.id)),
+      ];
+    }
+    return freeAny;
   }, [
     databaseId,
     fields.arrivalDate,
@@ -231,6 +272,7 @@ export function CalendarBookingPanel({
     fields.roomId,
     fields.roomUnitId,
     occupancies,
+    roomShortNameById,
     roomUnits,
   ]);
 
@@ -310,25 +352,35 @@ export function CalendarBookingPanel({
         <div className="field-pair">
           <label htmlFor={`calendar-room-unit-${bookingKey}`}>Room number</label>
           <select
-            disabled={!canManage}
+            disabled={!canManage || saveBusy}
             id={`calendar-room-unit-${bookingKey}`}
             name="room-unit-id"
-            onChange={(event) =>
-              setFields((current) => ({ ...current, roomUnitId: event.target.value }))
-            }
+            onChange={(event) => {
+              const nextUnitId = event.target.value;
+              const unit = getRoomUnitById(roomUnits, nextUnitId);
+              const nextRoomId = unit
+                ? getPrimaryRoomIdForUnit(unit) || fields.roomId
+                : fields.roomId;
+              setFields((current) => ({
+                ...current,
+                roomUnitId: nextUnitId,
+                // Door picks the type so park-and-swap can cross Superior / Family GF.
+                roomId: nextUnitId && unit ? nextRoomId : current.roomId,
+              }));
+            }}
             value={fields.roomUnitId}
           >
             <option value="">Unassigned, hold for a swap</option>
-            {assignableUnits.map((unit) => (
+            {doorOptions.map(({ unit, label }) => (
               <option key={unit.id} value={unit.id}>
-                {unit.number}
-                {unit.roomIds.length > 1 ? " (shared)" : ""}
+                {label}
               </option>
             ))}
           </select>
           <span className="field-help">
-            Clearing the number parks the stay on No # so you can swap doors.
-            The night stays sold. Guests cannot book it while it is unassigned.
+            Clearing the number parks the stay on No # so you can swap doors —
+            every free door is listed, including other room types. The night
+            stays sold.
           </span>
         </div>
         <div className="field-pair">

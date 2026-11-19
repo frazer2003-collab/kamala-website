@@ -711,6 +711,7 @@ function UnassignedReservationRow({
                   monthKey={monthKey}
                   occupancies={occupancies}
                   roomId={stayRoomId}
+                  roomShortNameById={roomShortNameById}
                   roomUnits={roomUnits}
                   stayId={stayId}
                   toIso={toIso}

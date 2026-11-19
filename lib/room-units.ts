@@ -451,6 +451,51 @@ export function getUnitOptionsForStay({
   });
 }
 
+/**
+ * Free doors across every room type for No # reassignment / park-and-swap.
+ * Same-type-only lists blocked Superior ↔ Family GF swaps after both were parked.
+ */
+export function getFreeDoorOptionsForAssign({
+  units,
+  arrivalDate,
+  departureDate,
+  excludeId,
+  occupancies,
+  roomShortNameById,
+}: {
+  units: RoomUnit[];
+  arrivalDate: string;
+  departureDate: string;
+  excludeId?: string;
+  occupancies: UnitOccupancy[];
+  roomShortNameById?: ReadonlyMap<string, string>;
+}) {
+  const chartUnits = getTimelineDoorUnits(units, roomShortNameById);
+  return chartUnits
+    .filter((unit) => {
+      const conflict = findUnitAssignmentConflict({
+        units,
+        unitId: unit.id,
+        arrivalDate,
+        departureDate,
+        excludeId,
+        occupancies,
+      });
+      return !conflict;
+    })
+    .map((unit) => {
+      const primaryId = getPrimaryRoomIdForUnit(unit);
+      const typeLabel =
+        (primaryId && roomShortNameById?.get(primaryId)) ||
+        primaryId ||
+        (unit.roomIds.length > 1 ? "shared" : "");
+      return {
+        unit,
+        label: typeLabel ? `#${unit.number} ${typeLabel}` : `#${unit.number}`,
+      };
+    });
+}
+
 export function attachRoomNumbers<T extends { roomUnitId: string | null; roomNumber: string | null }>(
   bookings: T[],
   units: RoomUnit[],

@@ -18,6 +18,21 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-11-19-no-hash-all-doors",
+    date: "2026-11-19",
+    title: "No # Room list shows every free door",
+    summary:
+      "After parking stays on No #, Room # lists every free door (Superior, Family GF, …) so you can finish a swap.",
+    image: {
+      src: "/staff/patch-notes/park-door.jpg",
+      alt: "No # Room # dropdown listing doors across room types",
+    },
+    changes: [
+      "No # Room # offers all free doors with the type name, not only the stay’s old type.",
+      "Picking another type’s door moves the stay onto that type.",
+    ],
+  },
+  {
     id: "2026-11-19-save-closes-stay-panel",
     date: "2026-11-19",
     title: "Save closes stay panels",

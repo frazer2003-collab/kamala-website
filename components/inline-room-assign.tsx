@@ -5,7 +5,7 @@ import { StaffFormBusyBridge } from "@/components/staff-busy";
 import { useFormStatus } from "react-dom";
 import { assignStayRoomUnit } from "@/app/actions";
 import type { RoomUnit, UnitOccupancy } from "@/lib/room-units";
-import { getUnitOptionsForStay } from "@/lib/room-units";
+import { getFreeDoorOptionsForAssign } from "@/lib/room-units";
 
 type InlineRoomAssignProps = {
   kind: "booking" | "channel";
@@ -19,6 +19,7 @@ type InlineRoomAssignProps = {
   roomUnits: RoomUnit[];
   occupancies: UnitOccupancy[];
   guestLabel: string;
+  roomShortNameById?: ReadonlyMap<string, string>;
 };
 
 function AssignSelect({
@@ -28,7 +29,7 @@ function AssignSelect({
 }: {
   stayId: string;
   guestLabel: string;
-  available: { unit: RoomUnit }[];
+  available: { unit: RoomUnit; label: string }[];
 }) {
   const { pending } = useFormStatus();
 
@@ -56,10 +57,9 @@ function AssignSelect({
         <option disabled value="">
           {pending ? "…" : "Room #"}
         </option>
-        {available.map(({ unit }) => (
+        {available.map(({ unit, label }) => (
           <option key={unit.id} value={unit.id}>
-            #{unit.number}
-            {unit.roomIds.length > 1 ? " shared" : ""}
+            {label}
           </option>
         ))}
       </select>
@@ -70,7 +70,6 @@ function AssignSelect({
 export function InlineRoomAssign({
   kind,
   stayId,
-  roomId,
   arrivalDate,
   departureDate,
   monthKey,
@@ -79,16 +78,18 @@ export function InlineRoomAssign({
   roomUnits,
   occupancies,
   guestLabel,
+  roomShortNameById,
 }: InlineRoomAssignProps) {
-  const options = getUnitOptionsForStay({
+  // Every free door, not only this stay's type — park-and-swap needs the other
+  // stay's door (Superior ↔ Family GF). Assign updates room type with the door.
+  const available = getFreeDoorOptionsForAssign({
     units: roomUnits,
-    roomId,
     arrivalDate,
     departureDate,
     excludeId: stayId,
     occupancies,
+    roomShortNameById,
   });
-  const available = options.filter((option) => option.available);
 
   if (available.length === 0) {
     return (
