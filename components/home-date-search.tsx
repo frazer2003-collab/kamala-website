@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { HomeCalendarOpening } from "@/components/home-calendar-opening";
 import { getPropertyTodayIso } from "@/lib/calendar";
+import { lockPageScroll } from "@/lib/page-scroll-lock";
 import {
   MAX_STAY_NIGHTS,
   MIN_STAY_NIGHTS,
@@ -142,15 +143,14 @@ export function HomeDateSearch({
 
     const root = document.documentElement;
     const main = document.querySelector("main.guest-site");
-    const previousOverflow = document.body.style.overflow;
+    const unlockPageScroll = lockPageScroll();
 
     root.classList.add(GUEST_DATES_BUSY_CLASS);
-    document.body.style.overflow = "hidden";
     main?.setAttribute("inert", "");
 
     return () => {
       root.classList.remove(GUEST_DATES_BUSY_CLASS);
-      document.body.style.overflow = previousOverflow;
+      unlockPageScroll();
       main?.removeAttribute("inert");
     };
   }, [isPending]);

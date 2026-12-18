@@ -7,6 +7,7 @@ import {
   buildCalendarDays,
   formatCalendarMonthLabel,
 } from "@/lib/calendar";
+import { lockPageScroll } from "@/lib/page-scroll-lock";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
@@ -44,8 +45,7 @@ export function HomeCalendarOpening({
   const days = buildCalendarDays(year, month);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockPageScroll = lockPageScroll();
     closeButtonRef.current?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
@@ -57,7 +57,7 @@ export function HomeCalendarOpening({
 
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockPageScroll();
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose]);

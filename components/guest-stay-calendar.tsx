@@ -23,6 +23,7 @@ import {
 } from "@/lib/guest-calendar-day";
 import type { GuestNightStatus } from "@/lib/guest-night-availability-shared";
 import { GUEST_NIGHT_AVAILABILITY_MAX_DAYS } from "@/lib/guest-night-availability-shared";
+import { lockPageScroll } from "@/lib/page-scroll-lock";
 import { MAX_STAY_NIGHTS } from "@/lib/stay-dates";
 
 function addIsoDays(iso: string, days: number) {
@@ -183,8 +184,7 @@ export function GuestStayCalendar({
   }, [onReady]);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockPageScroll = lockPageScroll();
     closeButtonRef.current?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
@@ -196,7 +196,7 @@ export function GuestStayCalendar({
 
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockPageScroll();
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose]);
