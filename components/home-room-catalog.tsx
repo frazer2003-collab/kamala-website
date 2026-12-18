@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useState, type ReactNode } from "react";
 import type { BookingQuoteResult } from "@/lib/booking-quote";
 import { BookRoomLink } from "@/components/book-room-link";
+import { useGuestLocale } from "@/components/guest-locale-provider";
 import { OptimizedImage } from "@/components/optimized-image";
 import { RoomSummaryList } from "@/components/room-summary-list";
 import type { Room } from "@/lib/content";
@@ -19,9 +20,10 @@ import {
   getRoomAvailabilityLabel,
   isRoomBookable,
 } from "@/lib/room-availability";
+import { guestRoomDisplay } from "@/lib/guest-room-copy";
+import { guestCopy, guestCopyReplace, guestMoreRoomTypes, guestStayPrice } from "@/lib/guest-site-copy";
 import { formatStayDateRange } from "@/lib/stay-dates";
 import { buildRoomsSectionSubhead, buildRoomsSectionHeading } from "@/lib/home-hero-copy";
-import { formatRoomEssentials, formatRoomOutlookDetails } from "@/lib/room-essentials";
 
 const RoomDetailDialog = dynamic(
   () =>
@@ -113,16 +115,18 @@ function RoomListingCard({
   stayDates?: { arrival: string; departure: string };
   variant?: "feature" | "standard";
 }) {
+  const locale = useGuestLocale();
+  const display = guestRoomDisplay(room, locale);
   const availableCount = availabilityByRoomId[room.id] ?? room.availableCount;
   const bookable = isRoomBookable(availableCount);
   const availabilityLabel = hasStayDates
-    ? formatRoomTypeAvailabilityCount(availableCount)
-    : getRoomAvailabilityLabel(availableCount);
-  const essentials = formatRoomEssentials(room);
-  const outlookDetails = formatRoomOutlookDetails(room);
-  const imageAlt = [room.name, essentials, outlookDetails].filter(Boolean).join(" — ");
+    ? formatRoomTypeAvailabilityCount(availableCount, locale)
+    : getRoomAvailabilityLabel(availableCount, locale);
+  const essentials = display.essentials;
+  const outlookDetails = display.outlookDetails;
+  const imageAlt = [display.name, essentials, outlookDetails].filter(Boolean).join(" — ");
   const openDetailsLabel = [
-    `View details for ${room.name}`,
+    guestCopyReplace(locale, "viewDetails", { room: display.name }),
     essentials,
     outlookDetails,
   ]
@@ -145,8 +149,8 @@ function RoomListingCard({
       )}
       <span>
         {price.stayTotal != null
-          ? `${formatMoneySuffix(price.stayTotal, currency)} for the stay`
-          : "per night"}
+          ? guestStayPrice(formatMoneySuffix(price.stayTotal, currency), locale)
+          : guestCopy(locale, "perNight")}
       </span>
     </div>
   );
@@ -170,7 +174,7 @@ function RoomListingCard({
       onClick={() => onOpenDetails(room.id)}
       type="button"
     >
-      Details
+      {guestCopy(locale, "details")}
     </button>
   );
 
@@ -183,7 +187,7 @@ function RoomListingCard({
         departure={stayDates?.departure}
         roomId={room.id}
       >
-        Book now
+        {guestCopy(locale, "bookNow")}
       </BookRoomLink>
     );
   } else if (hasStayDates && !bookable) {
@@ -193,7 +197,7 @@ function RoomListingCard({
         disabled
         type="button"
       >
-        Fully booked
+        {guestCopy(locale, "fullyBooked")}
       </button>
     );
   }
@@ -225,7 +229,7 @@ function RoomListingCard({
       aria-hidden="true"
       className={`listing-card__media listing-card__media--${room.tone}`}
     >
-      <span>{room.shortName}</span>
+                <span>{display.shortName}</span>
     </div>
   );
 
@@ -241,7 +245,7 @@ function RoomListingCard({
         >
           {media}
           <div className="listing-card__rail-copy">
-            <h3>{room.name}</h3>
+            <h3>{display.name}</h3>
             <p className="listing-card__essentials">{essentials}</p>
             {outlookDetails ? (
               <p className="listing-card__outlook">{outlookDetails}</p>
@@ -269,15 +273,15 @@ function RoomListingCard({
         {media}
         <div className="listing-card__copy">
           <div className="listing-card__meta">
-            <h3>{room.name}</h3>
+            <h3>{display.name}</h3>
             <p className="listing-card__essentials">{essentials}</p>
             {outlookDetails ? (
               <p className="listing-card__outlook">{outlookDetails}</p>
             ) : null}
           </div>
           {priceBlock}
-          {room.summary.trim() ? (
-            <RoomSummaryList summary={room.summary} variant="listing" />
+          {display.summary.trim() ? (
+            <RoomSummaryList summary={display.summary} variant="listing" />
           ) : null}
           {statusBlock}
         </div>
@@ -298,6 +302,7 @@ export function HomeRoomCatalog({
   hasStayDates,
   addressLine = null,
 }: HomeRoomCatalogProps) {
+  const locale = useGuestLocale();
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
 
   const selectedRoom = rooms.find((room) => room.id === selectedRoomId) ?? null;
@@ -329,31 +334,33 @@ export function HomeRoomCatalog({
             <h2 id="rooms-title">
               {buildRoomsSectionHeading(
                 hasStayDates,
-                stayDates ? formatStayDateRange(stayDates.arrival, stayDates.departure) : null,
+                stayDates
+                  ? formatStayDateRange(stayDates.arrival, stayDates.departure, locale)
+                  : null,
                 addressLine,
+                locale,
               )}
             </h2>
             {hasStayDates ? (
               <a className="section__change-dates" href="#dates">
-                Change dates
+                {guestCopy(locale, "changeDates")}
               </a>
             ) : null}
           </div>
           <p className="section__subhead">
-            {buildRoomsSectionSubhead(rooms.length, addressLine, hasStayDates)}
+            {buildRoomsSectionSubhead(rooms.length, addressLine, hasStayDates, locale)}
           </p>
           {availabilityVerifyFailed ? (
             <p className="section__verify-note" role="status">
-              Live availability couldn’t be confirmed — rooms marked open may
-              already be full when you reserve.
+              {guestCopy(locale, "availabilityUnconfirmed")}
             </p>
           ) : null}
           {!hasStayDates ? (
             <p className="section__dates-prompt">
               <a className="section__dates-prompt-link" href="#dates">
-                Check your dates
+                {guestCopy(locale, "checkYourDates")}
               </a>{" "}
-              to see which rooms are free for your stay.
+              {guestCopy(locale, "datesPromptRest")}
             </p>
           ) : null}
         </div>
@@ -374,9 +381,7 @@ export function HomeRoomCatalog({
             <div className="listing-rail">
               <div className="listing-rail__sticky">
                 <p className="listing-rail__label" id="rooms-rail-label">
-                  {otherRooms.length === 1
-                    ? "1 more room type"
-                    : `${otherRooms.length} more room types`}
+                  {guestMoreRoomTypes(otherRooms.length, locale)}
                 </p>
                 <div
                   aria-labelledby="rooms-rail-label"

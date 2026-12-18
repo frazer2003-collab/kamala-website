@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { HomeDateSearch } from "@/components/home-date-search";
 import { HomeHeroIntro, HomeHeroLede } from "@/components/home-hero-intro";
+import type { Locale } from "@/lib/i18n";
+import { guestCopy } from "@/lib/guest-site-copy";
 
 type HomeDateSearchSectionProps = {
   arrival?: string;
@@ -9,6 +11,7 @@ type HomeDateSearchSectionProps = {
   propertyTagline: string;
   addressLine: string | null;
   dateError?: boolean;
+  locale?: Locale;
 };
 
 export function HomeDateSearchSection({
@@ -18,6 +21,7 @@ export function HomeDateSearchSection({
   propertyTagline,
   addressLine,
   dateError,
+  locale = "en",
 }: HomeDateSearchSectionProps) {
   return (
     <section
@@ -25,15 +29,16 @@ export function HomeDateSearchSection({
       className="hero-atmosphere hero-atmosphere--elevate"
       id="dates"
     >
-      <HomeHeroIntro addressLine={addressLine} propertyName={propertyName} />
+      <HomeHeroIntro addressLine={addressLine} locale={locale} propertyName={propertyName} />
       <HomeHeroLede
         addressLine={addressLine}
+        locale={locale}
         propertyName={propertyName}
         propertyTagline={propertyTagline}
       />
       <div className="hero-atmosphere__search">
         <p className="hero-atmosphere__search-label" id="home-dates-label">
-          Check dates
+          {guestCopy(locale, "checkDates")}
         </p>
         <Suspense
           fallback={

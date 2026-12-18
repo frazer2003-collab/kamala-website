@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { GuestLanguageSwitch } from "@/components/guest-language-switch";
 import { GuestTopbarHome } from "@/components/guest-topbar-home";
+import type { Locale } from "@/lib/i18n";
+import { guestCopy } from "@/lib/guest-site-copy";
 import type { PropertySettings } from "@/lib/property-settings";
 import "@/app/home-topbar.css";
 
@@ -9,6 +12,9 @@ type GuestTopbarProps = {
   current?: "home" | "gallery" | "tours" | "location" | "contact";
   tone?: "default" | "on-dark";
   variant?: "default" | "home";
+  locale?: Locale;
+  path?: string;
+  search?: string;
 };
 
 export function GuestTopbar({
@@ -16,15 +22,25 @@ export function GuestTopbar({
   current,
   tone = "default",
   variant = "default",
+  locale = "en",
+  path = "/",
+  search = "",
 }: GuestTopbarProps) {
   if (variant === "home") {
-    return <GuestTopbarHome settings={settings} />;
+    return (
+      <GuestTopbarHome
+        locale={locale}
+        path={path}
+        search={search}
+        settings={settings}
+      />
+    );
   }
 
   return (
     <header
       className={tone === "on-dark" ? "topbar topbar--on-dark" : "topbar"}
-      aria-label="Main navigation"
+      aria-label={guestCopy(locale, "mainNavLabel")}
     >
       <Link className="brand brand--logo" href="/">
         <Image
@@ -39,15 +55,16 @@ export function GuestTopbar({
           <strong>{settings.propertyName}</strong>
         </span>
       </Link>
-      <nav className="topbar__nav" aria-label="Guest navigation">
+      <nav className="topbar__nav" aria-label={guestCopy(locale, "navLabel")}>
+        <GuestLanguageSwitch locale={locale} path={path} search={search} />
         <Link aria-current={current === "gallery" ? "page" : undefined} href="/gallery">
-          Gallery
+          {guestCopy(locale, "navGallery")}
         </Link>
         <Link aria-current={current === "location" ? "page" : undefined} href="/location">
-          Location
+          {guestCopy(locale, "navLocation")}
         </Link>
         <Link aria-current={current === "contact" ? "page" : undefined} href="/contact">
-          Contact
+          {guestCopy(locale, "navContact")}
         </Link>
         {settings.lineUrl ? (
           <a href={settings.lineUrl} rel="noopener noreferrer" target="_blank">

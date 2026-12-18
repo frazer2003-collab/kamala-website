@@ -2,6 +2,8 @@
 
 import { useActionState, useEffect, useId, useState } from "react";
 import { sendContactMessage } from "@/app/contact-actions";
+import { useGuestLocale } from "@/components/guest-locale-provider";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 import { ContactTurnstile } from "@/components/contact-turnstile";
 import {
   CONTACT_MESSAGE_MAX_LENGTH,
@@ -23,6 +25,7 @@ export function ContactForm({
   propertyName,
   turnstileSiteKey = null,
 }: ContactFormProps) {
+  const locale = useGuestLocale();
   const [state, formAction, pending] = useActionState(
     sendContactMessage,
     initialContactFormState(),
@@ -42,8 +45,7 @@ export function ContactForm({
     return (
       <div className="contact-form contact-form--unavailable">
         <p className="form-message form-message--setup" role="status">
-          Email contact is not set up yet for {propertyName}. Use LINE, WhatsApp,
-          or telephone if they appear beside this form.
+          {guestCopyReplace(locale, "contactUnavailable", { property: propertyName })}
         </p>
       </div>
     );
@@ -56,10 +58,10 @@ export function ContactForm({
           {state.message}
         </p>
         <p className="contact-form__success-note">
-          Prefer chat or a call? The channels beside this note stay available.
+          {guestCopy(locale, "contactSuccessNote")}
         </p>
         <a className="button button--secondary" href="/contact">
-          Send another message
+          {guestCopy(locale, "sendAnother")}
         </a>
       </div>
     );
@@ -92,7 +94,8 @@ export function ContactForm({
 
       <div className="field-pair">
         <label htmlFor="contact-guest-name">
-          Name <span className="field-required">Required</span>
+          {guestCopy(locale, "contactName")}{" "}
+          <span className="field-required">{guestCopy(locale, "required")}</span>
         </label>
         <input
           aria-describedby={state.fieldErrors?.guestName ? nameErrorId : undefined}
@@ -113,7 +116,8 @@ export function ContactForm({
 
       <div className="field-pair">
         <label htmlFor="contact-guest-email">
-          Email <span className="field-required">Required</span>
+          {guestCopy(locale, "contactEmail")}{" "}
+          <span className="field-required">{guestCopy(locale, "required")}</span>
         </label>
         <input
           aria-describedby={state.fieldErrors?.guestEmail ? emailErrorId : undefined}
@@ -134,7 +138,7 @@ export function ContactForm({
       </div>
 
       <div className="field-pair field-pair--wide">
-        <label htmlFor="contact-guest-phone">Phone (optional)</label>
+        <label htmlFor="contact-guest-phone">{guestCopy(locale, "contactPhone")}</label>
         <input
           aria-describedby={state.fieldErrors?.guestPhone ? phoneErrorId : undefined}
           aria-invalid={state.fieldErrors?.guestPhone ? true : undefined}
@@ -154,7 +158,8 @@ export function ContactForm({
 
       <div className="field-pair field-pair--wide">
         <label htmlFor="contact-message">
-          Message <span className="field-required">Required</span>
+          {guestCopy(locale, "contactMessage")}{" "}
+          <span className="field-required">{guestCopy(locale, "required")}</span>
         </label>
         <textarea
           aria-describedby={state.fieldErrors?.message ? messageErrorId : undefined}
@@ -181,7 +186,7 @@ export function ContactForm({
         disabled={pending || !startedAt}
         type="submit"
       >
-        {pending ? "Sending…" : "Send message"}
+        {pending ? guestCopy(locale, "sending") : guestCopy(locale, "sendMessage")}
       </button>
     </form>
   );

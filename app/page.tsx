@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getBookingQuotesForRooms } from "@/lib/booking-quote";
+import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { HomeBookingSection } from "@/components/home-booking-section";
 import { HomeHeroShell } from "@/components/home-hero-shell";
@@ -10,7 +11,7 @@ import { HomeStayAssurances } from "@/components/home-stay-assurances";
 import { HomeStayStory } from "@/components/home-stay-story";
 import { HomeStickyReserve } from "@/components/home-sticky-reserve";
 import { SiteFooter } from "@/components/site-footer";
-import { isLocale } from "@/lib/i18n";
+import { readGuestLanguage } from "@/lib/guest-locale";
 import { HomeStickyDates } from "@/components/home-sticky-dates";
 import { HomeHashScroll } from "@/components/home-hash-scroll";
 import { HomePageJsonLd } from "@/components/home-page-json-ld";
@@ -56,6 +57,13 @@ export default async function Home({
   }>;
 }) {
   const { room: initialRoomId, lang, arrival, departure } = await searchParams;
+  const { locale, explicit } = await readGuestLanguage(lang);
+  const guestSearch = new URLSearchParams();
+  if (initialRoomId) guestSearch.set("room", initialRoomId);
+  if (arrival) guestSearch.set("arrival", arrival);
+  if (departure) guestSearch.set("departure", departure);
+  if (lang) guestSearch.set("lang", lang);
+  const guestQuery = guestSearch.toString();
 
   const refreshed = refreshStaleStayDates(arrival, departure);
   if (refreshed) {
@@ -157,9 +165,23 @@ export default async function Home({
   const jsonLd = websiteJsonLd ? [lodgingJsonLd, websiteJsonLd] : lodgingJsonLd;
 
   return (
-    <main className="guest-site home-page">
+    <main className="guest-site home-page" lang={locale}>
+      <GuestPageFrame
+        explicit={explicit}
+        locale={locale}
+        path="/"
+        propertyName={settings.propertyName}
+        search={guestQuery}
+      >
       <HomePageJsonLd data={jsonLd} />
-      <GuestTopbar current="home" settings={settings} variant="home" />
+      <GuestTopbar
+        current="home"
+        locale={locale}
+        path="/"
+        search={guestQuery}
+        settings={settings}
+        variant="home"
+      />
       <HomeHeroShell heroImageUrl={resolveHeroImageUrl(settings.heroImageUrl)}>
         <div className="hero hero--atmosphere">
           <HomeDateSearchSection
@@ -167,6 +189,7 @@ export default async function Home({
             arrival={stayDates?.arrival ?? arrival}
             dateError={dateError}
             departure={stayDates?.departure ?? departure}
+            locale={locale}
             propertyName={settings.propertyName}
             propertyTagline={settings.propertyTagline}
           />
@@ -180,7 +203,7 @@ export default async function Home({
       />
 
       <div className="site-shell home-body">
-        <HomeStayAssurances />
+        <HomeStayAssurances locale={locale} />
 
         <div className="home-book-zone">
           <HomeRoomCatalog
@@ -206,7 +229,7 @@ export default async function Home({
             currency={settings.currency}
             initialArrival={stayDates?.arrival}
             initialDeparture={stayDates?.departure}
-            initialLocale={isLocale(lang) ? lang : "en"}
+            initialLocale={locale}
             initialRoomId={initialRoomId}
             promotions={promotions}
             rooms={rooms}
@@ -221,14 +244,16 @@ export default async function Home({
           checkInFrom={settings.checkInFrom}
           checkInUntil={settings.checkInUntil}
           houseRules={settings.houseRules}
+          locale={locale}
           propertyName={settings.propertyName}
           propertyTagline={settings.propertyTagline}
         />
 
-        <SiteFooter settings={settings} />
+        <SiteFooter locale={locale} settings={settings} />
       </div>
 
       <HomeStickyReserve initialRoomId={initialRoomId} rooms={rooms} />
+      </GuestPageFrame>
     </main>
   );
 }
