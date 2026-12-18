@@ -38,6 +38,8 @@ type GuestStayCalendarProps = {
   departure: string;
   focus: "arrival" | "departure";
   onClose: () => void;
+  /** Home date search: Done checks these dates and shows rooms. Other screens only close. */
+  onConfirm?: (stay: { arrival: string; departure: string }) => void;
   onChange: (next: { arrival: string; departure: string }) => void;
   todayIso?: string;
   /** Night-availability endpoint; `from` and `to` are appended. Defaults to the whole property. */
@@ -148,6 +150,7 @@ export function GuestStayCalendar({
   departure,
   focus,
   onClose,
+  onConfirm,
   onChange,
   todayIso: todayProp,
   availabilityUrl = DEFAULT_AVAILABILITY_URL,
@@ -532,7 +535,13 @@ export function GuestStayCalendar({
           </p>
           <button
             className="button button--primary guest-stay-cal__done"
-            onClick={onClose}
+            onClick={() => {
+              if (onConfirm) {
+                onConfirm({ arrival: draftArrival, departure: draftDeparture });
+                return;
+              }
+              onClose();
+            }}
             type="button"
           >
             Done

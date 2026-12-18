@@ -22,6 +22,7 @@ type HomeCalendarOpeningProps = {
   departure: string;
   focus: "arrival" | "departure";
   onClose: () => void;
+  onConfirm?: (stay: { arrival: string; departure: string }) => void;
   todayIso: string;
 };
 
@@ -31,6 +32,7 @@ export function HomeCalendarOpening({
   departure,
   focus,
   onClose,
+  onConfirm,
   todayIso,
 }: HomeCalendarOpeningProps) {
   const titleId = useId();
@@ -186,7 +188,13 @@ export function HomeCalendarOpening({
           </p>
           <button
             className="button button--primary guest-stay-cal__done"
-            onClick={onClose}
+            onClick={() => {
+              if (onConfirm) {
+                onConfirm({ arrival, departure });
+                return;
+              }
+              onClose();
+            }}
             type="button"
           >
             Done

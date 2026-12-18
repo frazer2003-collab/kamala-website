@@ -2,7 +2,15 @@
 
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { createPortal } from "react-dom";
 import { HomeCalendarOpening } from "@/components/home-calendar-opening";
 import { getPropertyTodayIso } from "@/lib/calendar";
@@ -88,6 +96,7 @@ export function HomeDateSearch({
   const searchParams = useSearchParams();
   const formId = useId();
   const [isPending, startTransition] = useTransition();
+  const searchWasPending = useRef(false);
   const [overlayReady, setOverlayReady] = useState(false);
   const [calendarFocus, setCalendarFocus] = useState<"arrival" | "departure" | null>(
     null,
@@ -107,6 +116,24 @@ export function HomeDateSearch({
     setOverlayReady(true);
     void import("@/components/guest-stay-calendar");
   }, []);
+
+  useEffect(() => {
+    if (isPending) {
+      searchWasPending.current = true;
+      return;
+    }
+    if (!searchWasPending.current || window.location.hash !== "#rooms") {
+      return;
+    }
+    searchWasPending.current = false;
+    const rooms = document.getElementById("rooms");
+    rooms?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start",
+    });
+  }, [isPending]);
 
   useEffect(() => {
     if (!isPending) {
@@ -149,17 +176,12 @@ export function HomeDateSearch({
     );
   }, [arrival, departure, propertyToday]);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isPending) {
+  function searchRooms(nextArrival: string, nextDeparture: string) {
+    if (isPending || !nextArrival || !nextDeparture) {
       return;
     }
 
-    const formData = new FormData(event.currentTarget);
-    const nextArrival = String(formData.get("arrival") ?? "");
-    const nextDeparture = String(formData.get("departure") ?? "");
     const params = new URLSearchParams(searchParams.toString());
-
     params.set("arrival", nextArrival);
     params.set("departure", nextDeparture);
     params.delete("error");
@@ -169,15 +191,32 @@ export function HomeDateSearch({
     });
   }
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    searchRooms(
+      String(formData.get("arrival") ?? ""),
+      String(formData.get("departure") ?? ""),
+    );
+  }
+
+  function confirmCalendar(stay: { arrival: string; departure: string }) {
+    closeCalendar({ restoreFocus: false });
+    searchRooms(stay.arrival, stay.departure);
+  }
+
   const statusId = `${formId}-status`;
   const arrivalTriggerId = `${formId}-arrival`;
   const departureTriggerId = `${formId}-departure`;
 
-  function closeCalendar() {
+  function closeCalendar({ restoreFocus = true } = {}) {
     const focusId =
       calendarFocus === "departure" ? departureTriggerId : arrivalTriggerId;
     setCalendarFocus(null);
     setCalendarLive(false);
+    if (!restoreFocus) {
+      return;
+    }
     queueMicrotask(() => {
       document.getElementById(focusId)?.focus();
     });
@@ -242,6 +281,7 @@ export function HomeDateSearch({
           departure={departureValue}
           focus={calendarFocus}
           onClose={closeCalendar}
+          onConfirm={confirmCalendar}
           todayIso={propertyToday}
         />
       ) : null}
@@ -256,6 +296,7 @@ export function HomeDateSearch({
             setDepartureValue(nextDeparture);
           }}
           onClose={closeCalendar}
+          onConfirm={confirmCalendar}
           onReady={handleCalendarReady}
           todayIso={propertyToday}
         />
