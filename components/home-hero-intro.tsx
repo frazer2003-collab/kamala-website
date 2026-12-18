@@ -16,21 +16,15 @@ type HomeHeroLedeProps = {
 };
 
 /**
- * Server-rendered hero brand + H1 so SEO crawlers see the headline in the
- * initial HTML (not gated behind the client Suspense date search).
+ * Server-rendered H1 so SEO crawlers see the headline in the initial HTML
+ * (not gated behind the client Suspense date search). The property name
+ * stays with the logo in the top bar.
  */
 export function HomeHeroIntro({ propertyName, addressLine }: HomeHeroIntroProps) {
   const locationLabel = getGuesthouseLocationLabel(addressLine, propertyName);
   const headline = buildAtmosphereHeadline(locationLabel, propertyName, addressLine);
 
-  return (
-    <div className="hero-atmosphere__copy">
-      <p className="hero-atmosphere__brand">
-        <span className="hero-atmosphere__property">{propertyName}</span>
-      </p>
-      <h1 id="home-hero-title">{headline}</h1>
-    </div>
-  );
+  return <h1 id="home-hero-title">{headline}</h1>;
 }
 
 /** Supporting hero sentence — sits under the H1, above the date search. */
