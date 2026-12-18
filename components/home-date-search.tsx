@@ -13,7 +13,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { HomeCalendarOpening } from "@/components/home-calendar-opening";
+import { useGuestLocale } from "@/components/guest-locale-provider";
 import { getPropertyTodayIso } from "@/lib/calendar";
+import { guestCopy, guestDateError } from "@/lib/guest-site-copy";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
 import {
   MAX_STAY_NIGHTS,
@@ -43,8 +45,8 @@ function addIsoDays(iso: string, days: number) {
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
 }
 
-function formatSegmentDate(iso: string) {
-  return new Intl.DateTimeFormat("en", {
+function formatSegmentDate(iso: string, locale: "en" | "th") {
+  return new Intl.DateTimeFormat(locale === "th" ? "th" : "en", {
     month: "short",
     day: "numeric",
   }).format(new Date(`${iso}T00:00:00`));
@@ -54,6 +56,7 @@ function SearchDateSegment({
   disabled = false,
   id,
   label,
+  locale,
   name,
   onOpen,
   value,
@@ -61,6 +64,7 @@ function SearchDateSegment({
   disabled?: boolean;
   id: string;
   label: string;
+  locale: "en" | "th";
   name: string;
   onOpen: () => void;
   value: string;
@@ -72,7 +76,7 @@ function SearchDateSegment({
       </span>
       <input name={name} type="hidden" value={value} />
       <span aria-hidden="true" className="search-bar__value" id={`${id}-value`}>
-        {value ? formatSegmentDate(value) : "—"}
+        {value ? formatSegmentDate(value, locale) : "—"}
       </span>
       <button
         aria-haspopup="dialog"
@@ -93,6 +97,7 @@ export function HomeDateSearch({
   departure,
   dateError = false,
 }: HomeDateSearchProps) {
+  const locale = useGuestLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const formId = useId();
@@ -227,7 +232,7 @@ export function HomeDateSearch({
       <form
         aria-busy={isPending}
         aria-describedby={isPending ? `${statusId} home-dates-label` : "home-dates-label"}
-        aria-label="Check availability for your stay"
+        aria-label={guestCopy(locale, "checkAvailability")}
         className={`search-bar search-bar--atmosphere${isPending ? " search-bar--pending" : ""}`}
         onSubmit={handleSubmit}
       >
@@ -235,7 +240,8 @@ export function HomeDateSearch({
           <SearchDateSegment
             disabled={isPending}
             id={arrivalTriggerId}
-            label="Check in"
+            label={guestCopy(locale, "checkIn")}
+            locale={locale}
             name="arrival"
             onOpen={() => {
               setCalendarLive(false);
@@ -247,7 +253,8 @@ export function HomeDateSearch({
           <SearchDateSegment
             disabled={isPending}
             id={departureTriggerId}
-            label="Check out"
+            label={guestCopy(locale, "checkOut")}
+            locale={locale}
             name="departure"
             onOpen={() => {
               setCalendarLive(false);
@@ -263,15 +270,14 @@ export function HomeDateSearch({
           type="submit"
         >
           <span className="search-bar__submit-label">
-            {isPending ? "Checking dates…" : "See available rooms"}
+            {isPending ? guestCopy(locale, "checkingDates") : guestCopy(locale, "seeRooms")}
           </span>
         </button>
       </form>
 
       {dateError ? (
         <p className="form-message form-message--error hero-atmosphere__message" role="alert">
-          Check-out must be after check-in. Choose a stay between {MIN_STAY_NIGHTS} and{" "}
-          {MAX_STAY_NIGHTS} nights, starting from today.
+          {guestDateError(locale, MIN_STAY_NIGHTS, MAX_STAY_NIGHTS)}
         </p>
       ) : null}
 
@@ -316,7 +322,7 @@ export function HomeDateSearch({
                 role="status"
                 aria-live="assertive"
               >
-                Checking which rooms are free for your stay…
+                {guestCopy(locale, "checkingRooms")}
               </p>
             </div>,
             document.body,

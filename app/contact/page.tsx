@@ -11,9 +11,12 @@ import type { Metadata } from "next";
 import { ContactChannels } from "@/components/contact-channels";
 import { ContactForm } from "@/components/contact-form";
 import { GuestPageClosingActions } from "@/components/guest-page-closing-actions";
+import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
 import { getTurnstileSiteKey } from "@/lib/contact-spam";
+import { readGuestLanguage } from "@/lib/guest-locale";
+import { guestCopy } from "@/lib/guest-site-copy";
 import { getPropertySettings } from "@/lib/property-settings";
 import { buildGuestPageMetadata } from "@/lib/site-metadata";
 
@@ -29,22 +32,40 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function ContactPage() {
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}) {
+  const { lang } = await searchParams;
+  const { locale, explicit } = await readGuestLanguage(lang);
   const settings = await getPropertySettings();
   const canEmail = Boolean(settings.contactEmail?.trim());
   const turnstileSiteKey = getTurnstileSiteKey();
+  const search = lang ? `lang=${lang}` : "";
 
   return (
-    <main className="guest-site site-shell guest-page contact-page">
-      <GuestTopbar current="contact" settings={settings} tone="on-dark" />
+    <main className="guest-site site-shell guest-page contact-page" lang={locale}>
+      <GuestPageFrame
+        explicit={explicit}
+        locale={locale}
+        path="/contact"
+        propertyName={settings.propertyName}
+        search={search}
+      >
+      <GuestTopbar
+        current="contact"
+        locale={locale}
+        path="/contact"
+        search={search}
+        settings={settings}
+        tone="on-dark"
+      />
 
       <div className="guest-page__intro contact-page__intro">
-        <p className="section-note">Contact</p>
-        <h1>Ask the house</h1>
-        <p>
-          Send a short message and we’ll reply by email. Prefer chat or a call?
-          Use the channels beside the form.
-        </p>
+        <p className="section-note">{guestCopy(locale, "contactNote")}</p>
+        <h1>{guestCopy(locale, "contactTitle")}</h1>
+        <p>{guestCopy(locale, "contactBody")}</p>
       </div>
 
       <div className="contact-page__desk">
@@ -53,7 +74,7 @@ export default async function ContactPage() {
           className="contact-page__form-panel"
         >
           <h2 className="sr-only" id="contact-form-title">
-            Email message
+            {guestCopy(locale, "emailMessage")}
           </h2>
           <ContactForm
             canEmail={canEmail}
@@ -61,12 +82,13 @@ export default async function ContactPage() {
             turnstileSiteKey={turnstileSiteKey}
           />
         </section>
-        <ContactChannels settings={settings} />
+        <ContactChannels locale={locale} settings={settings} />
       </div>
 
-      <GuestPageClosingActions />
+      <GuestPageClosingActions locale={locale} />
 
-      <SiteFooter settings={settings} />
+      <SiteFooter locale={locale} settings={settings} />
+      </GuestPageFrame>
     </main>
   );
 }

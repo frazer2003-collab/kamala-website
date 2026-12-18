@@ -3,10 +3,13 @@ import {
   buildMapEmbedUrl,
   type MapCoordinates,
 } from "@/lib/google-maps";
+import type { Locale } from "@/lib/i18n";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 
 type PropertyLocationProps = {
   addressLine: string | null;
   contactPhone?: string | null;
+  locale?: Locale;
   showMap?: boolean;
   /** When set, show a working map embed (OpenStreetMap). */
   coordinates?: MapCoordinates | null;
@@ -37,6 +40,7 @@ function MapPinIcon() {
 export function PropertyLocation({
   addressLine,
   contactPhone,
+  locale = "en",
   showMap = true,
   coordinates = null,
   mapsUrl: mapsUrlOverride,
@@ -44,9 +48,9 @@ export function PropertyLocation({
   if (!addressLine) {
     return (
       <div className="property-location">
-        <span className="property-location__label">Location</span>
+        <span className="property-location__label">{guestCopy(locale, "locationLabel")}</span>
         <p className="property-location__empty">
-          Add your address in staff settings to show a map pin here.
+          {guestCopy(locale, "locationEmpty")}
         </p>
       </div>
     );
@@ -57,7 +61,7 @@ export function PropertyLocation({
 
   return (
     <div className="property-location">
-      <span className="property-location__label">Location</span>
+      <span className="property-location__label">{guestCopy(locale, "locationLabel")}</span>
       <a
         className="property-location__link"
         href={mapsUrl}
@@ -80,7 +84,7 @@ export function PropertyLocation({
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
             src={embedUrl}
-            title={`Map showing ${addressLine}`}
+            title={guestCopyReplace(locale, "mapTitle", { address: addressLine })}
           />
           <a
             className="property-location__maps-hint"
@@ -88,13 +92,13 @@ export function PropertyLocation({
             rel="noopener noreferrer"
             target="_blank"
           >
-            Open in Google Maps
+            {guestCopy(locale, "openMaps")}
           </a>
         </div>
       ) : showMap ? (
         <p className="property-location__maps-hint">
           <a href={mapsUrl} rel="noopener noreferrer" target="_blank">
-            Open this address in Google Maps
+            {guestCopy(locale, "openAddressMaps")}
           </a>
         </p>
       ) : null}

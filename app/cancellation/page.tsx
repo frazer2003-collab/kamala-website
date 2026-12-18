@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
+import { readGuestLanguage } from "@/lib/guest-locale";
+import { guestCopy } from "@/lib/guest-site-copy";
 import { getPropertySettings } from "@/lib/property-settings";
 import { buildGuestPageMetadata } from "@/lib/site-metadata";
 
@@ -18,22 +21,43 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function CancellationPage() {
+export default async function CancellationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}) {
+  const { lang } = await searchParams;
+  const { locale, explicit } = await readGuestLanguage(lang);
   const settings = await getPropertySettings();
+  const search = lang ? `lang=${lang}` : "";
 
   return (
-    <main className="guest-site site-shell">
-      <GuestTopbar settings={settings} tone="on-dark" />
+    <main className="guest-site site-shell" lang={locale}>
+      <GuestPageFrame
+        explicit={explicit}
+        locale={locale}
+        path="/cancellation"
+        propertyName={settings.propertyName}
+        search={search}
+      >
+      <GuestTopbar
+        locale={locale}
+        path="/cancellation"
+        search={search}
+        settings={settings}
+        tone="on-dark"
+      />
 
       <section className="section legal-page">
-        <p className="section-note">Cancellation</p>
-        <h1>Cancellation policy</h1>
+        <p className="section-note">{guestCopy(locale, "cancellationNote")}</p>
+        <h1>{guestCopy(locale, "cancellationTitle")}</h1>
         <p>{settings.cancellationPolicy}</p>
         <Link className="button button--secondary" href="/">
-          Back to home
+          {guestCopy(locale, "backToHome")}
         </Link>
       </section>
-      <SiteFooter settings={settings} />
+      <SiteFooter locale={locale} settings={settings} />
+      </GuestPageFrame>
     </main>
   );
 }

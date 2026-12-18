@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
 import { fulfillBookingDeposit } from "@/lib/booking-payments";
 import { resolveGuestConversationUrl } from "@/lib/booking-chat";
-import { getRequestGuestLocale } from "@/lib/guest-locale";
+import { readGuestLanguage } from "@/lib/guest-locale";
 import { t, tReplace } from "@/lib/i18n";
 import { getPropertySettings } from "@/lib/property-settings";
 import { createStaffSupabaseClient } from "@/lib/supabase";
@@ -28,7 +29,8 @@ export default async function BookingConfirmedPage({
     session_id: sessionId,
     locale: localeParam,
   } = await searchParams;
-  const locale = await getRequestGuestLocale(localeParam);
+  const { locale, explicit } = await readGuestLanguage(localeParam);
+  const search = localeParam ? `lang=${localeParam}` : "";
   const settings = await getPropertySettings();
   let roomName = locale === "th" ? "ห้องของคุณ" : "your room";
   let chatUrl: string | null = null;
@@ -121,8 +123,20 @@ export default async function BookingConfirmedPage({
       : tReplace(locale, "confirmedBody", { room: roomName });
 
   return (
-    <main className="guest-site site-shell">
-      <GuestTopbar settings={settings} />
+    <main className="guest-site site-shell" lang={locale}>
+      <GuestPageFrame
+        explicit={explicit}
+        locale={locale}
+        path="/booking/confirmed"
+        propertyName={settings.propertyName}
+        search={search}
+      >
+      <GuestTopbar
+        locale={locale}
+        path="/booking/confirmed"
+        search={search}
+        settings={settings}
+      />
       <section className="section booking-result">
         <h1>{title}</h1>
         <p>{body}</p>
@@ -142,7 +156,8 @@ export default async function BookingConfirmedPage({
           </Link>
         </p>
       </section>
-      <SiteFooter settings={settings} />
+      <SiteFooter locale={locale} settings={settings} />
+      </GuestPageFrame>
     </main>
   );
 }

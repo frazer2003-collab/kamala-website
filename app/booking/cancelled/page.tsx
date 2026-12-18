@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
-import { getRequestGuestLocale } from "@/lib/guest-locale";
+import { readGuestLanguage } from "@/lib/guest-locale";
 import { t } from "@/lib/i18n";
 import { getPropertySettings } from "@/lib/property-settings";
 import { createStaffSupabaseClient } from "@/lib/supabase";
@@ -14,7 +15,8 @@ export default async function BookingCancelledPage({
   searchParams: Promise<{ booking_id?: string; locale?: string }>;
 }) {
   const { booking_id: bookingId, locale: localeParam } = await searchParams;
-  const locale = await getRequestGuestLocale(localeParam);
+  const { locale, explicit } = await readGuestLanguage(localeParam);
+  const search = localeParam ? `lang=${localeParam}` : "";
   const settings = await getPropertySettings();
 
   if (bookingId) {
@@ -31,8 +33,20 @@ export default async function BookingCancelledPage({
   }
 
   return (
-    <main className="guest-site site-shell">
-      <GuestTopbar settings={settings} />
+    <main className="guest-site site-shell" lang={locale}>
+      <GuestPageFrame
+        explicit={explicit}
+        locale={locale}
+        path="/booking/cancelled"
+        propertyName={settings.propertyName}
+        search={search}
+      >
+      <GuestTopbar
+        locale={locale}
+        path="/booking/cancelled"
+        search={search}
+        settings={settings}
+      />
       <section className="section booking-result">
         <h1>{t(locale, "cancelledTitle")}</h1>
         <p>{t(locale, "cancelledBody")}</p>
@@ -40,7 +54,8 @@ export default async function BookingCancelledPage({
           {t(locale, "returnToBooking")}
         </Link>
       </section>
-      <SiteFooter settings={settings} />
+      <SiteFooter locale={locale} settings={settings} />
+      </GuestPageFrame>
     </main>
   );
 }
