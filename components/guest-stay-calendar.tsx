@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,6 +17,10 @@ import {
   getPropertyTodayIso,
   shiftCalendarMonth,
 } from "@/lib/calendar";
+import {
+  guestCalendarNightView,
+  guestCalendarStatusHint,
+} from "@/lib/guest-calendar-day";
 import type { GuestNightStatus } from "@/lib/guest-night-availability-shared";
 import { GUEST_NIGHT_AVAILABILITY_MAX_DAYS } from "@/lib/guest-night-availability-shared";
 import { MAX_STAY_NIGHTS } from "@/lib/stay-dates";
@@ -41,6 +46,8 @@ type GuestStayCalendarProps = {
   fullHint?: string;
   /** Stop check-out at the first Full night so the whole stay is bookable. */
   blockFullRanges?: boolean;
+  /** Fires once the picker is on screen, including while nights are still loading. */
+  onReady?: () => void;
 };
 
 const DEFAULT_AVAILABILITY_URL = "/api/guest/night-availability";
@@ -146,6 +153,7 @@ export function GuestStayCalendar({
   availabilityUrl = DEFAULT_AVAILABILITY_URL,
   fullHint = "Dates marked Full have no rooms left that night.",
   blockFullRanges = false,
+  onReady,
 }: GuestStayCalendarProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -164,12 +172,12 @@ export function GuestStayCalendar({
   const [loadStatus, setLoadStatus] = useState<"loading" | "ok" | "verify-failed">(
     "loading",
   );
-  const [mounted, setMounted] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const mounted = typeof document !== "undefined";
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  useLayoutEffect(() => {
+    onReady?.();
+  }, [onReady]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -240,19 +248,9 @@ export function GuestStayCalendar({
     visible.year < latestMonth.year ||
     (visible.year === latestMonth.year && visible.month < latestMonth.month);
 
-  const isNightFull = useCallback(
-    (iso: string) => {
-      if (loadStatus !== "ok") {
-        return false;
-      }
-      return nights[iso] === "full";
-    },
-    [loadStatus, nights],
-  );
-
   const firstFullNightFrom = useCallback(
     (fromIso: string) => {
-      if (!blockFullRanges || loadStatus !== "ok" || !fromIso) {
+      if (!blockFullRanges || loadStatus === "verify-failed" || !fromIso) {
         return null;
       }
       return (
@@ -311,7 +309,14 @@ export function GuestStayCalendar({
 
   function dayState(iso: string, inCurrentMonth: boolean) {
     const past = iso < todayIso;
-    const full = isNightFull(iso);
+    const view = guestCalendarNightView({
+      inCurrentMonth,
+      past,
+      night: nights[iso],
+      loadStatus,
+    });
+    const full = view.full;
+    const pending = view.pending;
     const isArrival = iso === draftArrival;
     const isDeparture = iso === draftDeparture;
     const inRange =
@@ -320,7 +325,7 @@ export function GuestStayCalendar({
       iso > draftArrival &&
       iso < draftDeparture;
 
-    let selectable = inCurrentMonth && !past;
+    let selectable = inCurrentMonth && !past && !pending;
     if (picking === "arrival") {
       selectable = selectable && !full;
     } else if (isArrival) {
@@ -345,6 +350,7 @@ export function GuestStayCalendar({
       full,
       fullBlocked,
       showFullMark,
+      pending,
       isArrival,
       isDeparture,
       inRange,
@@ -366,6 +372,7 @@ export function GuestStayCalendar({
         type="button"
       />
       <div
+        aria-busy={loadStatus === "loading"}
         aria-labelledby={titleId}
         aria-modal="true"
         className="guest-stay-cal__sheet"
@@ -382,10 +389,13 @@ export function GuestStayCalendar({
               className={`guest-stay-cal__hint${statusNote ? " guest-stay-cal__hint--alert" : ""}`}
               aria-live="polite"
             >
-              {statusNote ??
-                (picking === "arrival"
-                  ? fullHint
-                  : "Check-out can land on a Full morning.")}
+              {guestCalendarStatusHint({
+                statusNote,
+                loadStatus,
+                picking,
+                fullHint,
+                departureHint: "Check-out can land on a Full morning.",
+              })}
             </p>
           </div>
           <button
@@ -452,7 +462,9 @@ export function GuestStayCalendar({
             }).format(day.date);
 
             let ariaLabel = labelDate;
-            if (state.full) {
+            if (state.pending) {
+              ariaLabel = `${labelDate}, checking availability`;
+            } else if (state.full) {
               ariaLabel = `${labelDate}, fully booked`;
             } else if (state.past) {
               ariaLabel = `${labelDate}, past`;
@@ -478,7 +490,7 @@ export function GuestStayCalendar({
               state.isArrival ? "guest-stay-cal__day--arrival" : "",
               state.isDeparture ? "guest-stay-cal__day--departure" : "",
               state.inRange ? "guest-stay-cal__day--range" : "",
-              loadStatus === "loading" ? "guest-stay-cal__day--loading" : "",
+              state.pending ? "guest-stay-cal__day--pending" : "",
             ]
               .filter(Boolean)
               .join(" ");
@@ -497,7 +509,12 @@ export function GuestStayCalendar({
                 type="button"
               >
                 <span className="guest-stay-cal__day-num">{day.date.getDate()}</span>
-                {state.showFullMark ? (
+                {state.pending ? (
+                  <span
+                    aria-hidden="true"
+                    className="guest-stay-cal__day-mark guest-stay-cal__day-mark--pending"
+                  />
+                ) : state.showFullMark ? (
                   <span aria-hidden="true" className="guest-stay-cal__day-mark">
                     Full
                   </span>

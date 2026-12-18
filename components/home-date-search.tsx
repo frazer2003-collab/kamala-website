@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { HomeCalendarOpening } from "@/components/home-calendar-opening";
 import { getPropertyTodayIso } from "@/lib/calendar";
 import {
   MAX_STAY_NIGHTS,
@@ -16,7 +17,7 @@ const GuestStayCalendar = dynamic(
     import("@/components/guest-stay-calendar").then(
       (module) => module.GuestStayCalendar,
     ),
-  { ssr: false },
+  { ssr: false, loading: () => null },
 );
 
 const GUEST_DATES_BUSY_CLASS = "guest-dates-busy";
@@ -91,6 +92,10 @@ export function HomeDateSearch({
   const [calendarFocus, setCalendarFocus] = useState<"arrival" | "departure" | null>(
     null,
   );
+  const [calendarLive, setCalendarLive] = useState(false);
+  const handleCalendarReady = useCallback(() => {
+    setCalendarLive(true);
+  }, []);
   const propertyToday = useMemo(() => getPropertyTodayIso(), []);
   const defaultArrival = arrival ?? propertyToday;
   const defaultDeparture =
@@ -100,6 +105,7 @@ export function HomeDateSearch({
 
   useEffect(() => {
     setOverlayReady(true);
+    void import("@/components/guest-stay-calendar");
   }, []);
 
   useEffect(() => {
@@ -171,6 +177,7 @@ export function HomeDateSearch({
     const focusId =
       calendarFocus === "departure" ? departureTriggerId : arrivalTriggerId;
     setCalendarFocus(null);
+    setCalendarLive(false);
     queueMicrotask(() => {
       document.getElementById(focusId)?.focus();
     });
@@ -191,7 +198,10 @@ export function HomeDateSearch({
             id={arrivalTriggerId}
             label="Check in"
             name="arrival"
-            onOpen={() => setCalendarFocus("arrival")}
+            onOpen={() => {
+              setCalendarLive(false);
+              setCalendarFocus("arrival");
+            }}
             value={arrivalValue}
           />
           <div aria-hidden="true" className="search-bar__divider" />
@@ -200,7 +210,10 @@ export function HomeDateSearch({
             id={departureTriggerId}
             label="Check out"
             name="departure"
-            onOpen={() => setCalendarFocus("departure")}
+            onOpen={() => {
+              setCalendarLive(false);
+              setCalendarFocus("departure");
+            }}
             value={departureValue}
           />
         </div>
@@ -223,6 +236,16 @@ export function HomeDateSearch({
         </p>
       ) : null}
 
+      {calendarFocus && !calendarLive ? (
+        <HomeCalendarOpening
+          arrival={arrivalValue}
+          departure={departureValue}
+          focus={calendarFocus}
+          onClose={closeCalendar}
+          todayIso={propertyToday}
+        />
+      ) : null}
+
       {calendarFocus ? (
         <GuestStayCalendar
           arrival={arrivalValue}
@@ -233,6 +256,7 @@ export function HomeDateSearch({
             setDepartureValue(nextDeparture);
           }}
           onClose={closeCalendar}
+          onReady={handleCalendarReady}
           todayIso={propertyToday}
         />
       ) : null}

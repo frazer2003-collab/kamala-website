@@ -331,10 +331,35 @@
   box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px var(--color-house-maroon, var(--color-maroon));
 }
 
-.guest-stay-cal__day--loading:not(.guest-stay-cal__day--arrival):not(
+.guest-stay-cal__day--pending:not(.guest-stay-cal__day--arrival):not(
     .guest-stay-cal__day--departure
-  ):not(.guest-stay-cal__day--range) {
+  ):not(.guest-stay-cal__day--range):not(.guest-stay-cal__day--past) {
   color: var(--color-muted);
+  background: var(--color-surface-muted);
+}
+
+.guest-stay-cal__day-mark--pending {
+  display: block;
+  width: 1.7rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: var(--color-surface-strong);
+  overflow: hidden;
+  color: transparent;
+}
+
+.guest-stay-cal__day-mark--pending::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    oklch(100% 0 0 / 0.55),
+    transparent
+  );
+  animation: shimmer 1.45s var(--ease-out-quint, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
 }
 
 .guest-stay-cal__day[data-selectable="true"]:active {
@@ -409,8 +434,16 @@
 
   .guest-stay-cal__day[data-selectable="false"]:not(.guest-stay-cal__day--arrival):not(
       .guest-stay-cal__day--departure
-    ):not(.guest-stay-cal__day--full):not(.guest-stay-cal__day--past):hover {
+    ):not(.guest-stay-cal__day--full):not(.guest-stay-cal__day--past):not(
+      .guest-stay-cal__day--pending
+    ):hover {
     background: transparent;
+  }
+
+  .guest-stay-cal__day--pending:not(.guest-stay-cal__day--arrival):not(
+      .guest-stay-cal__day--departure
+    ):not(.guest-stay-cal__day--range):hover {
+    background: var(--color-surface-muted);
   }
 }
 
