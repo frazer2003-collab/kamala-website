@@ -82,8 +82,13 @@ describe("Tha Pae Gate SEO copy", () => {
     assert.equal(h1, THA_PHAE_PRIMARY_HEADLINE);
     assert.match(h1, /garden guesthouse in Chiang Mai Old City/i);
     assert.doesNotMatch(h1, /^hotels in/i);
+    assert.equal(
+      lede,
+      "In front of Thae Phae Gate, across from the Sunday Walking Street. A family runs this Chiang Mai guesthouse.",
+    );
     assert.match(lede, /Chiang Mai guesthouse/i);
     assert.match(lede, /in front of Thae Phae Gate/i);
+    assert.doesNotMatch(lede, /Old City/i);
     assert.doesNotMatch(lede, /breakfast/i);
   });
 

@@ -269,7 +269,7 @@
     text-align: left;
   }
 
-  /* Film-still hero: one composition, brand → line → lede → counter. */
+  /* Film-still hero: display line, one supporting sentence, then dates. */
   .home-page .home-hero--photo {
     min-height: 100svh;
   }
@@ -278,7 +278,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: clamp(var(--space-5), 2.2vw, var(--space-7));
+    gap: clamp(var(--space-6), 3vw, var(--space-8));
     max-width: min(46rem, 100%);
     min-height: calc(100svh - var(--home-topbar-sticky-offset) - 2rem);
     padding-block: clamp(var(--space-8), 8vh, var(--space-14))
@@ -286,30 +286,25 @@
   }
 
   .home-page .hero-atmosphere--elevate .hero-atmosphere__copy {
-    gap: var(--space-4);
-  }
-
-  .home-page .hero-atmosphere__brand {
-    font-size: clamp(2.65rem, 4vw, 3.55rem);
-    line-height: 1.06;
-    max-width: 14ch;
+    gap: 0.85rem;
   }
 
   .home-page .hero-atmosphere__copy h1 {
-    font-size: clamp(1.28rem, 1.65vw, 1.5rem);
-    font-weight: 650;
-    max-width: 28ch;
+    font-size: clamp(2.45rem, 3.8vw, 3.35rem);
+    font-weight: 700;
+    line-height: 1.12;
+    max-width: 16ch;
   }
 
   .home-page .hero-atmosphere--elevate .hero-atmosphere__lede {
-    max-width: 42ch;
-    font-size: clamp(1.02rem, 1.15vw, 1.12rem);
-    line-height: 1.55;
+    max-width: 38ch;
+    font-size: clamp(1.02rem, 1.15vw, 1.08rem);
+    line-height: 1.5;
   }
 
   .home-page .hero-atmosphere--elevate .hero-atmosphere__search {
     max-width: 40rem;
-    margin-top: var(--space-3);
+    margin-top: 0;
   }
 
   .home-page .home-hero--atmosphere .search-bar--atmosphere {
@@ -406,23 +401,19 @@
   }
 
   .home-page .hero-atmosphere--elevate {
-    gap: var(--space-3);
+    gap: var(--space-5);
     padding-block: clamp(var(--space-5), 5svh, var(--space-8))
       clamp(var(--space-6), 6svh, var(--space-10));
   }
 
   .home-page .hero-atmosphere--elevate .hero-atmosphere__copy {
-    gap: var(--space-2);
-  }
-
-  .home-page .hero-atmosphere__brand {
-    font-size: clamp(1.85rem, 7.2vw, 2.55rem);
-    line-height: 1.08;
+    gap: 0.65rem;
   }
 
   .home-page .hero-atmosphere__copy h1 {
-    font-size: clamp(1.05rem, 3.8vw, 1.2rem);
-    max-width: 24ch;
+    font-size: clamp(1.65rem, 7.4vw, 2.2rem);
+    line-height: 1.12;
+    max-width: none;
   }
 
   .home-page .hero-atmosphere--elevate .hero-atmosphere__lede {
@@ -432,7 +423,7 @@
   }
 
   .home-page .hero-atmosphere--elevate .hero-atmosphere__search {
-    margin-top: var(--space-1);
+    margin-top: 0;
   }
 
   /* Stronger veil over pale bedding so white type stays readable on phones. */

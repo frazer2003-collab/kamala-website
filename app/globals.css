@@ -479,16 +479,16 @@ p {
   gap: clamp(var(--space-5), 3vw, var(--space-8));
 }
 
-/* Elevate film-still: brand → H1 → lede → date search. */
+/* Elevate film-still: display H1 → lede, then the date search. */
 .hero-atmosphere--elevate {
   max-width: min(42rem, 100%);
-  gap: clamp(var(--space-4), 2.4vw, var(--space-6));
+  gap: clamp(var(--space-6), 3vw, var(--space-8));
   padding-block: clamp(var(--space-8), 8vh, var(--space-16)) clamp(var(--space-10), 10vh, var(--space-20));
 }
 
 .hero-atmosphere--elevate .hero-atmosphere__copy {
   display: grid;
-  gap: var(--space-3);
+  gap: 0.8rem;
 }
 
 .hero-atmosphere--elevate .hero-atmosphere__lede {
@@ -501,7 +501,7 @@ p {
 .hero-atmosphere--elevate .hero-atmosphere__search {
   width: 100%;
   max-width: 38rem;
-  margin-top: var(--space-2);
+  margin-top: 0;
 }
 
 @media (min-width: 960px) {
@@ -514,38 +514,16 @@ p {
   }
 }
 
-.hero-atmosphere__brand {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 0.5rem;
+.hero-atmosphere__copy h1 {
+  max-width: 18ch;
   margin: 0;
   color: white;
   font-family: var(--font-display), "Iowan Old Style", "Palatino Linotype", serif;
-  font-size: clamp(2.35rem, 6.5vw, 3.85rem);
+  font-size: clamp(2.15rem, 6.2vw, 3.35rem);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.05;
-  text-shadow: 0 0.1em 0.5em oklch(10% 0.035 12 / 0.4);
-  text-transform: none;
-  text-wrap: balance;
-}
-
-.hero-atmosphere__property {
-  color: white;
-  font-weight: 700;
-}
-
-.hero-atmosphere__copy h1 {
-  max-width: 22ch;
-  margin: 0;
-  color: white;
-  font-family: var(--font-body, inherit);
-  font-size: clamp(1.15rem, 2.8vw, 1.45rem);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-  text-shadow: 0 1px 12px oklch(8% 0.035 12 / 0.4);
+  line-height: 1.12;
+  text-shadow: 0 0.08em 0.45em oklch(10% 0.035 12 / 0.45);
   text-wrap: balance;
 }
 
@@ -5303,14 +5281,8 @@ textarea:focus {
 
 .guest-site .hero-atmosphere__copy h1 {
   color: white;
-  font-family: var(--font-body, inherit);
-  text-shadow: 0 1px 12px oklch(8% 0.035 12 / 0.4);
-}
-
-.guest-site .hero-atmosphere__brand {
-  color: white;
   font-family: var(--font-display), "Iowan Old Style", "Palatino Linotype", serif;
-  text-shadow: 0 0.1em 0.5em oklch(10% 0.035 12 / 0.4);
+  text-shadow: 0 0.08em 0.45em oklch(10% 0.035 12 / 0.45);
 }
 
 .guest-site .hero-atmosphere__lede {
