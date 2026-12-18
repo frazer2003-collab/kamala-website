@@ -54,23 +54,47 @@ export function HomeStickyReserve({ initialRoomId, rooms }: HomeStickyReservePro
   }, [initialRoomId]);
 
   useEffect(() => {
-    const booking = document.getElementById("booking");
-    if (!roomId || !booking || typeof IntersectionObserver === "undefined") {
+    if (!roomId || typeof IntersectionObserver === "undefined") {
       setVisible(Boolean(roomId));
       return;
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry) {
-          setVisible(!entry.isIntersecting);
-        }
-      },
-      { threshold: 0.12 },
-    );
+    let observer: IntersectionObserver | null = null;
+    let observed: Element | null = null;
 
-    observer.observe(booking);
-    return () => observer.disconnect();
+    function watchBooking() {
+      const booking = document.getElementById("booking");
+      if (!booking || booking === observed) {
+        return;
+      }
+
+      observer?.disconnect();
+      observed = booking;
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry) {
+            setVisible(!entry.isIntersecting);
+          }
+        },
+        // Hide before the bar can sit on top of the checkout fields.
+        { rootMargin: "0px 0px 80px 0px", threshold: 0 },
+      );
+      observer.observe(booking);
+    }
+
+    watchBooking();
+    // The checkout form replaces a loading shell after Book now. Re-bind when that node changes.
+    const interval = window.setInterval(() => {
+      watchBooking();
+      if (document.getElementById("booking")?.querySelector(".booking-form")) {
+        window.clearInterval(interval);
+      }
+    }, 150);
+
+    return () => {
+      window.clearInterval(interval);
+      observer?.disconnect();
+    };
   }, [roomId]);
 
   const room = rooms.find((entry) => entry.id === roomId);
