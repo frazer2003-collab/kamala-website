@@ -68,6 +68,9 @@ function messageForStaffUrl(url: URL) {
   if (path.startsWith("/staff/settings/tours")) {
     return "Opening tours…";
   }
+  if (path.startsWith("/staff/settings/users")) {
+    return "Opening users…";
+  }
   if (path.startsWith("/staff/settings")) {
     return "Opening settings…";
   }

@@ -149,11 +149,15 @@ export type RoomDayRateRow = {
 
 export type StaffCalendarAccess = "read" | "read_write";
 
+export type StaffRole = "admin" | "desk" | "housekeeping";
+
 export type StaffNotificationEmailRow = {
   id: string;
   email: string;
   label: string | null;
   calendar_access: StaffCalendarAccess;
+  role: StaffRole;
+  email_notifications: boolean;
   password_hash: string | null;
   created_at: string;
 };
@@ -362,9 +366,15 @@ export type Database = {
       };
       staff_notification_emails: {
         Row: StaffNotificationEmailRow;
-        Insert: Omit<StaffNotificationEmailRow, "id" | "created_at"> & {
+        Insert: Omit<
+          StaffNotificationEmailRow,
+          "id" | "created_at" | "role" | "email_notifications" | "calendar_access"
+        > & {
           id?: string;
           created_at?: string;
+          role?: StaffNotificationEmailRow["role"];
+          email_notifications?: boolean;
+          calendar_access?: StaffNotificationEmailRow["calendar_access"];
         };
         Update: Partial<Omit<StaffNotificationEmailRow, "id" | "created_at">>;
         Relationships: [];

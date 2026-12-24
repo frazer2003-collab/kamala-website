@@ -31,7 +31,7 @@ After swapping keys: redeploy (or restart `npm run dev`), and confirm property c
 3. **Resend** — for booking and chat emails:
    - `RESEND_API_KEY`
    - `BOOKING_EMAIL_FROM` (verified domain)
-   - `STAFF_NOTIFICATION_EMAIL` (fallback until staff settings are saved)
+   - `STAFF_NOTIFICATION_EMAIL` (fallback until staff users are saved)
 
 4. **Contact spam (optional)** — the public `/contact` form already uses a honeypot, fill-time check, gibberish filter, and IP rate limit. For Cloudflare Turnstile as well, set:
    - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
@@ -68,9 +68,11 @@ Staff enter every stay on the calendar: tap a day, choose **Book**, and pick the
 2. Open **Settings** — set property name, address, currency (THB), policies, LINE/WhatsApp links, and the homepage background photo
 3. Open **Rooms** — update rates, descriptions, and upload room photos
 4. Open **Gallery** — upload guesthouse photos for the public `/gallery` page
-5. Add staff notification emails in Settings — each email gets its own password (at least 8 characters)
+5. Open **Settings → Users** as the admin login — add each staff user, set Admin, Desk, or Housekeeping, and tick Email notifications for anyone who should get booking alerts. Each user gets their own password (at least 8 characters)
 
 After upgrading an existing database, run `supabase/migrate-staff-passwords.sql` once so staff passwords can be saved. Until a password is set for an email, that account can still sign in with the shared `STAFF_ADMIN_PASSWORD`.
+
+After this Users change, run `supabase/migrate-staff-user-roles.sql` once on the live database. Existing read & write users become Desk with email notifications on. Existing read only users become Housekeeping with email notifications off.
 
 ## 4. Test the booking flow
 

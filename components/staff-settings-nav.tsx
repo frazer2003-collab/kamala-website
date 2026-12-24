@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { getStaffSession, staffIsAdmin } from "@/lib/staff-auth";
 
 type StaffSettingsNavProps = {
-  current: "general" | "rooms" | "tours";
+  current: "general" | "rooms" | "tours" | "users";
 };
 
-export function StaffSettingsNav({ current }: StaffSettingsNavProps) {
+export async function StaffSettingsNav({ current }: StaffSettingsNavProps) {
+  const session = await getStaffSession();
+  const showUsers = staffIsAdmin(session);
+
   return (
     <nav aria-label="Settings sections" className="staff-settings-nav">
       <Link
@@ -28,6 +32,15 @@ export function StaffSettingsNav({ current }: StaffSettingsNavProps) {
       >
         Tours
       </Link>
+      {showUsers ? (
+        <Link
+          aria-current={current === "users" ? "page" : undefined}
+          href="/staff/settings/users"
+          prefetch={false}
+        >
+          Users
+        </Link>
+      ) : null}
     </nav>
   );
 }

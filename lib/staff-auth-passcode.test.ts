@@ -29,6 +29,7 @@ describe("staff sensitive passcode", () => {
     assert.equal(staffSensitiveScopeForPath("/staff/sold"), "sold");
     assert.equal(staffSensitiveScopeForPath("/staff/settings"), "settings");
     assert.equal(staffSensitiveScopeForPath("/staff/settings/rooms"), "settings");
+    assert.equal(staffSensitiveScopeForPath("/staff/settings/users"), "settings");
     assert.equal(staffSensitiveScopeForPath("/staff/calendar"), null);
     assert.equal(staffSensitiveScopeForPath("/staff"), null);
   });
