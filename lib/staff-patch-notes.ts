@@ -34,6 +34,22 @@ export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
     ],
   },
   {
+    id: "2026-12-24-laundry-paid-delete",
+    date: "2026-12-24",
+    title: "Mark received laundry paid or delete it",
+    summary:
+      "On Laundry, an unpaid slip that is already back can be marked Paid, or removed with the red X after you confirm.",
+    image: {
+      src: "/staff/patch-notes/laundry-paid-delete.jpg",
+      alt: "Signed-in Laundry list with unpaid received slips, Paid, and a red delete X",
+    },
+    changes: [
+      "Paid appears only on slips that are received and still unpaid. It sets the status to paid.",
+      "The red X on those same rows asks before deleting the slip from the list.",
+      "Slips still out keep Received. Paid slips keep the em dash in that column.",
+    ],
+  },
+  {
     id: "2026-12-24-guest-codes",
     date: "2026-12-24",
     title: "Guest codes are clearer, and expired codes are deleted",
