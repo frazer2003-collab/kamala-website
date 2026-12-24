@@ -132,6 +132,43 @@ describe("buildReservationRows", () => {
     );
   });
 
+  it("opens the stay month on the calendar, not the list From/To day", () => {
+    const rows = buildReservationRows({
+      bookings: [
+        websiteBooking({
+          id: "b1",
+          databaseId: "booking-1",
+          guest: "Ada",
+          arrivalDate: "2026-08-10",
+          departureDate: "2026-08-12",
+        }),
+      ],
+      blocks: [
+        channelBlock({
+          id: "c1channel",
+          startDate: "2026-08-09",
+          endDate: "2026-08-13",
+          guestName: "Bo",
+        }),
+      ],
+      knownUnitIds: new Set(["unit-1"]),
+      fromIso: "2026-08-11",
+      toIso: "2026-08-11",
+      todayIso: "2026-08-11",
+    });
+
+    const website = rows.find((row) => row.kind === "website");
+    const channel = rows.find((row) => row.kind === "channel");
+    assert.equal(
+      website?.href,
+      "/staff/calendar?month=2026-08&booking=booking-1",
+    );
+    assert.equal(
+      channel?.href,
+      "/staff/calendar?month=2026-08&block=c1channel",
+    );
+  });
+
   it("derives checked-in status label from stay dates", () => {
     const rows = buildReservationRows({
       bookings: [
