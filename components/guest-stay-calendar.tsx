@@ -66,6 +66,8 @@ type GuestStayCalendarProps = {
   onPickerYearChange?: (year: number) => void;
   /** Skip the open animation when this picker replaces the instant opening shell. */
   skipEnterAnimation?: boolean;
+  /** Months staff closed for guest home bookings. */
+  closedMonths?: readonly string[];
 };
 
 const DEFAULT_AVAILABILITY_URL = "/api/guest/night-availability";
@@ -142,6 +144,7 @@ export function GuestStayCalendar({
   pickerYear: pickerYearProp,
   onPickerYearChange,
   skipEnterAnimation = false,
+  closedMonths = [],
 }: GuestStayCalendarProps) {
   const locale = useGuestLocale();
   const resolvedFullHint = fullHint ?? guestCopy(locale, "fullHint");
@@ -455,6 +458,7 @@ export function GuestStayCalendar({
 
         {choosingMonth ? (
           <GuestStayMonthList
+            closedMonths={closedMonths}
             locale={locale}
             onChoose={chooseMonth}
             onYearChange={setPickerYear}

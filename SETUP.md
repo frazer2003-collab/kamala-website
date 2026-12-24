@@ -58,6 +58,8 @@ Historical one-off upgrade scripts live in `supabase/archive/` — only needed f
 
 If the live database still has iCal tables/columns, run `supabase/migrate-remove-ical.sql` once.
 
+If Staff → Availability cannot save, run `supabase/migrate-guest-closed-booking-months.sql` once.
+
 Staff enter every stay on the calendar: tap a day, choose **Book**, and pick the source (walk-in, Airbnb, Booking.com, or Expedia).
 
 ## 3. Configure the property

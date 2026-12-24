@@ -31,6 +31,7 @@ type HomeCalendarOpeningProps = {
   onChooseMonth: (month: GuestCalendarMonth | null) => void;
   pickerYear: number;
   onPickerYearChange: (year: number) => void;
+  closedMonths?: readonly string[];
 };
 
 /** Shown the moment the home date picker opens, before its script is ready. */
@@ -45,6 +46,7 @@ export function HomeCalendarOpening({
   onChooseMonth,
   pickerYear,
   onPickerYearChange,
+  closedMonths = [],
 }: HomeCalendarOpeningProps) {
   const locale = useGuestLocale();
   const titleId = useId();
@@ -118,6 +120,7 @@ export function HomeCalendarOpening({
 
         {choosingMonth ? (
           <GuestStayMonthList
+            closedMonths={closedMonths}
             locale={locale}
             onChoose={onChooseMonth}
             onYearChange={onPickerYearChange}

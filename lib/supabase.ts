@@ -212,6 +212,8 @@ export type PropertySettingsRow = {
   hero_image_url: string | null;
   hero_image_storage_path: string | null;
   show_room_photos_on_gallery?: boolean | null;
+  /** YYYY-MM months staff closed for guest home bookings. Empty = all open. */
+  guest_closed_booking_months?: string[] | null;
   updated_at: string;
 };
 
