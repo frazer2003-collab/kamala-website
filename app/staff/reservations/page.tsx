@@ -5,11 +5,13 @@ import { StaffShell } from "@/components/staff-shell";
 import {
   getBookingsBookedInDateRange,
   getBookingsForDateRange,
+  getBookingsForReservationsFind,
 } from "@/lib/booking-requests";
 import { parseDeskListRange } from "@/lib/desk-range";
 import { getPropertySettings } from "@/lib/property-settings";
 import {
   getChannelReservationsBookedInRange,
+  getChannelReservationsForFind,
   getChannelReservationsForRange,
 } from "@/lib/room-blocks";
 import {
@@ -24,14 +26,18 @@ import {
   buildReservationRows,
   countLedgerStatuses,
   filterReservationRows,
+  parseReservationsArriveFilter,
   parseReservationsDateMode,
+  parseReservationsFindScope,
   parseReservationsLedgerFilter,
+  parseReservationsNeedsRoom,
   parseReservationsPayFilter,
   parseReservationsQuery,
   parseReservationsRoomFilter,
   parseReservationsSort,
   parseReservationsSortDir,
   parseReservationsSource,
+  reservationsFindSearchesAllDates,
   reservationsListHref,
   sortReservationRows,
 } from "@/lib/staff-reservations";
@@ -54,6 +60,9 @@ export default async function StaffReservationsPage({
     q?: string;
     room?: string;
     pay?: string;
+    arrive?: string;
+    need?: string;
+    scope?: string;
     sort?: string;
     dir?: string;
     open?: string;
@@ -69,20 +78,25 @@ export default async function StaffReservationsPage({
   const query = parseReservationsQuery(params.q);
   const room = parseReservationsRoomFilter(params.room);
   const pay = parseReservationsPayFilter(params.pay);
+  const arrive = parseReservationsArriveFilter(params.arrive);
+  const needsRoom = parseReservationsNeedsRoom(params.need);
+  const scope = parseReservationsFindScope(params.scope);
   const sort = parseReservationsSort(params.sort);
   const dir = parseReservationsSortDir(params.dir, sort);
-
-  const loadBookings =
-    dateMode === "booked" ? getBookingsBookedInDateRange : getBookingsForDateRange;
-  const loadChannels =
-    dateMode === "booked"
-      ? getChannelReservationsBookedInRange
-      : getChannelReservationsForRange;
+  const searchAllDates = reservationsFindSearchesAllDates(query, scope);
 
   const [bookingsResult, channelsResult, roomUnitsResult, settings, supabaseReady] =
     await Promise.all([
-      loadBookings(fromIso, toIso),
-      loadChannels(fromIso, toIso),
+      searchAllDates
+        ? getBookingsForReservationsFind()
+        : dateMode === "booked"
+          ? getBookingsBookedInDateRange(fromIso, toIso)
+          : getBookingsForDateRange(fromIso, toIso),
+      searchAllDates
+        ? getChannelReservationsForFind()
+        : dateMode === "booked"
+          ? getChannelReservationsBookedInRange(fromIso, toIso)
+          : getChannelReservationsForRange(fromIso, toIso),
       getStaffRoomUnits(),
       getPropertySettings(),
       Promise.resolve(hasStaffSupabaseConfig()),
@@ -107,12 +121,15 @@ export default async function StaffReservationsPage({
     currency: settings.currency,
     todayIso,
     dateMode,
+    ignoreDateRange: searchAllDates,
   });
   const matchedRows = filterReservationRows(allRows, {
     ledger: "all",
     query,
     room,
     pay,
+    arrive,
+    needsRoom,
     todayIso,
   });
   const counts = countLedgerStatuses(matchedRows);
@@ -139,31 +156,26 @@ export default async function StaffReservationsPage({
     query,
     room,
     pay,
+    arrive,
+    needsRoom,
+    scope: searchAllDates ? ("all" as const) : ("range" as const),
     sort,
     dir,
   };
   const returnTo = reservationsListHref(filterBase);
-  const rangeExtra =
-    dateMode === "booked"
-      ? {
-          by: "booked",
-          ...(ledger !== "all" ? { ledger } : {}),
-          ...(source !== "all" ? { source } : {}),
-          ...(query ? { q: query } : {}),
-          ...(room ? { room } : {}),
-          ...(pay !== "all" ? { pay } : {}),
-          ...(sort !== "booked" ? { sort } : {}),
-          ...(dir !== "desc" || sort !== "booked" ? { dir } : {}),
-        }
-      : {
-          ...(ledger !== "all" ? { ledger } : {}),
-          ...(source !== "all" ? { source } : {}),
-          ...(query ? { q: query } : {}),
-          ...(room ? { room } : {}),
-          ...(pay !== "all" ? { pay } : {}),
-          ...(sort !== "booked" ? { sort } : {}),
-          ...(dir !== "desc" || sort !== "booked" ? { dir } : {}),
-        };
+  const rangeExtra = {
+    ...(dateMode === "booked" ? { by: "booked" } : {}),
+    ...(ledger !== "all" ? { ledger } : {}),
+    ...(source !== "all" ? { source } : {}),
+    ...(query ? { q: query } : {}),
+    ...(room ? { room } : {}),
+    ...(pay !== "all" ? { pay } : {}),
+    ...(arrive !== "all" ? { arrive } : {}),
+    ...(needsRoom ? { need: "1" } : {}),
+    ...(searchAllDates ? { scope: "all" } : {}),
+    ...(sort !== "booked" ? { sort } : {}),
+    ...(dir !== "desc" || sort !== "booked" ? { dir } : {}),
+  };
 
   return (
     <StaffShell current="reservations">
@@ -236,6 +248,7 @@ export default async function StaffReservationsPage({
             returnTo={returnTo}
             roomOptions={roomOptions}
             rows={visibleRows}
+            searchAllDates={searchAllDates}
             warnings={warnings}
           />
         )}

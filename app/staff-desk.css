@@ -112,6 +112,37 @@
   gap: var(--space-3);
 }
 
+.staff-desk__find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.staff-desk__find .field-pair {
+  min-width: 8.5rem;
+}
+
+.staff-desk__find-query {
+  flex: 1 1 16rem;
+}
+
+.staff-desk__find-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.staff-desk__find .button {
+  min-height: 2.75rem;
+}
+
 .staff-desk__toolbar-meta {
   color: var(--color-muted);
   font-size: 0.78rem;
@@ -1054,6 +1085,12 @@
   .staff-desk__ingredient-grid,
   .staff-desk__slip dl {
     grid-template-columns: 1fr;
+  }
+
+  .staff-desk__find .field-pair,
+  .staff-desk__find-query,
+  .staff-desk__find-actions {
+    flex: 1 1 100%;
   }
 
   .staff-desk__history li {

@@ -8,11 +8,15 @@ import {
   classifyWebsiteLedgerStatus,
   countLedgerStatuses,
   filterReservationRows,
+  looksLikeReservationCode,
+  parseReservationsArriveFilter,
   parseReservationsDateMode,
   parseReservationsDateRange,
+  parseReservationsFindScope,
   parseReservationsLedgerFilter,
   parseReservationsPayFilter,
   parseReservationsSort,
+  reservationsFindSearchesAllDates,
   rowMatchesLedgerFilter,
   sortReservationRows,
 } from "./staff-reservations";
@@ -247,7 +251,44 @@ describe("buildReservationRows", () => {
     assert.equal(filterReservationRows(rows, { ledger: "all", query: "115" }).length, 1);
     assert.equal(filterReservationRows(rows, { ledger: "all", query: "niran" }).length, 1);
     assert.equal(filterReservationRows(rows, { ledger: "all", query: "0812" }).length, 1);
+    assert.equal(filterReservationRows(rows, { ledger: "all", query: "door" }).length, 1);
     assert.equal(filterReservationRows(rows, { ledger: "all", query: "nobody" }).length, 0);
+  });
+
+  it("finds a stay by confirmation code", () => {
+    const rows = buildReservationRows({
+      bookings: [
+        websiteBooking({
+          id: "A1B2C3D4",
+          databaseId: "a1b2c3d4-1111-2222-3333-444444444444",
+          guest: "Code guest",
+          arrivalDate: "2026-08-10",
+          departureDate: "2026-08-12",
+        }),
+      ],
+      blocks: [],
+      knownUnitIds: new Set(["unit-1"]),
+      fromIso: "2026-08-01",
+      toIso: "2026-08-31",
+      todayIso: "2026-08-01",
+    });
+
+    assert.equal(rows[0]?.code, "A1B2C3D4");
+    assert.equal(
+      filterReservationRows(rows, { ledger: "all", query: "a1b2c3d4" }).length,
+      1,
+    );
+    assert.equal(
+      filterReservationRows(rows, { ledger: "all", query: "#A1B2C3D4" }).length,
+      1,
+    );
+    assert.equal(
+      filterReservationRows(rows, {
+        ledger: "all",
+        query: "a1b2c3d4-1111-2222-3333-444444444444",
+      }).length,
+      1,
+    );
   });
 
   it("classifies declined stays as cancelled or no-show", () => {
@@ -434,6 +475,21 @@ describe("filterReservationRows", () => {
       filterReservationRows(bookedRows, { ledger: "all", pay: "Paid" }).length,
       2,
     );
+    assert.equal(
+      filterReservationRows(bookedRows, {
+        ledger: "all",
+        arrive: "expected",
+      }).length,
+      2,
+    );
+    assert.equal(
+      filterReservationRows(rows, { ledger: "all", arrive: "checked-in" }).length,
+      0,
+    );
+    assert.equal(
+      filterReservationRows(rows, { ledger: "all", needsRoom: true }).length,
+      1,
+    );
     const byBooked = sortReservationRows(bookedRows, "booked", "asc");
     assert.equal(byBooked[0]?.id, "early");
     assert.equal(byBooked[0]?.bookedAt, "2026-06-01");
@@ -449,6 +505,14 @@ describe("parse reservation query values", () => {
     assert.equal(parseReservationsPayFilter("Unpaid"), "Unpaid");
     assert.equal(parseReservationsDateMode("booked"), "booked");
     assert.equal(parseReservationsDateMode(undefined), "stay");
+    assert.equal(parseReservationsArriveFilter("checked-in"), "checked-in");
+    assert.equal(parseReservationsArriveFilter("nope"), "all");
+    assert.equal(parseReservationsFindScope("all"), "all");
+    assert.equal(looksLikeReservationCode("#A1B2C3D4"), true);
+    assert.equal(looksLikeReservationCode("Niran"), false);
+    assert.equal(reservationsFindSearchesAllDates("A1B2C3D4", "range"), true);
+    assert.equal(reservationsFindSearchesAllDates("Niran", "range"), false);
+    assert.equal(reservationsFindSearchesAllDates("Niran", "all"), true);
     assert.equal(bookedDateFromTimestamp("2026-07-01T17:30:00.000Z"), "2026-07-02");
     const range = parseReservationsDateRange({
       from: "2026-08-05",
@@ -485,6 +549,27 @@ describe("parse reservation query values", () => {
     });
     assert.equal(rows.length, 1);
     assert.equal(rows[0]?.id, "booked-in-july");
+  });
+
+  it("keeps stays outside the range when Find searches all dates", () => {
+    const rows = buildReservationRows({
+      bookings: [
+        websiteBooking({
+          id: "later",
+          guest: "September stay",
+          arrivalDate: "2026-09-10",
+          departureDate: "2026-09-12",
+        }),
+      ],
+      blocks: [],
+      knownUnitIds: new Set(["unit-1"]),
+      fromIso: "2026-07-01",
+      toIso: "2026-07-31",
+      todayIso: "2026-07-01",
+      ignoreDateRange: true,
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]?.label, "September stay");
   });
 
   it("matches upcoming for future active stays", () => {

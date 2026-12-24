@@ -18,6 +18,23 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-24-reservations-find",
+    date: "2026-12-24",
+    title: "Find reservations by name, code, or dates",
+    summary:
+      "Reservations now has a Find bar for guest name, confirmation code, stay dates, and dates booked.",
+    image: {
+      src: "/staff/patch-notes/reservations-find.jpg",
+      alt: "Reservations Find bar with room, payment, and arrival filters",
+    },
+    changes: [
+      "Find sits on the page: guest name, confirmation code, phone, email, or door.",
+      "Stay dates and Dates booked still switch the date range.",
+      "Room, payment, arrival, status, source, and Needs room # narrow the list.",
+      "A confirmation code searches every date. A name with no match in range can Search all dates.",
+    ],
+  },
+  {
     id: "2026-12-24-guest-footer-no-staff",
     date: "2026-12-24",
     title: "Guest footer no longer links to Staff",
