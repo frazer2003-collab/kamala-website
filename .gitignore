@@ -26,6 +26,9 @@ tsconfig.tsbuildinfo
 # browser session scratch (screenshots, previews)
 .playwright-mcp/
 
+# local discount-code mock used when Supabase is not configured
+.data/
+
 # local photo scratch / scrape workspace
 tmp-room-photos/
 _check*_*.txt

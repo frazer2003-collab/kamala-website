@@ -11,11 +11,13 @@ const initialState: StaffDiscountCodeState = {};
 type StaffDiscountCodeAddFormProps = {
   disabled?: boolean;
   rooms: Room[];
+  todayIso: string;
 };
 
 export function StaffDiscountCodeAddForm({
   disabled = false,
   rooms,
+  todayIso,
 }: StaffDiscountCodeAddFormProps) {
   const [state, formAction, pending] = useActionState(addDiscountCode, initialState);
   const codeId = useId();
@@ -36,8 +38,9 @@ export function StaffDiscountCodeAddForm({
       ) : null}
 
       <div className="field-pair">
-        <label htmlFor={`${codeId}-code`}>Code</label>
+        <label htmlFor={`${codeId}-code`}>Code guests type</label>
         <input
+          autoCapitalize="characters"
           autoComplete="off"
           disabled={disabled || pending}
           id={`${codeId}-code`}
@@ -48,7 +51,7 @@ export function StaffDiscountCodeAddForm({
           spellCheck={false}
           type="text"
         />
-        <p className="field-hint">Letters and numbers only. Guests enter this at checkout.</p>
+        <p className="field-hint">3–20 letters or numbers. Guests enter this at checkout.</p>
       </div>
 
       <div className="field-pair">
@@ -65,30 +68,35 @@ export function StaffDiscountCodeAddForm({
       </div>
 
       <div className="field-pair">
-        <label htmlFor={`${codeId}-room`}>Room</label>
+        <label htmlFor={`${codeId}-room`}>Applies to</label>
         <select
-          defaultValue=""
+          defaultValue={ALL_ROOMS_PROMOTION_ID}
           disabled={disabled || pending}
           id={`${codeId}-room`}
           name="room-id"
           required
         >
-          <option disabled value="">
-            Choose room scope
-          </option>
           <option value={ALL_ROOMS_PROMOTION_ID}>All room types</option>
           {rooms.map((room) => (
             <option key={room.id} value={room.id}>
-              {room.name}
+              {room.name} only
             </option>
           ))}
         </select>
       </div>
 
       <div className="field-pair">
-        <label htmlFor={`${codeId}-valid-until`}>Valid until (optional)</label>
-        <input disabled={disabled || pending} id={`${codeId}-valid-until`} name="valid-until" type="date" />
-        <p className="field-hint">Leave blank for no expiry date.</p>
+        <label htmlFor={`${codeId}-valid-until`}>Last valid day (optional)</label>
+        <input
+          disabled={disabled || pending}
+          id={`${codeId}-valid-until`}
+          min={todayIso}
+          name="valid-until"
+          type="date"
+        />
+        <p className="field-hint">
+          Leave blank for no expiry. After this day the code is deleted and cannot be used.
+        </p>
       </div>
 
       <div className="field-pair">
@@ -113,6 +121,7 @@ export function StaffDiscountCodeAddForm({
           placeholder="Welcome back"
           type="text"
         />
+        <p className="field-hint">Shown under the discount on the guest receipt.</p>
       </div>
 
       <button className="button button--primary" disabled={disabled || pending} type="submit">

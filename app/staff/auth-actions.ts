@@ -498,14 +498,14 @@ export async function addDiscountCode(
 ): Promise<StaffDiscountCodeState> {
   await requireStaffCalendarWrite();
 
-  if (!hasStaffSupabaseConfig()) {
-    return { error: "Supabase is not configured yet." };
-  }
-
   const {
     isDiscountCodeFormatValid,
     normalizeDiscountCodeInput,
   } = await import("@/lib/discount-codes");
+  const { insertDiscountCode, usesLocalDiscountCodeMock } = await import(
+    "@/lib/discount-codes-store"
+  );
+  const { getTodayIso } = await import("@/lib/calendar");
   const rawCode = normalizeDiscountCodeInput(getValue(formData, "code"));
   const roomId = getValue(formData, "room-id");
   const validUntil = getValue(formData, "valid-until") || null;
@@ -525,6 +525,14 @@ export async function addDiscountCode(
     return { error: "Enter a discount between 1% and 90%." };
   }
 
+  if (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) {
+    return { error: "Enter a valid last day for this code, or leave the date blank." };
+  }
+
+  if (validUntil && validUntil < getTodayIso()) {
+    return { error: "Choose today or a later date. Expired codes are removed automatically." };
+  }
+
   let maxUses: number | null = null;
   if (maxUsesRaw) {
     const parsedMaxUses = Number.parseInt(maxUsesRaw, 10);
@@ -534,19 +542,22 @@ export async function addDiscountCode(
     maxUses = parsedMaxUses;
   }
 
-  const supabase = createStaffSupabaseClient();
   let resolvedRoomId: string | null = roomId;
 
   if (roomId === ALL_ROOMS_PROMOTION_ID) {
     resolvedRoomId = null;
   }
 
-  const { error } = await supabase.from("discount_codes").insert({
+  if (!hasStaffSupabaseConfig() && !usesLocalDiscountCodeMock()) {
+    return { error: "Supabase is not configured yet." };
+  }
+
+  const { error } = await insertDiscountCode({
     code: rawCode,
-    percent_off: percentOff,
-    room_id: resolvedRoomId,
-    valid_until: validUntil,
-    max_uses: maxUses,
+    percentOff,
+    roomId: resolvedRoomId,
+    validUntil,
+    maxUses,
     label,
   });
 
@@ -567,13 +578,32 @@ export async function addDiscountCode(
 export async function deactivateDiscountCode(formData: FormData) {
   await requireStaffCalendarWrite();
 
+  const { deactivateDiscountCodeById, usesLocalDiscountCodeMock } = await import(
+    "@/lib/discount-codes-store"
+  );
   const codeId = getValue(formData, "code-id");
-  if (!codeId || !hasStaffSupabaseConfig()) {
+  if (!codeId || (!hasStaffSupabaseConfig() && !usesLocalDiscountCodeMock())) {
     redirect("/staff/promotions?tab=codes");
   }
 
-  const supabase = createStaffSupabaseClient();
-  await supabase.from("discount_codes").update({ active: false }).eq("id", codeId);
+  await deactivateDiscountCodeById(codeId);
+
+  revalidatePath("/staff/promotions");
+  redirect("/staff/promotions?tab=codes&updated=1");
+}
+
+export async function removeDiscountCode(formData: FormData) {
+  await requireStaffCalendarWrite();
+
+  const { deleteDiscountCodeById, usesLocalDiscountCodeMock } = await import(
+    "@/lib/discount-codes-store"
+  );
+  const codeId = getValue(formData, "code-id");
+  if (!codeId || (!hasStaffSupabaseConfig() && !usesLocalDiscountCodeMock())) {
+    redirect("/staff/promotions?tab=codes");
+  }
+
+  await deleteDiscountCodeById(codeId);
 
   revalidatePath("/staff/promotions");
   redirect("/staff/promotions?tab=codes&updated=1");

@@ -1,5 +1,5 @@
 import { canCleanupPendingBooking } from "@/lib/booking-payment-race";
-import { releaseDiscountCodeUse } from "@/lib/discount-codes";
+import { releaseDiscountCodeUse } from "@/lib/discount-codes-store";
 import { hasStripeServerConfig, getStripe } from "@/lib/stripe";
 import {
   createStaffSupabaseClient,

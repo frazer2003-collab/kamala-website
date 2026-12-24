@@ -5,7 +5,16 @@ import { StaffPromotionAddForm } from "@/components/staff-promotion-add-form";
 import { StaffPromotionListItem } from "@/components/staff-promotion-list-item";
 import { StaffShell } from "@/components/staff-shell";
 import { getTodayIso } from "@/lib/calendar";
-import { getStaffDiscountCodes } from "@/lib/discount-codes";
+import {
+  discountCodeTiming,
+  formatDiscountCodeUses,
+  formatDiscountCodeValidity,
+  partitionStaffDiscountCodes,
+} from "@/lib/discount-codes";
+import {
+  getStaffDiscountCodes,
+  usesLocalDiscountCodeMock,
+} from "@/lib/discount-codes-store";
 import { getPropertySettings } from "@/lib/property-settings";
 import { getStaffRoomPromotions } from "@/lib/room-promotions";
 import { getStaffRooms } from "@/lib/rooms";
@@ -34,40 +43,12 @@ function formatPromotionDates(startDate: string, endDate: string) {
   return `${formatter.format(start)} to ${formatter.format(end)}`;
 }
 
-function formatOptionalDate(iso: string | null) {
-  if (!iso) {
-    return "No expiry";
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(`${iso}T00:00:00`));
-}
-
 function promotionTiming(startDate: string, endDate: string, today: string) {
   if (endDate < today) {
     return "ended" as const;
   }
   if (startDate > today) {
     return "upcoming" as const;
-  }
-  return "live" as const;
-}
-
-function discountCodeTiming(
-  code: { active: boolean; validUntil: string | null; maxUses: number | null; usesCount: number },
-  today: string,
-) {
-  if (!code.active) {
-    return "disabled" as const;
-  }
-  if (code.validUntil && code.validUntil < today) {
-    return "expired" as const;
-  }
-  if (code.maxUses !== null && code.usesCount >= code.maxUses) {
-    return "exhausted" as const;
   }
   return "live" as const;
 }
@@ -94,6 +75,7 @@ export default async function StaffPromotionsPage({
   ]);
   const roomNames = new Map(rooms.map((room) => [room.id, room.name]));
   const today = getTodayIso();
+  const codesReady = supabaseReady || usesLocalDiscountCodeMock();
   const activePromotions = promotions
     .filter((promotion) => promotion.endDate >= today)
     .sort((left, right) => left.startDate.localeCompare(right.startDate));
@@ -102,12 +84,9 @@ export default async function StaffPromotionsPage({
     .sort((left, right) => right.endDate.localeCompare(left.endDate));
   const editing = editId ? promotions.find((promotion) => promotion.id === editId) ?? null : null;
   const showUpdated = updated === "1" && !editing;
-
-  const liveCodes = discountCodes.filter(
-    (code) => discountCodeTiming(code, today) === "live",
-  );
-  const inactiveCodes = discountCodes.filter(
-    (code) => discountCodeTiming(code, today) !== "live",
+  const { live: liveCodes, inactive: inactiveCodes } = partitionStaffDiscountCodes(
+    discountCodes,
+    today,
   );
 
   return (
@@ -117,25 +96,31 @@ export default async function StaffPromotionsPage({
           <div>
             <h1 id="staff-promotions-title">Discounts</h1>
             <p>
-              Automatic discounts apply on matching nights. Guest codes require entry at
-              checkout.
+              Automatic discounts apply on matching nights. Guest codes are typed at
+              checkout. Codes past their last valid day are deleted and cannot be used.
             </p>
           </div>
           <Link className="button button--secondary" href="/staff/home">
-            Back to requests
+            Back to Home
           </Link>
         </div>
 
-        {!supabaseReady ? (
+        {!supabaseReady && !usesLocalDiscountCodeMock() ? (
           <p className="form-message form-message--setup" role="status">
             Add Supabase environment variables before managing discounts here.
+          </p>
+        ) : null}
+        {usesLocalDiscountCodeMock() ? (
+          <p className="form-message form-message--setup" role="status">
+            Local mock codes are on because Supabase is not configured. Expired mock codes
+            are deleted when this page loads.
           </p>
         ) : null}
 
         {showUpdated ? (
           <p className="form-message form-message--success" role="status">
             {tab === "codes"
-              ? "Guest code updated."
+              ? "Guest code list updated."
               : "Discount updated. Guests see the sale price on those nights."}
           </p>
         ) : null}
@@ -248,12 +233,16 @@ export default async function StaffPromotionsPage({
           <div className="staff-promotions-layout">
             <section className="staff-promotions-panel" aria-labelledby="discount-code-list-title">
               <header className="staff-promotions-panel__header">
-                <h2 id="discount-code-list-title">Active codes</h2>
+                <h2 id="discount-code-list-title">Codes guests can use</h2>
                 <span>
                   {liveCodes.length} live
-                  {inactiveCodes.length > 0 ? ` · ${inactiveCodes.length} inactive` : ""}
+                  {inactiveCodes.length > 0 ? ` · ${inactiveCodes.length} not in use` : ""}
                 </span>
               </header>
+              <p className="staff-promotions-panel__note">
+                Soonest expiry is listed first. After the last valid day, a code is deleted
+                from storage and checkout rejects it.
+              </p>
 
               {liveCodes.length > 0 ? (
                 <ul className="staff-promotions-list">
@@ -263,30 +252,26 @@ export default async function StaffPromotionsPage({
                       key={code.id}
                       roomName={
                         code.roomId
-                          ? (roomNames.get(code.roomId) ?? code.roomId)
+                          ? `${roomNames.get(code.roomId) ?? code.roomId} only`
                           : "All room types"
                       }
                       timing={discountCodeTiming(code, today)}
-                      usesLabel={
-                        code.maxUses === null
-                          ? `${code.usesCount} uses`
-                          : `${code.usesCount} / ${code.maxUses} uses`
-                      }
-                      validUntilLabel={formatOptionalDate(code.validUntil)}
+                      usesLabel={formatDiscountCodeUses(code)}
+                      validUntilLabel={formatDiscountCodeValidity(code.validUntil, today)}
                     />
                   ))}
                 </ul>
               ) : (
                 <div className="staff-promotions-panel__empty">
-                  <h3>No active guest codes.</h3>
-                  <p>Create a code guests can enter at checkout for a limited-time or limited-use discount.</p>
+                  <h3>No live guest codes.</h3>
+                  <p>Create a code on the right. Guests type it at checkout for a percent off.</p>
                 </div>
               )}
 
               {inactiveCodes.length > 0 ? (
                 <details className="staff-promotions-ended">
                   <summary>
-                    Inactive codes <span>({inactiveCodes.length})</span>
+                    Disabled or used up <span>({inactiveCodes.length})</span>
                   </summary>
                   <ul className="staff-promotions-list staff-promotions-list--ended">
                     {inactiveCodes.map((code) => (
@@ -295,16 +280,12 @@ export default async function StaffPromotionsPage({
                         key={code.id}
                         roomName={
                           code.roomId
-                            ? (roomNames.get(code.roomId) ?? code.roomId)
+                            ? `${roomNames.get(code.roomId) ?? code.roomId} only`
                             : "All room types"
                         }
                         timing={discountCodeTiming(code, today)}
-                        usesLabel={
-                          code.maxUses === null
-                            ? `${code.usesCount} uses`
-                            : `${code.usesCount} / ${code.maxUses} uses`
-                        }
-                        validUntilLabel={formatOptionalDate(code.validUntil)}
+                        usesLabel={formatDiscountCodeUses(code)}
+                        validUntilLabel={formatDiscountCodeValidity(code.validUntil, today)}
                       />
                     ))}
                   </ul>
@@ -318,9 +299,13 @@ export default async function StaffPromotionsPage({
             >
               <h2 id="add-discount-code-title">Create guest code</h2>
               <p className="staff-promotion-form__editing-note">
-                We apply the better of an automatic discount or this code for the stay.
+                Checkout uses the better of an automatic discount or this code for the stay.
               </p>
-              <StaffDiscountCodeAddForm disabled={!supabaseReady} rooms={rooms} />
+              <StaffDiscountCodeAddForm
+                disabled={!codesReady}
+                rooms={rooms}
+                todayIso={today}
+              />
             </section>
           </div>
         )}
