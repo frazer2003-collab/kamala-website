@@ -308,6 +308,12 @@ export function StaffSidebar({ current }: StaffSidebarProps) {
             icon: <IconLaundry />,
           },
           {
+            id: "expenses" as const,
+            href: "/staff/expenses?view=day",
+            label: t("nav.expenses"),
+            icon: <IconExpenses />,
+          },
+          {
             id: "trips" as const,
             href: "/staff/trips",
             label: t("nav.trips"),
@@ -319,12 +325,6 @@ export function StaffSidebar({ current }: StaffSidebarProps) {
         label: t("nav.money"),
         items: [
           { id: "sold" as const, href: "/staff/sold", label: t("nav.finance"), icon: <IconFinance /> },
-          {
-            id: "expenses" as const,
-            href: "/staff/expenses?view=day",
-            label: t("nav.expenses"),
-            icon: <IconExpenses />,
-          },
           {
             id: "promotions" as const,
             href: "/staff/promotions",
