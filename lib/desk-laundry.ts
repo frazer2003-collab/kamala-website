@@ -38,6 +38,14 @@ export function isDeskSheetItemKey(value: string): value is DeskSheetItemKey {
   return DESK_SHEET_ITEMS.some((item) => item.key === value);
 }
 
+/** List-row Paid and delete apply only after the bag is back and still unpaid. */
+export function isUnpaidReceivedLaundry(record: {
+  receivedAt: string | null;
+  status: DeskLaundryStatus;
+}) {
+  return Boolean(record.receivedAt) && record.status === "unpaid";
+}
+
 export function sheetItemLabel(
   key: string,
   locale: "th" | "en" = "en",

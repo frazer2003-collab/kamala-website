@@ -197,6 +197,13 @@ export function mockMarkDeskLaundryReceived(id: string) {
   row.updatedAt = row.receivedAt;
 }
 
+export function mockMarkDeskLaundryPaid(id: string) {
+  const row = store().laundry.find((entry) => entry.id === id);
+  if (!row || !row.receivedAt || row.status !== "unpaid") return;
+  row.status = "paid";
+  row.updatedAt = nowIso();
+}
+
 export function mockDeleteDeskLaundry(id: string) {
   const laundry = store().laundry;
   const index = laundry.findIndex((row) => row.id === id);
