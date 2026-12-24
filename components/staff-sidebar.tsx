@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StaffLocaleToggle, useStaffLocale } from "@/components/staff-locale";
 import { StaffLogoutForm } from "@/components/staff-logout-form";
@@ -227,7 +228,9 @@ function IconSettings() {
 
 export function StaffSidebar({ current }: StaffSidebarProps) {
   const { t } = useStaffLocale();
+  const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const brandHref = pathname === "/staff/home" ? "/" : "/staff/home";
 
   const topItems = useMemo<NavItem[]>(
     () => [{ id: "home", href: "/staff/home", label: t("nav.home"), icon: <IconHome /> }],
@@ -348,7 +351,7 @@ export function StaffSidebar({ current }: StaffSidebarProps) {
       data-collapsed={collapsed ? "true" : "false"}
     >
       <div className="staff-sidebar__top">
-        <Link className="brand brand--compact" href="/staff/home" prefetch={false}>
+        <Link className="brand brand--compact" href={brandHref} prefetch={false}>
           <span className="brand__mark" aria-hidden="true">
             K
           </span>
