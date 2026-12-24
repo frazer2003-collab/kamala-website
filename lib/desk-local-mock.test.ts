@@ -112,17 +112,26 @@ describe("desk local mock", () => {
   });
 
   it("marks an unpaid received laundry slip paid in the local mock", () => {
-    const out = mockListDeskLaundry().find((row) => row.id === "mock-laundry-1");
-    assert.ok(out);
-    mockMarkDeskLaundryPaid(out.id);
+    const id = mockSaveDeskLaundry({
+      name: "Verify paid slip",
+      category: "laundry",
+      grams: 1200,
+      count: null,
+      lines: [],
+      staffNote: null,
+      email: null,
+      status: "unpaid",
+      priceSatang: 9000,
+    });
+    mockMarkDeskLaundryPaid(id);
     assert.equal(
-      mockListDeskLaundry().find((row) => row.id === out.id)?.status,
+      mockListDeskLaundry().find((row) => row.id === id)?.status,
       "unpaid",
     );
 
-    mockMarkDeskLaundryReceived(out.id);
-    mockMarkDeskLaundryPaid(out.id);
-    const paid = mockListDeskLaundry().find((row) => row.id === out.id);
+    mockMarkDeskLaundryReceived(id);
+    mockMarkDeskLaundryPaid(id);
+    const paid = mockListDeskLaundry().find((row) => row.id === id);
     assert.equal(paid?.status, "paid");
     assert.ok(paid?.receivedAt);
   });
