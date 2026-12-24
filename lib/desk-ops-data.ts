@@ -30,6 +30,7 @@ import {
   mockListDeskExpensesInRange,
   mockListDeskLaundry,
   mockListDeskTourSalesInRange,
+  mockMarkDeskLaundryPaid,
   mockMarkDeskLaundryReceived,
   mockSaveDeskLaundry,
   mockSaveDeskTourSale,
@@ -1152,6 +1153,24 @@ export async function markDeskLaundryReceived(id: string): Promise<void> {
     .eq("property_id", DESK_PROPERTY_ID)
     .eq("id", id)
     .is("received_at", null);
+  throwIfError(error);
+}
+
+export async function markDeskLaundryPaid(id: string): Promise<void> {
+  if (isDeskLocalMock()) {
+    mockMarkDeskLaundryPaid(id);
+    return;
+  }
+  const { error } = await client()
+    .from("desk_laundry_records")
+    .update({
+      status: "paid",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("property_id", DESK_PROPERTY_ID)
+    .eq("id", id)
+    .eq("status", "unpaid")
+    .not("received_at", "is", null);
   throwIfError(error);
 }
 
