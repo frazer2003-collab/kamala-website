@@ -33,6 +33,8 @@ export type StaffReservationSlip = {
   contactPhone: string | null;
   contactEmail: string | null;
   guestName: string;
+  /** Real inbox stored on the reservation. Walk-in placeholders stay null. */
+  guestEmail: string | null;
   issuedLabel: string;
   lines: StaffReservationSlipLine[];
   paymentLabel: string;
@@ -86,6 +88,27 @@ function formatSlipDay(iso: string) {
 function dash(value: string | null | undefined) {
   const trimmed = value?.trim() ?? "";
   return trimmed || "—";
+}
+
+/** Same walk-in placeholder the desk already stores when a guest has no inbox. */
+const WALK_IN_GUEST_EMAIL = "walk-in@kamala.local";
+
+/** Inbox staff can send a receipt to. Blank and walk-in placeholders do not count. */
+export function storedReservationGuestEmail(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed) {
+    return null;
+  }
+  const normalized = trimmed.toLowerCase();
+  if (normalized === WALK_IN_GUEST_EMAIL) {
+    return null;
+  }
+  if (!normalized.includes("@") || !normalized.includes(".")) {
+    return null;
+  }
+  return trimmed;
 }
 
 function roomWithDoor(roomName: string, roomNumber: string | null | undefined) {
@@ -189,6 +212,7 @@ export function buildWebsiteReservationSlip(options: {
     confirmationCode: booking.id,
     ...propertyFromSettings(options.settings),
     guestName: booking.guest.trim() || "Guest",
+    guestEmail: storedReservationGuestEmail(booking.contact),
     issuedLabel: formatSlipDay(issuedOn),
     lines: [
       { label: "Guest", value: dash(booking.guest) },
@@ -257,6 +281,7 @@ export function buildChannelReservationSlip(options: {
     confirmationCode: block.id,
     ...propertyFromSettings(options.settings),
     guestName: block.guestName.trim() || block.channelLabel || "Channel guest",
+    guestEmail: storedReservationGuestEmail(block.guestEmail),
     issuedLabel: formatSlipDay(issuedOn),
     lines: [
       {

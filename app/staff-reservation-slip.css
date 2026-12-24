@@ -9,9 +9,19 @@
 .reservation-slip__toolbar {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 0.55rem;
   max-width: 40rem;
   margin: 0 auto 1rem;
+}
+
+.reservation-slip__email {
+  display: contents;
+}
+
+.reservation-slip__email .form-message {
+  flex: 1 0 100%;
+  margin: 0;
 }
 
 .reservation-slip__card {

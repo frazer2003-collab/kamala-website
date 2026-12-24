@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { StaffReservationSlipEmailButton } from "@/components/staff-reservation-slip-email";
 import { loadStaffReservationSlip } from "@/lib/staff-reservation-slip-load";
 import {
   parseReservationSlipKind,
@@ -36,6 +37,10 @@ export default async function ReservationSlipPage({
         >
           Download PDF
         </a>
+        <StaffReservationSlipEmailButton
+          id={slip.databaseId}
+          kind={slip.kind}
+        />
       </div>
 
       <article className="reservation-slip__card" aria-label="Stay receipt">
