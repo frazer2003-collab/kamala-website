@@ -18,6 +18,22 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-24-staff-home-guest-logo",
+    date: "2026-12-24",
+    title: "Home logo opens the guest site",
+    summary:
+      "On Home, the top-left Kamala button now opens the guest home page.",
+    image: {
+      src: "/staff/patch-notes/staff-home-guest-logo.jpg",
+      alt: "Staff Home with the Kamala brand button in the top-left of the sidebar",
+    },
+    changes: [
+      "On staff Home, the top-left Kamala button opens the guest home page.",
+      "On other staff pages, that button still opens staff Home.",
+      "The Home sidebar item still opens staff Home.",
+    ],
+  },
+  {
     id: "2026-12-24-reservations-manage",
     date: "2026-12-24",
     title: "Edit a reservation from the list",
