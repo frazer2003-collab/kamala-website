@@ -1,8 +1,5 @@
 import { shiftCalendarMonth } from "@/lib/calendar";
-import {
-  GUEST_NIGHT_AVAILABILITY_MAX_DAYS,
-  guestNightAvailabilityLatestIso,
-} from "@/lib/guest-night-availability-shared";
+import { guestNightAvailabilityLatestIso } from "@/lib/guest-night-availability-shared";
 
 export type GuestCalendarMonth = {
   year: number;
@@ -11,12 +8,6 @@ export type GuestCalendarMonth = {
 
 function monthKey(year: number, month: number) {
   return `${year}-${String(month).padStart(2, "0")}`;
-}
-
-function addIsoDays(iso: string, days: number) {
-  const next = new Date(`${iso}T00:00:00`);
-  next.setDate(next.getDate() + days);
-  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
 }
 
 function parseMonthFromIso(iso: string): GuestCalendarMonth {
@@ -67,11 +58,8 @@ export function guestCalendarMonthWindow({
 }
 
 /** Months a guest may open, from this month through the public booking horizon. */
-export function listGuestCalendarMonths(
-  todayIso: string,
-  maxDays: number = GUEST_NIGHT_AVAILABILITY_MAX_DAYS,
-): GuestCalendarMonth[] {
-  const latestIso = addIsoDays(todayIso, maxDays - 1);
+export function listGuestCalendarMonths(todayIso: string): GuestCalendarMonth[] {
+  const latestIso = guestNightAvailabilityLatestIso(todayIso);
   const start = parseMonthFromIso(todayIso);
   const end = parseMonthFromIso(latestIso);
   const months: GuestCalendarMonth[] = [];
@@ -96,16 +84,12 @@ export function listGuestCalendarYearMonths(year: number): GuestCalendarMonth[] 
   }));
 }
 
-/** Years the month picker may show: this year, next year, and any horizon year. */
-export function guestCalendarYearBounds(
-  todayIso: string,
-  maxDays: number = GUEST_NIGHT_AVAILABILITY_MAX_DAYS,
-) {
+/** Years the month picker may show: this year and next year. */
+export function guestCalendarYearBounds(todayIso: string) {
   const todayYear = Number(todayIso.slice(0, 4));
-  const latestYear = Number(addIsoDays(todayIso, maxDays - 1).slice(0, 4));
   return {
     minYear: todayYear,
-    maxYear: Math.max(todayYear + 1, latestYear),
+    maxYear: todayYear + 1,
   };
 }
 
@@ -113,9 +97,8 @@ export function guestCalendarYearBounds(
 export function guestCalendarMonthIsSelectable(
   entry: GuestCalendarMonth,
   todayIso: string,
-  maxDays: number = GUEST_NIGHT_AVAILABILITY_MAX_DAYS,
 ) {
-  const latestIso = addIsoDays(todayIso, maxDays - 1);
+  const latestIso = guestNightAvailabilityLatestIso(todayIso);
   const start = `${monthKey(entry.year, entry.month)}-01`;
   const end = endOfMonthIso(entry.year, entry.month);
   return end >= todayIso && start <= latestIso;

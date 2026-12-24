@@ -1,4 +1,5 @@
 import { getPropertyTodayIso } from "@/lib/calendar";
+import { guestNightAvailabilityLatestIso } from "@/lib/guest-night-availability-shared";
 import { addIsoDays } from "@/lib/room-day-inventory";
 
 export type StayDates = {
@@ -63,7 +64,12 @@ export function parseStayDates(arrival?: string, departure?: string): StayDates 
   }
 
   // Property desk clock (Asia/Bangkok), not the server's local timezone.
-  if (arrival < getPropertyTodayIso()) {
+  const today = getPropertyTodayIso();
+  if (arrival < today) {
+    return null;
+  }
+
+  if (arrival > guestNightAvailabilityLatestIso(today)) {
     return null;
   }
 

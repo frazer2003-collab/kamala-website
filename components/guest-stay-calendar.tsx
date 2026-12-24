@@ -26,7 +26,7 @@ import {
   type GuestCalendarMonth,
 } from "@/lib/guest-calendar-month";
 import type { GuestNightStatus } from "@/lib/guest-night-availability-shared";
-import { GUEST_NIGHT_AVAILABILITY_MAX_DAYS } from "@/lib/guest-night-availability-shared";
+import { guestNightAvailabilityLatestIso } from "@/lib/guest-night-availability-shared";
 import { GuestStayMonthList } from "@/components/guest-stay-month-list";
 import { useGuestLocale } from "@/components/guest-locale-provider";
 import { guestCopy, guestWeekdays } from "@/lib/guest-site-copy";
@@ -247,7 +247,7 @@ export function GuestStayCalendar({
     visible.year > earliestMonth.year ||
     (visible.year === earliestMonth.year && visible.month > earliestMonth.month);
 
-  const latestIso = addIsoDays(todayIso, GUEST_NIGHT_AVAILABILITY_MAX_DAYS - 1);
+  const latestIso = guestNightAvailabilityLatestIso(todayIso);
   const latestMonth = parseMonthFromIso(latestIso);
   const canGoNext =
     visible.year < latestMonth.year ||
@@ -292,9 +292,6 @@ export function GuestStayCalendar({
     const next = shiftCalendarMonth(visible.year, visible.month, delta);
     setLocalVisible(next);
     setLoadStatus("loading");
-    if (monthFirst) {
-      onChooseMonth?.(next);
-    }
   }
 
   function handleDayClick(iso: string, selectable: boolean, full: boolean) {
@@ -337,6 +334,7 @@ export function GuestStayCalendar({
 
   function dayState(iso: string, inCurrentMonth: boolean) {
     const past = iso < todayIso;
+    const beyondHorizon = iso > latestIso;
     const view = guestCalendarNightView({
       inCurrentMonth,
       past,
@@ -353,7 +351,7 @@ export function GuestStayCalendar({
       iso > draftArrival &&
       iso < draftDeparture;
 
-    let selectable = inCurrentMonth && !past && !pending;
+    let selectable = inCurrentMonth && !past && !pending && !beyondHorizon;
     if (picking === "arrival") {
       selectable = selectable && !full;
     } else if (isArrival) {
@@ -368,13 +366,22 @@ export function GuestStayCalendar({
         iso <= maxDeparture &&
         (!firstFullAfterArrival || iso <= firstFullAfterArrival);
       // Checkout morning may land on a "full" night cell — still allow it.
+      if (
+        inCurrentMonth &&
+        !past &&
+        iso === addIsoDays(latestIso, 1) &&
+        iso <= maxDeparture
+      ) {
+        selectable = true;
+      }
     }
 
-    const showFullMark = full && !isArrival && !isDeparture;
+    const showFullMark = full && !isArrival && !isDeparture && !beyondHorizon;
     const fullBlocked = showFullMark && !selectable;
 
     return {
       past,
+      beyondHorizon,
       full,
       fullBlocked,
       showFullMark,
@@ -456,40 +463,45 @@ export function GuestStayCalendar({
           />
         ) : (
           <>
-            <div className="guest-stay-cal__month-nav">
-              <button
-                aria-label={guestCopy(locale, "previousMonth")}
-                className="guest-stay-cal__nav-btn"
-                disabled={!canGoPrev}
-                onClick={() => shiftVisibleMonth(-1)}
-                type="button"
-              >
-                ‹
-              </button>
-              {monthFirst ? (
+            {monthFirst ? (
+              <div className="guest-stay-cal__month-nav guest-stay-cal__month-nav--back">
                 <button
                   aria-label={guestCopy(locale, "chooseMonth")}
                   className="guest-stay-cal__month-label guest-stay-cal__month-label--button"
                   onClick={showMonthList}
                   type="button"
                 >
+                  <span aria-hidden="true" className="guest-stay-cal__month-back">
+                    ‹
+                  </span>
                   {formatCalendarMonthLabel(visible.year, visible.month, locale)}
                 </button>
-              ) : (
+              </div>
+            ) : (
+              <div className="guest-stay-cal__month-nav">
+                <button
+                  aria-label={guestCopy(locale, "previousMonth")}
+                  className="guest-stay-cal__nav-btn"
+                  disabled={!canGoPrev}
+                  onClick={() => shiftVisibleMonth(-1)}
+                  type="button"
+                >
+                  ‹
+                </button>
                 <p className="guest-stay-cal__month-label">
                   {formatCalendarMonthLabel(visible.year, visible.month, locale)}
                 </p>
-              )}
-              <button
-                aria-label={guestCopy(locale, "nextMonth")}
-                className="guest-stay-cal__nav-btn"
-                disabled={!canGoNext}
-                onClick={() => shiftVisibleMonth(1)}
-                type="button"
-              >
-                ›
-              </button>
-            </div>
+                <button
+                  aria-label={guestCopy(locale, "nextMonth")}
+                  className="guest-stay-cal__nav-btn"
+                  disabled={!canGoNext}
+                  onClick={() => shiftVisibleMonth(1)}
+                  type="button"
+                >
+                  ›
+                </button>
+              </div>
+            )}
 
             <div className="guest-stay-cal__weekdays" aria-hidden="true">
               {guestWeekdays(locale).map((day) => (
@@ -525,6 +537,8 @@ export function GuestStayCalendar({
                   ariaLabel = `${labelDate}, ${guestCopy(locale, "fullyBooked")}`;
                 } else if (state.past) {
                   ariaLabel = `${labelDate}, ${locale === "th" ? "ผ่านมาแล้ว" : "past"}`;
+                } else if (state.beyondHorizon) {
+                  ariaLabel = `${labelDate}, ${locale === "th" ? "จองไม่ได้" : "not bookable"}`;
                 }
                 if (state.isArrival) {
                   ariaLabel = `${ariaLabel}, ${guestCopy(locale, "checkIn")}`;
@@ -540,7 +554,9 @@ export function GuestStayCalendar({
                   state.showFullMark && !state.fullBlocked
                     ? "guest-stay-cal__day--full-soft"
                     : "",
-                  state.past && !state.isArrival && !state.isDeparture
+                  (state.past || state.beyondHorizon) &&
+                  !state.isArrival &&
+                  !state.isDeparture
                     ? "guest-stay-cal__day--past"
                     : "",
                   state.isToday ? "guest-stay-cal__day--today" : "",

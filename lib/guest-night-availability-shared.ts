@@ -3,8 +3,8 @@
 export type GuestNightStatus = "open" | "full";
 
 /**
- * Inclusive night span the public calendar will verify (~3 months).
- * Beyond this horizon the API stops checking and returns empty / rejects oversized windows.
+ * Max inclusive span for a single public availability request.
+ * The booking horizon itself runs through 31 December of next year.
  */
 export const GUEST_NIGHT_AVAILABILITY_MAX_DAYS = 92;
 
@@ -20,9 +20,9 @@ export function countInclusiveIsoDays(fromIso: string, toIso: string) {
   return Math.round((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
-/** Last night (inclusive) the guest calendar will mark open/full from property today. */
+/** Last night (inclusive) guests may book: 31 December of the year after property today. */
 export function guestNightAvailabilityLatestIso(todayIso: string) {
-  return addIsoDaysLocal(todayIso, GUEST_NIGHT_AVAILABILITY_MAX_DAYS - 1);
+  return `${Number(todayIso.slice(0, 4)) + 1}-12-31`;
 }
 
 export type GuestNightRangeClamp =

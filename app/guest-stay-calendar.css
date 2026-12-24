@@ -106,6 +106,15 @@
   margin-bottom: 0.55rem;
 }
 
+.guest-stay-cal__month-nav--back {
+  justify-content: center;
+}
+
+.guest-stay-cal__month-back {
+  margin-right: 0.35rem;
+  font-weight: 700;
+}
+
 .guest-stay-cal__month-label {
   margin: 0;
   color: var(--color-ink);

@@ -126,25 +126,17 @@ export function HomeCalendarOpening({
           />
         ) : (
           <>
-            <div className="guest-stay-cal__month-nav">
+            <div className="guest-stay-cal__month-nav guest-stay-cal__month-nav--back">
               <button
-                aria-label={guestCopy(locale, "previousMonth")}
-                className="guest-stay-cal__nav-btn"
-                disabled
+                aria-label={guestCopy(locale, "chooseMonth")}
+                className="guest-stay-cal__month-label guest-stay-cal__month-label--button"
+                onClick={() => onChooseMonth(null)}
                 type="button"
               >
-                ‹
-              </button>
-              <p className="guest-stay-cal__month-label">
+                <span aria-hidden="true" className="guest-stay-cal__month-back">
+                  ‹
+                </span>
                 {formatCalendarMonthLabel(year, month, locale)}
-              </p>
-              <button
-                aria-label={guestCopy(locale, "nextMonth")}
-                className="guest-stay-cal__nav-btn"
-                disabled
-                type="button"
-              >
-                ›
               </button>
             </div>
 

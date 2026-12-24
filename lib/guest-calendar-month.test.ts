@@ -44,12 +44,12 @@ test("stay-change still loads the following month with the visible one", () => {
   assert.equal(window.to, "2027-01-31");
 });
 
-test("the month list runs from this month through the booking horizon", () => {
+test("the month list runs from this month through December of next year", () => {
   const months = listGuestCalendarMonths("2026-12-24");
 
   assert.deepEqual(months[0], { year: 2026, month: 12 });
-  assert.ok(months.length >= 3);
-  assert.ok(months.length <= 5);
+  assert.deepEqual(months.at(-1), { year: 2027, month: 12 });
+  assert.equal(months.length, 13);
   assert.equal(
     months.some((entry) => entry.year === 2026 && entry.month === 11),
     false,
@@ -93,6 +93,14 @@ test("only months that overlap the booking window can be chosen", () => {
   );
   assert.equal(
     guestCalendarMonthIsSelectable({ year: 2027, month: 4 }, "2026-12-24"),
+    true,
+  );
+  assert.equal(
+    guestCalendarMonthIsSelectable({ year: 2027, month: 12 }, "2026-12-24"),
+    true,
+  );
+  assert.equal(
+    guestCalendarMonthIsSelectable({ year: 2028, month: 1 }, "2026-12-24"),
     false,
   );
 });
