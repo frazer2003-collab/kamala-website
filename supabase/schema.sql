@@ -388,6 +388,7 @@ create table if not exists public.property_settings (
   show_room_photos_on_gallery boolean not null default true,
   hero_image_url text,
   hero_image_storage_path text,
+  guest_closed_booking_months text[] not null default '{}',
   updated_at timestamptz not null default now()
 );
 

@@ -25,6 +25,8 @@ import {
   parseMoneyAmount,
 } from "@/lib/currency";
 import { getPropertySettings } from "@/lib/property-settings";
+import { getGuestClosedBookingMonths } from "@/lib/guest-booking-months-store";
+import { stayUsesOnlyOpenGuestBookingMonths } from "@/lib/guest-booking-months";
 import { requireStaffCalendarWrite, requireStaffSession } from "@/lib/staff-auth";
 import { checkStayCapacity, hasCapacityForStay } from "@/lib/booking-capacity";
 import {
@@ -365,6 +367,13 @@ export async function createBookingRequest(
       fieldErrors.arrival = "Choose a date that has not passed.";
     } else if (arrival > guestNightAvailabilityLatestIso(today)) {
       fieldErrors.arrival = "Choose dates through 31 December of next year.";
+    }
+  }
+
+  if (arrivalDate && departureDate && departureDate > arrivalDate) {
+    const closedMonths = await getGuestClosedBookingMonths();
+    if (!stayUsesOnlyOpenGuestBookingMonths(arrival, departure, closedMonths)) {
+      fieldErrors.arrival = "Those months are not open for booking. Choose other dates.";
     }
   }
 

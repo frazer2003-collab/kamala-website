@@ -7,6 +7,7 @@ import {
   listGuestCalendarYearMonths,
   type GuestCalendarMonth,
 } from "@/lib/guest-calendar-month";
+import { guestBookingMonthIsOpen } from "@/lib/guest-booking-months";
 import type { Locale } from "@/lib/i18n";
 
 type GuestStayMonthListProps = {
@@ -15,6 +16,7 @@ type GuestStayMonthListProps = {
   year: number;
   onYearChange: (year: number) => void;
   onChoose: (month: GuestCalendarMonth) => void;
+  closedMonths?: readonly string[];
 };
 
 function formatMonthName(year: number, month: number, locale: Locale) {
@@ -35,6 +37,7 @@ export function GuestStayMonthList({
   year,
   onYearChange,
   onChoose,
+  closedMonths = [],
 }: GuestStayMonthListProps) {
   const todayYear = Number(todayIso.slice(0, 4));
   const todayMonth = Number(todayIso.slice(5, 7));
@@ -67,7 +70,9 @@ export function GuestStayMonthList({
 
       <div className="guest-stay-cal__months">
         {months.map((entry) => {
-          const selectable = guestCalendarMonthIsSelectable(entry, todayIso);
+          const inHorizon = guestCalendarMonthIsSelectable(entry, todayIso);
+          const selectable = guestBookingMonthIsOpen(entry, todayIso, closedMonths);
+          const staffClosed = inHorizon && !selectable;
           const isCurrent = entry.year === todayYear && entry.month === todayMonth;
           const label = formatMonthName(entry.year, entry.month, locale);
           return (
@@ -80,7 +85,11 @@ export function GuestStayMonthList({
               type="button"
             >
               <span>{label}</span>
-              {isCurrent ? (
+              {staffClosed ? (
+                <span className="guest-stay-cal__month-choice-note">
+                  {guestCopy(locale, "monthClosed")}
+                </span>
+              ) : isCurrent ? (
                 <span className="guest-stay-cal__month-choice-note">
                   {guestCopy(locale, "thisMonth")}
                 </span>
