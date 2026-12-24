@@ -1,25 +1,28 @@
 import Link from "next/link";
 import { CalendarDateStrip } from "@/components/calendar-date-strip";
 import { FinanceBySource } from "@/components/finance-by-source";
-import { FinanceFnBSales } from "@/components/finance-fnb-sales";
-import { FinanceGrossProfit } from "@/components/finance-gross-profit";
+import { FinanceModuleSummary } from "@/components/finance-module-summary";
 import { FinancePaymentRails } from "@/components/finance-payment-rails";
 import { FinanceSoldPie } from "@/components/finance-revenue-pie";
 import { StaffCalendarMonthPicker } from "@/components/staff-calendar-month-picker";
 import { StaffShell } from "@/components/staff-shell";
 import { getPropertyTodayIso, parseStaffTimelineRange } from "@/lib/calendar";
 import { formatMoneySuffix, type PropertyCurrency } from "@/lib/currency";
-import {
-  computeDeskGrossProfit,
-  isoMonthRangeContaining,
-  isoWeekRangeContaining,
-} from "@/lib/desk-expenses";
+import { deskListRangeHref } from "@/lib/desk-range";
 import {
   listDeskExpensesInRange,
-  loadDeskClearedBillEconomics,
+  listDeskLaundry,
+  listDeskTourSalesInRange,
 } from "@/lib/desk-ops-data";
 import { buildStaffInsightsReport } from "@/lib/staff-insights";
 import { loadStaffFinancePageData } from "@/lib/staff-finance-data";
+import {
+  bahtFromStoredSatang,
+  laundryRecordsInRange,
+  summarizeExpensesFinance,
+  summarizeLaundryFinance,
+  summarizeTripsFinance,
+} from "@/lib/staff-finance-modules";
 import { requireStaffSensitiveAccess } from "@/lib/staff-auth";
 import { hasStaffSupabaseConfig } from "@/lib/supabase";
 import "@/app/staff-sold.css";
@@ -94,9 +97,8 @@ function FinancePageHeader({
       <div className="staff-sold__intro">
         <h1 id="staff-sold-title">Finance</h1>
         <p>
-          Two separate businesses for two accountants: Rooms (stays / each OTA)
-          and F&amp;B (cleared bills). Do not mix them. Gross profit at the bottom
-          is an owner-only combined view.
+          Separate summaries for Laundry, Rooms, Expenses, and Trips &amp; Tours.
+          Each total uses the amounts those pages already store.
         </p>
       </div>
       <div className="staff-sold__dates-band">
@@ -133,7 +135,6 @@ function FinanceRangeOverview({ currency, report }: FinanceRangeOverviewProps) {
       <div className="staff-sold__overview">
         <div className="staff-sold__summary">
           <p className="staff-sold__range-chip">{report.rangeLabel}</p>
-          <p className="staff-sold__account-chip">Rooms business</p>
           <h2 className="staff-sold__section-title">Rooms earned</h2>
           <p className="staff-sold__total">
             {hasMoney ? (
@@ -350,8 +351,7 @@ function FinanceAccounts({
         <h2 className="staff-sold__section-title">Rooms accounts</h2>
       </header>
       <p className="staff-sold__section-lead">
-        Rooms business payments only, split by Cash / Thai bank / Stripe. F&amp;B
-        bills never appear here.
+        Room stay payments only, split by Cash / Thai bank / Stripe.
       </p>
       {hasCheck ? (
         <dl className="staff-sold__accounts">
@@ -449,12 +449,14 @@ export default async function StaffSoldPage({
   const todayIso = getPropertyTodayIso();
   const [
     financeData,
+    laundryRecords,
     expenseRange,
-    billEconomics,
+    tourRange,
   ] = await Promise.all([
     loadStaffFinancePageData(fromIso, toIso),
+    listDeskLaundry(),
     listDeskExpensesInRange(fromIso, toIso),
-    loadDeskClearedBillEconomics(fromIso, toIso),
+    listDeskTourSalesInRange(fromIso, toIso),
   ]);
   const {
     rooms,
@@ -493,14 +495,13 @@ export default async function StaffSoldPage({
   const soldRooms = report.rooms.filter((row) => row.nightsSold > 0);
   const quietRooms = report.rooms.filter((row) => row.nightsSold === 0);
   const noRoomsConfigured = rooms.length === 0;
-  const week = isoWeekRangeContaining(todayIso);
-  const month = isoMonthRangeContaining(todayIso);
-  const grossProfit = computeDeskGrossProfit({
-    roomRevenueSatang: Math.round(report.totals.earnedRoomRevenue * 100),
-    billRevenueSatang: billEconomics.billRevenueSatang,
-    expenseSatang: expenseRange.totalSatang,
-    foodDrinkCostSatang: billEconomics.foodDrinkCostSatang,
-  });
+  const laundryInRange = laundryRecordsInRange(laundryRecords, fromIso, toIso);
+  const laundrySummary = summarizeLaundryFinance(laundryInRange);
+  const expenseSummary = summarizeExpensesFinance(expenseRange);
+  const tripsSummary = summarizeTripsFinance(tourRange.sales);
+  const laundryHref = "/staff/laundry";
+  const expensesHref = deskListRangeHref("/staff/expenses", fromIso, toIso);
+  const tripsHref = deskListRangeHref("/staff/trips", fromIso, toIso);
 
   return (
     <StaffShell current="sold">
@@ -529,16 +530,68 @@ export default async function StaffSoldPage({
             aria-label="Finance books"
             className="staff-sold__book-jump"
           >
+            <a href="#laundry-summary-title">Laundry</a>
             <a href="#rooms-business-title">Rooms</a>
-            <a href="#fnb-business-title">F&amp;B</a>
-            <a href="#owner-combined-title">Combined</a>
+            <a href="#expenses-summary-title">Expenses</a>
+            <a href="#trips-summary-title">Trips &amp; Tours</a>
           </nav>
+          <article
+            className="staff-sold__business"
+            aria-labelledby="laundry-summary-title"
+          >
+            <header className="staff-sold__business-head">
+              <h2
+                className="staff-sold__business-title"
+                id="laundry-summary-title"
+              >
+                Laundry
+              </h2>
+              <p className="staff-sold__business-lead">
+                Slip prices recorded on Laundry for this date range.
+              </p>
+            </header>
+            <FinanceModuleSummary
+              currency={currency}
+              empty="No laundry slips in this range."
+              hasRecords={laundrySummary.count > 0}
+              href={laundryHref}
+              hrefLabel="Open Laundry"
+              lead="Totals come from the price and unpaid or paid status saved on each slip."
+              rows={[
+                {
+                  label: "Slips",
+                  value:
+                    laundrySummary.count === 1
+                      ? "1 slip"
+                      : `${laundrySummary.count} slips`,
+                },
+                {
+                  label: "Paid",
+                  value: `${formatMoneySuffix(bahtFromStoredSatang(laundrySummary.paidSatang), currency)} · ${
+                    laundrySummary.paidCount === 1
+                      ? "1 slip"
+                      : `${laundrySummary.paidCount} slips`
+                  }`,
+                },
+                {
+                  label: "Unpaid",
+                  value: `${formatMoneySuffix(bahtFromStoredSatang(laundrySummary.unpaidSatang), currency)} · ${
+                    laundrySummary.unpaidCount === 1
+                      ? "1 slip"
+                      : `${laundrySummary.unpaidCount} slips`
+                  }`,
+                },
+              ]}
+              title="Laundry total"
+              titleId="laundry-total-title"
+              totalSatang={laundrySummary.totalSatang}
+            />
+          </article>
           <article
             className="staff-sold__business staff-sold__business--rooms"
             aria-labelledby="rooms-business-title"
           >
             <header className="staff-sold__business-head">
-              <p className="staff-sold__account-chip">Business 1 · Rooms</p>
               <h2
                 className="staff-sold__business-title"
                 id="rooms-business-title"
@@ -546,7 +599,7 @@ export default async function StaffSoldPage({
                 Rooms
               </h2>
               <p className="staff-sold__business-lead">
-                Lodging book — stays, each OTA, occupancy, and room payments.
+                Stays, each OTA, occupancy, and room payments.
               </p>
             </header>
 
@@ -716,57 +769,96 @@ export default async function StaffSoldPage({
           </article>
 
           <article
-            className="staff-sold__business staff-sold__business--fnb"
-            aria-labelledby="fnb-business-title"
+            className="staff-sold__business"
+            aria-labelledby="expenses-summary-title"
           >
             <header className="staff-sold__business-head">
-              <p className="staff-sold__account-chip">Business 2 · F&amp;B</p>
               <h2
                 className="staff-sold__business-title"
-                id="fnb-business-title"
+                id="expenses-summary-title"
               >
-                F&amp;B
+                Expenses
               </h2>
               <p className="staff-sold__business-lead">
-                Cleared bills, food cost, and payment rails only.
+                Charges recorded on Expenses for this date range.
               </p>
             </header>
-            <FinanceFnBSales
+            <FinanceModuleSummary
               currency={currency}
-              economics={billEconomics}
-              fromIso={fromIso}
-              toIso={toIso}
+              empty="No expenses in this range."
+              hasRecords={expenseSummary.count > 0}
+              href={expensesHref}
+              hrefLabel="Open Expenses"
+              lead={
+                expenseSummary.truncated
+                  ? "Range total from saved expense amounts. The Expenses list is showing the newest records only."
+                  : "Range total from the amounts saved on each expense."
+              }
+              rows={[
+                {
+                  label: "Records",
+                  value:
+                    expenseSummary.count === 1
+                      ? "1 expense"
+                      : `${expenseSummary.count} expenses`,
+                },
+              ]}
+              title="Expenses total"
+              titleId="expenses-total-title"
+              totalSatang={expenseSummary.totalSatang}
             />
           </article>
 
           <article
-            className="staff-sold__business staff-sold__business--owner"
-            aria-labelledby="owner-combined-title"
+            className="staff-sold__business"
+            aria-labelledby="trips-summary-title"
           >
             <header className="staff-sold__business-head">
-              <p className="staff-sold__account-chip">
-                Combined · authorized finance staff
-              </p>
               <h2
                 className="staff-sold__business-title"
-                id="owner-combined-title"
+                id="trips-summary-title"
               >
-                Combined view
+                Trips &amp; Tours
               </h2>
               <p className="staff-sold__business-lead">
-                Rooms + F&amp;B + Expenses in one total — not either
-                accountant&apos;s book.
+                Counter sales recorded on Trips &amp; Tours for this date range.
               </p>
             </header>
-            <FinanceGrossProfit
-              breakdown={grossProfit}
-              clearedBillCount={billEconomics.clearedBillCount}
+            <FinanceModuleSummary
               currency={currency}
-              expenseCount={expenseRange.count}
-              fromIso={fromIso}
-              monthHref={`/staff/sold?month=${month.fromIso.slice(0, 7)}&from=${month.fromIso}&to=${month.toIso}`}
-              toIso={toIso}
-              weekHref={`/staff/sold?month=${week.fromIso.slice(0, 7)}&from=${week.fromIso}&to=${week.toIso}`}
+              empty="No trips sold in this range."
+              hasRecords={tripsSummary.count > 0}
+              href={tripsHref}
+              hrefLabel="Open Trips & Tours"
+              lead="Totals come from the amount and payment status saved on each sale."
+              rows={[
+                {
+                  label: "Sales",
+                  value:
+                    tripsSummary.count === 1
+                      ? "1 sale"
+                      : `${tripsSummary.count} sales`,
+                },
+                {
+                  label: "Paid",
+                  value: `${formatMoneySuffix(bahtFromStoredSatang(tripsSummary.paidSatang), currency)} · ${
+                    tripsSummary.paidCount === 1
+                      ? "1 sale"
+                      : `${tripsSummary.paidCount} sales`
+                  }`,
+                },
+                {
+                  label: "Unpaid",
+                  value: `${formatMoneySuffix(bahtFromStoredSatang(tripsSummary.unpaidSatang), currency)} · ${
+                    tripsSummary.unpaidCount === 1
+                      ? "1 sale"
+                      : `${tripsSummary.unpaidCount} sales`
+                  }`,
+                },
+              ]}
+              title="Trips & Tours total"
+              titleId="trips-total-title"
+              totalSatang={tripsSummary.totalSatang}
             />
           </article>
         </div>
