@@ -3561,17 +3561,6 @@ html.guest-dates-busy .home-sticky-dates {
   }
 }
 
-.booking-form input[type="date"][readonly] {
-  cursor: default;
-}
-
-.booking-form input[type="date"][readonly]::-webkit-calendar-picker-indicator,
-.booking-form input[type="date"][readonly]::-webkit-inner-spin-button,
-.booking-form input[type="date"][readonly]::-webkit-clear-button {
-  display: none;
-  -webkit-appearance: none;
-}
-
 .field-pair--wide,
 .booking-summary,
 .form-message,
