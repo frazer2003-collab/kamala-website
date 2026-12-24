@@ -4,6 +4,9 @@ import {
   mapCountedItemRows,
   mapLaundryRow,
   mapSellableRows,
+  mapTourSaleRow,
+  parseTourPaidStatus,
+  tourPaymentStatusForPaid,
 } from "./desk-ops-data";
 
 describe("desk operations data mapping", () => {
@@ -104,5 +107,36 @@ describe("desk operations data mapping", () => {
         updatedAt: "2026-11-07T01:00:00Z",
       },
     );
+  });
+
+  it("maps trip paid status, tour cost, and commission", () => {
+    const sale = mapTourSaleRow({
+      id: "trip-1",
+      property_id: "kamala",
+      name: "Doi Suthep",
+      amount_satang: 150000,
+      guests: 2,
+      staff_note: null,
+      sale_date: "2026-12-24",
+      trip_date: "2026-12-24",
+      pickup_time: "08:30",
+      payment_status: "cash",
+      paid_status: "paid",
+      tour_cost_satang: 90000,
+      commission_satang: 30000,
+      guest_name: "Mina",
+      guest_phone: null,
+      guest_email: null,
+      acted_by: "staff",
+      created_at: "2026-12-24T01:00:00Z",
+      updated_at: "2026-12-24T01:00:00Z",
+    });
+    assert.equal(sale.paidStatus, "paid");
+    assert.equal(sale.tourCostSatang, 90000);
+    assert.equal(sale.commissionSatang, 30000);
+    assert.equal(parseTourPaidStatus(null, "qr"), "paid");
+    assert.equal(parseTourPaidStatus(null, "unpaid"), "unpaid");
+    assert.equal(tourPaymentStatusForPaid("unpaid", "cash"), "unpaid");
+    assert.equal(tourPaymentStatusForPaid("paid", "unpaid"), "cash");
   });
 });

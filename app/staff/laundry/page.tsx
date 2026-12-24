@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { StaffDeskLaundry } from "@/components/staff-desk-laundry";
 import { StaffShell } from "@/components/staff-shell";
+import { listPendingDeskEditRequests } from "@/lib/desk-edit-request-data";
 import { listDeskLaundry } from "@/lib/desk-ops-data";
-import { requireStaffSession } from "@/lib/staff-auth";
+import { requireStaffSessionDetails, staffIsAdmin } from "@/lib/staff-auth";
 import { getStaffLocale } from "@/lib/staff-locale-server";
 import { staffT } from "@/lib/staff-i18n";
 import "@/app/staff-desk.css";
@@ -14,10 +15,13 @@ export default async function StaffLaundryPage({
 }: {
   searchParams: Promise<{ open?: string }>;
 }) {
-  await requireStaffSession();
+  const session = await requireStaffSessionDetails();
   const locale = await getStaffLocale();
   const { open } = await searchParams;
-  const records = await listDeskLaundry();
+  const [records, pendingRequests] = await Promise.all([
+    listDeskLaundry(),
+    listPendingDeskEditRequests(),
+  ]);
 
   return (
     <StaffShell current="laundry">
@@ -30,7 +34,13 @@ export default async function StaffLaundryPage({
             {staffT(locale, "laundry.expenseHint")}
           </Link>
         </header>
-        <StaffDeskLaundry initialOpenId={open ?? null} records={records} />
+        <StaffDeskLaundry
+          canApplyEdits={staffIsAdmin(session)}
+          initialOpenId={open ?? null}
+          key={open ?? "list"}
+          pendingRequests={pendingRequests}
+          records={records}
+        />
       </section>
     </StaffShell>
   );

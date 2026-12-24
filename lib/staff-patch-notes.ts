@@ -18,6 +18,26 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-24-editable-desk-records",
+    date: "2026-12-24",
+    title: "Laundry, trips, and expenses can be edited",
+    summary:
+      "Saved Laundry, Trips & Tours, and Expenses records can be edited. Admin saves apply now. Desk edits wait on Home for the owner. Trips also store unpaid or paid, tour cost, and tour commission.",
+    image: {
+      src: "/staff/patch-notes/editable-desk-records.jpg",
+      alt: "Trips and Tours list showing Paid status, tour cost, and tour commission",
+    },
+    changes: [
+      "Laundry records can edit name, type, measure, price, unpaid or paid, and note. Received and delete stay as they were.",
+      "Trips & Tours records can edit guest details, dates, pickup, guests, amount, payment, unpaid or paid, tour cost, tour commission, and note.",
+      "Expenses records can edit charge name, cost, date, and note.",
+      "The admin login saves those edits immediately. A desk login sends a change request instead.",
+      "Home lists desk edit requests. The owner can confirm or reject each one. A later request for the same record replaces the waiting one.",
+      "After a desk request, the desk user sees that the change is waiting for owner confirmation.",
+      "Each trip sale now stores unpaid or paid, tour cost, and tour commission. Finance uses the unpaid or paid status.",
+    ],
+  },
+  {
     id: "2026-12-24-reservations-open-calendar",
     date: "2026-12-24",
     title: "Open on calendar shows the full stay month",

@@ -1,6 +1,7 @@
 import { StaffDeskLaundry } from "@/components/staff-desk-laundry";
 import { StaffLocaleProvider } from "@/components/staff-locale";
 import { StaffPortalShell } from "@/components/staff-portal-shell";
+import { listPendingDeskEditRequests } from "@/lib/desk-edit-request-data";
 import { listDeskLaundry } from "@/lib/desk-ops-data";
 import { getDeskPortalSession } from "@/lib/desk-portal";
 import { getStaffLocale } from "@/lib/staff-locale-server";
@@ -17,7 +18,10 @@ export default async function PortalLaundryPage() {
     redirect("/staff/portal/login?portal=laundry");
   }
   const locale = await getStaffLocale();
-  const records = await listDeskLaundry();
+  const [records, pendingRequests] = await Promise.all([
+    listDeskLaundry(),
+    listPendingDeskEditRequests(),
+  ]);
 
   return (
     <StaffLocaleProvider locale={locale}>
@@ -29,6 +33,8 @@ export default async function PortalLaundryPage() {
             </div>
           </header>
           <StaffDeskLaundry
+            canApplyEdits={false}
+            pendingRequests={pendingRequests}
             records={records}
             returnTo="/staff/portal/laundry"
             sheetsOnly

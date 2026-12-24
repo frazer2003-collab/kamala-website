@@ -1,4 +1,5 @@
 import { StaffHomeBoard } from "@/components/staff-home-board";
+import { StaffHomeEditRequests } from "@/components/staff-home-edit-requests";
 import { StaffShell } from "@/components/staff-shell";
 import { listStaffMessageThreads } from "@/lib/booking-chat";
 import {
@@ -6,11 +7,13 @@ import {
   getStaffBookingRequests,
 } from "@/lib/booking-requests";
 import { getPropertyTodayIso } from "@/lib/calendar";
+import { listPendingDeskEditRequests } from "@/lib/desk-edit-request-data";
 import { listDeskTourSalesInRange } from "@/lib/desk-ops-data";
 import { getPropertySettings } from "@/lib/property-settings";
 import {
   requireStaffSessionDetails,
   staffCanWriteCalendar,
+  staffIsAdmin,
 } from "@/lib/staff-auth";
 import {
   homeBankHolds,
@@ -25,6 +28,7 @@ import {
 } from "@/lib/staff-patch-notes";
 import Link from "next/link";
 import "@/app/staff-ops.css";
+import "@/app/staff-desk.css";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +59,7 @@ export default async function StaffHomePage() {
     tourSales,
     threads,
     latestPatch,
+    editRequests,
   ] = await Promise.all([
     getPropertySettings(),
     getStaffBookingRequests(),
@@ -63,6 +68,7 @@ export default async function StaffHomePage() {
     listDeskTourSalesInRange(tourFrom, tourTo),
     listStaffMessageThreads(60),
     Promise.resolve(getLatestStaffPatchNote()),
+    listPendingDeskEditRequests(),
   ]);
 
   const bankHolds = homeBankHolds(staffBookings.bookings);
@@ -80,6 +86,11 @@ export default async function StaffHomePage() {
             <p>Today’s desk board — bank, moves, tours, cleans, and replies.</p>
           </div>
         </header>
+
+        <StaffHomeEditRequests
+          canDecide={staffIsAdmin(session)}
+          requests={editRequests}
+        />
 
         <StaffHomeBoard
           arriving={arriving}

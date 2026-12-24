@@ -21,6 +21,22 @@ import {
   type PaymentRailTotals,
 } from "@/lib/payment-collected";
 import {
+  isDeskLocalMock,
+  mockCreateDeskExpense,
+  mockDeleteDeskExpense,
+  mockDeleteDeskLaundry,
+  mockDeleteDeskTourSale,
+  mockGetDeskTourSale,
+  mockListDeskExpensesInRange,
+  mockListDeskLaundry,
+  mockListDeskTourSalesInRange,
+  mockMarkDeskLaundryReceived,
+  mockSaveDeskLaundry,
+  mockSaveDeskTourSale,
+  mockUpdateDeskExpense,
+  mockUpdateDeskTourSale,
+} from "@/lib/desk-local-mock";
+import {
   createStaffSupabaseClient,
   hasStaffSupabaseConfig,
 } from "@/lib/supabase";
@@ -145,7 +161,10 @@ export const DESK_TOUR_PAYMENT_STATUSES = [
   "cash",
 ] as const;
 
+export const DESK_TOUR_PAID_STATUSES = ["unpaid", "paid"] as const;
+
 export type DeskTourPaymentStatus = (typeof DESK_TOUR_PAYMENT_STATUSES)[number];
+export type DeskTourPaidStatus = (typeof DESK_TOUR_PAID_STATUSES)[number];
 
 type TourSaleRow = {
   id: string;
@@ -158,6 +177,9 @@ type TourSaleRow = {
   trip_date: string | null;
   pickup_time?: string | null;
   payment_status: string;
+  paid_status?: string | null;
+  tour_cost_satang?: number | null;
+  commission_satang?: number | null;
   guest_name: string | null;
   guest_phone: string | null;
   guest_email: string | null;
@@ -321,6 +343,9 @@ export type DeskTourSale = {
   /** Bangkok local HH:MM on tripDate. */
   pickupTime: string | null;
   paymentStatus: DeskTourPaymentStatus;
+  paidStatus: DeskTourPaidStatus;
+  tourCostSatang: number;
+  commissionSatang: number;
   guestName: string | null;
   guestPhone: string | null;
   guestEmail: string | null;
@@ -480,6 +505,22 @@ function parseTourPaymentStatus(value: string | null | undefined): DeskTourPayme
   return "unpaid";
 }
 
+export function parseTourPaidStatus(
+  paidStatus: string | null | undefined,
+  paymentStatus: string | null | undefined,
+): DeskTourPaidStatus {
+  if (paidStatus === "paid" || paidStatus === "unpaid") return paidStatus;
+  return parseTourPaymentStatus(paymentStatus) === "unpaid" ? "unpaid" : "paid";
+}
+
+export function tourPaymentStatusForPaid(
+  paidStatus: DeskTourPaidStatus,
+  paymentStatus: DeskTourPaymentStatus,
+): DeskTourPaymentStatus {
+  if (paidStatus === "unpaid") return "unpaid";
+  return paymentStatus === "unpaid" ? "cash" : paymentStatus;
+}
+
 export function mapTourSaleRow(row: TourSaleRow): DeskTourSale {
   const pickupRaw = row.pickup_time?.trim() || null;
   return {
@@ -492,6 +533,13 @@ export function mapTourSaleRow(row: TourSaleRow): DeskTourSale {
     tripDate: row.trip_date,
     pickupTime: pickupRaw,
     paymentStatus: parseTourPaymentStatus(row.payment_status),
+    paidStatus: parseTourPaidStatus(row.paid_status, row.payment_status),
+    tourCostSatang: Number.isSafeInteger(row.tour_cost_satang)
+      ? Math.max(0, row.tour_cost_satang ?? 0)
+      : 0,
+    commissionSatang: Number.isSafeInteger(row.commission_satang)
+      ? Math.max(0, row.commission_satang ?? 0)
+      : 0,
     guestName: row.guest_name,
     guestPhone: row.guest_phone,
     guestEmail: row.guest_email,
@@ -1011,7 +1059,26 @@ export async function markDeskBillCleared(
   throwIfError(error);
 }
 
+export async function getDeskLaundry(
+  id: string,
+): Promise<DeskLaundryRecord | null> {
+  if (!id) return null;
+  if (isDeskLocalMock()) {
+    return mockListDeskLaundry().find((record) => record.id === id) ?? null;
+  }
+  if (!hasStaffSupabaseConfig()) return null;
+  const { data, error } = await client()
+    .from("desk_laundry_records")
+    .select("*")
+    .eq("property_id", DESK_PROPERTY_ID)
+    .eq("id", id)
+    .maybeSingle();
+  throwIfError(error);
+  return data ? mapLaundryRow(data) : null;
+}
+
 export async function listDeskLaundry(): Promise<DeskLaundryRecord[]> {
+  if (isDeskLocalMock()) return mockListDeskLaundry();
   if (!hasStaffSupabaseConfig()) return [];
   const { data, error } = await client()
     .from("desk_laundry_records")
@@ -1035,6 +1102,7 @@ export async function saveDeskLaundry(input: {
   priceSatang: number;
   receivedAt?: string | null;
 }): Promise<string> {
+  if (isDeskLocalMock()) return mockSaveDeskLaundry(input);
   const payload = {
     property_id: DESK_PROPERTY_ID,
     name: input.name,
@@ -1071,6 +1139,10 @@ export async function saveDeskLaundry(input: {
 }
 
 export async function markDeskLaundryReceived(id: string): Promise<void> {
+  if (isDeskLocalMock()) {
+    mockMarkDeskLaundryReceived(id);
+    return;
+  }
   const { error } = await client()
     .from("desk_laundry_records")
     .update({
@@ -1091,6 +1163,7 @@ export async function listDeskTourSalesInRange(
   totalSatang: number;
   count: number;
 }> {
+  if (isDeskLocalMock()) return mockListDeskTourSalesInRange(fromIso, toIso);
   if (!hasStaffSupabaseConfig()) {
     return { sales: [], totalSatang: 0, count: 0 };
   }
@@ -1123,6 +1196,7 @@ export async function listDeskTourSalesInRange(
 }
 
 export async function getDeskTourSale(id: string): Promise<DeskTourSale | null> {
+  if (isDeskLocalMock()) return id ? mockGetDeskTourSale(id) : null;
   if (!hasStaffSupabaseConfig() || !id) return null;
   const { data, error } = await client()
     .from("desk_tour_sales")
@@ -1143,12 +1217,21 @@ export async function saveDeskTourSale(input: {
   tripDate?: string | null;
   pickupTime?: string | null;
   paymentStatus?: DeskTourPaymentStatus;
+  paidStatus?: DeskTourPaidStatus;
+  tourCostSatang?: number;
+  commissionSatang?: number;
   guestName?: string | null;
   guestPhone?: string | null;
   guestEmail?: string | null;
   actedBy?: string | null;
 }): Promise<string> {
+  if (isDeskLocalMock()) return mockSaveDeskTourSale(input);
   const tripDate = input.tripDate || input.saleDate;
+  const paidStatus = input.paidStatus ?? (input.paymentStatus === "unpaid" || !input.paymentStatus ? "unpaid" : "paid");
+  const paymentStatus = tourPaymentStatusForPaid(
+    paidStatus,
+    input.paymentStatus ?? "unpaid",
+  );
   const { data, error } = await client()
     .from("desk_tour_sales")
     .insert({
@@ -1160,7 +1243,10 @@ export async function saveDeskTourSale(input: {
       sale_date: input.saleDate,
       trip_date: tripDate,
       pickup_time: input.pickupTime?.trim() || null,
-      payment_status: input.paymentStatus ?? "unpaid",
+      payment_status: paymentStatus,
+      paid_status: paidStatus,
+      tour_cost_satang: Math.max(0, input.tourCostSatang ?? 0),
+      commission_satang: Math.max(0, input.commissionSatang ?? 0),
       guest_name: input.guestName?.trim() || null,
       guest_phone: input.guestPhone?.trim() || null,
       guest_email: input.guestEmail?.trim() || null,
@@ -1175,12 +1261,46 @@ export async function saveDeskTourSale(input: {
 
 export async function updateDeskTourSale(input: {
   id: string;
+  name: string;
+  amountSatang: number;
+  guests: number;
+  staffNote?: string | null;
+  saleDate: string;
+  tripDate?: string | null;
+  pickupTime?: string | null;
   paymentStatus: DeskTourPaymentStatus;
+  paidStatus: DeskTourPaidStatus;
+  tourCostSatang: number;
+  commissionSatang: number;
+  guestName?: string | null;
+  guestPhone?: string | null;
+  guestEmail?: string | null;
 }): Promise<void> {
+  if (isDeskLocalMock()) {
+    mockUpdateDeskTourSale(input);
+    return;
+  }
+  const paymentStatus = tourPaymentStatusForPaid(
+    input.paidStatus,
+    input.paymentStatus,
+  );
   const { error } = await client()
     .from("desk_tour_sales")
     .update({
-      payment_status: input.paymentStatus,
+      name: input.name,
+      amount_satang: input.amountSatang,
+      guests: input.guests,
+      staff_note: input.staffNote || null,
+      sale_date: input.saleDate,
+      trip_date: input.tripDate || input.saleDate,
+      pickup_time: input.pickupTime?.trim() || null,
+      payment_status: paymentStatus,
+      paid_status: input.paidStatus,
+      tour_cost_satang: Math.max(0, input.tourCostSatang),
+      commission_satang: Math.max(0, input.commissionSatang),
+      guest_name: input.guestName?.trim() || null,
+      guest_phone: input.guestPhone?.trim() || null,
+      guest_email: input.guestEmail?.trim() || null,
       updated_at: new Date().toISOString(),
     })
     .eq("property_id", DESK_PROPERTY_ID)
@@ -1189,6 +1309,10 @@ export async function updateDeskTourSale(input: {
 }
 
 export async function deleteDeskTourSale(id: string) {
+  if (isDeskLocalMock()) {
+    mockDeleteDeskTourSale(id);
+    return;
+  }
   const { error } = await client()
     .from("desk_tour_sales")
     .delete()
@@ -1198,6 +1322,10 @@ export async function deleteDeskTourSale(id: string) {
 }
 
 export async function deleteDeskLaundry(id: string) {
+  if (isDeskLocalMock()) {
+    mockDeleteDeskLaundry(id);
+    return;
+  }
   const { error } = await client()
     .from("desk_laundry_records")
     .delete()
@@ -1242,6 +1370,7 @@ export async function listDeskExpensesInRange(
   totalSatang: number;
   count: number;
 }> {
+  if (isDeskLocalMock()) return mockListDeskExpensesInRange(fromIso, toIso);
   if (!hasStaffSupabaseConfig()) {
     return { expenses: [], truncated: false, totalSatang: 0, count: 0 };
   }
@@ -1277,6 +1406,26 @@ export async function listDeskExpensesInRange(
   return { expenses, truncated, totalSatang, count: amounts.length };
 }
 
+export async function getDeskExpense(id: string): Promise<DeskExpense | null> {
+  if (!id) return null;
+  if (isDeskLocalMock()) {
+    return (
+      mockListDeskExpensesInRange("0000-01-01", "9999-12-31").expenses.find(
+        (row) => row.id === id,
+      ) ?? null
+    );
+  }
+  if (!hasStaffSupabaseConfig()) return null;
+  const { data, error } = await client()
+    .from("desk_expenses")
+    .select("*")
+    .eq("property_id", DESK_PROPERTY_ID)
+    .eq("id", id)
+    .maybeSingle();
+  throwIfError(error);
+  return data ? mapExpenseRow(data) : null;
+}
+
 export async function createDeskExpense(input: {
   name: string;
   amountSatang: number;
@@ -1284,6 +1433,7 @@ export async function createDeskExpense(input: {
   expenseDate: string;
   actedBy?: string | null;
 }): Promise<string> {
+  if (isDeskLocalMock()) return mockCreateDeskExpense(input);
   const { data, error } = await client()
     .from("desk_expenses")
     .insert({
@@ -1301,7 +1451,36 @@ export async function createDeskExpense(input: {
   return data.id;
 }
 
+export async function updateDeskExpense(input: {
+  id: string;
+  name: string;
+  amountSatang: number;
+  staffNote?: string | null;
+  expenseDate: string;
+}): Promise<void> {
+  if (isDeskLocalMock()) {
+    mockUpdateDeskExpense(input);
+    return;
+  }
+  const { error } = await client()
+    .from("desk_expenses")
+    .update({
+      name: input.name,
+      amount_satang: input.amountSatang,
+      staff_note: input.staffNote?.trim() || null,
+      expense_date: input.expenseDate,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("property_id", DESK_PROPERTY_ID)
+    .eq("id", input.id);
+  throwIfError(error);
+}
+
 export async function deleteDeskExpense(id: string) {
+  if (isDeskLocalMock()) {
+    mockDeleteDeskExpense(id);
+    return;
+  }
   const { error } = await client()
     .from("desk_expenses")
     .delete()
