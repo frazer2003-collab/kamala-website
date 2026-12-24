@@ -12,7 +12,7 @@ import {
 import { useStaffLocale } from "@/components/staff-locale";
 
 type DeskQuietResult =
-  | { ok: true; id?: string }
+  | { ok: true; id?: string; requested?: boolean }
   | { ok: false; error: string }
   | void
   | undefined;
@@ -35,7 +35,9 @@ export function DeskQuietForm({
   /** `pending` is this form only; `locked` means a sibling owns the gate — disable, don’t fake pending copy. */
   children: ReactNode | ((pending: boolean, locked: boolean) => ReactNode);
   className?: string;
-  onSuccess?: (result: Extract<DeskQuietResult, { ok: true } | void>) => void;
+  onSuccess?: (
+    result: Extract<DeskQuietResult, { ok: true }> | void,
+  ) => void;
   resetOnSuccess?: boolean;
   /** Sibling lock — refuse submit; do not paint Saving/Adding on this form. */
   locked?: boolean;

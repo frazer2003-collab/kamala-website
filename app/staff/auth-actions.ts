@@ -141,6 +141,15 @@ export async function loginStaff(
     redirect(safeStaffPath(getValue(formData, "next")));
   }
 
+  const { isDeskLocalMock } = await import("@/lib/desk-local-mock");
+  if (isDeskLocalMock() && username === "desk" && password === "desk") {
+    await setStaffSessionCookie({
+      calendarAccess: "read_write",
+      subject: "desk",
+    });
+    redirect(safeStaffPath(getValue(formData, "next")));
+  }
+
   const staffCredential = await verifyStaffEmailLogin(username, password);
   if (staffCredential) {
     await setStaffSessionCookie({
