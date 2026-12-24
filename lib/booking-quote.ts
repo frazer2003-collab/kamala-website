@@ -1,12 +1,12 @@
 import { getTodayIso } from "@/lib/calendar";
 import {
   discountCodeValidationMessage,
-  getDiscountCodeByNormalizedCode,
   isDiscountCodeFormatValid,
   normalizeDiscountCodeInput,
   validateDiscountCodeForBooking,
   type DiscountCode,
 } from "@/lib/discount-codes";
+import { getDiscountCodeByNormalizedCode } from "@/lib/discount-codes-store";
 import {
   calculateStayQuoteWithOptionalCode,
   getPromotionNoteForStay,

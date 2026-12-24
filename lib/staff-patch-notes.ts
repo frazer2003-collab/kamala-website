@@ -35,6 +35,24 @@ export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
     ],
   },
   {
+    id: "2026-12-24-guest-codes",
+    date: "2026-12-24",
+    title: "Guest codes are clearer, and expired codes are deleted",
+    summary:
+      "Guest codes now show remaining uses and the last valid day. Codes past that day are deleted and cannot be used at checkout.",
+    image: {
+      src: "/staff/patch-notes/guest-codes.jpg",
+      alt: "Guest codes tab with live codes, remaining uses, last valid day, and the create code form",
+    },
+    changes: [
+      "Live codes list soonest expiry first, with remaining uses and the last valid day.",
+      "Copy a code, or disable it after a confirm step.",
+      "Disabled or used-up codes sit in a separate list and can be removed.",
+      "After the last valid day, a code is deleted from storage when Discounts loads or when a guest tries to use it.",
+      "Checkout rejects an expired code.",
+    ],
+  },
+  {
     id: "2026-12-24-editable-desk-records",
     date: "2026-12-24",
     title: "Laundry, trips, and expenses can be edited",

@@ -6,7 +6,7 @@ import {
   recordStaffChatMessage,
 } from "@/lib/booking-chat";
 import { formatMoneySuffix } from "@/lib/currency";
-import { releaseDiscountCodeUse } from "@/lib/discount-codes";
+import { releaseDiscountCodeUse } from "@/lib/discount-codes-store";
 import { sendGuestBookingEmail, sendStaffStayChangeEmail } from "@/lib/email";
 import { getPropertyTodayIso } from "@/lib/calendar";
 import {
