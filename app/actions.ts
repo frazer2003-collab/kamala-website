@@ -66,7 +66,7 @@ import { guestNightAvailabilityLatestIso } from "@/lib/guest-night-availability-
 import { addIsoDays, eachIsoDayInclusive } from "@/lib/room-day-inventory";
 import {
   releaseDiscountCodeUse,
-} from "@/lib/discount-codes";
+} from "@/lib/discount-codes-store";
 import {
   getBookingQuote,
   quoteRoomStay,
