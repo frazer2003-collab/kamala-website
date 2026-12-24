@@ -10,7 +10,9 @@ import {
   reservationSlipHref,
   reservationSlipPdfFilename,
   reservationSlipPdfHref,
+  storedReservationGuestEmail,
 } from "./staff-reservation-slip";
+import { buildStayReceiptEmailCopy } from "./staff-reservation-slip-email";
 import { buildReservationSlipPdf } from "./staff-reservation-slip-pdf";
 
 const settings = {
@@ -133,6 +135,7 @@ describe("reservation slip", () => {
     });
     assert.ok(slip);
     assert.equal(slip?.guestName, "Mali Srisuk");
+    assert.equal(slip?.guestEmail, "mali@example.com");
     assert.equal(
       slip?.lines.find((line) => line.label === "Room")?.value,
       "Superior Double or Twin Room · #113",
@@ -190,6 +193,7 @@ describe("reservation slip", () => {
     });
     assert.ok(slip);
     assert.equal(slip?.guestName, "Noah Chen");
+    assert.equal(slip?.guestEmail, "noah@example.com");
     assert.equal(
       slip?.lines.find((line) => line.label === "Room")?.value,
       "Deluxe Garden Room · #112",
@@ -219,5 +223,56 @@ describe("reservation slip", () => {
     const header = Buffer.from(bytes.slice(0, 5)).toString("utf8");
     assert.equal(header, "%PDF-");
     assert.ok(bytes.byteLength > 500);
+  });
+
+  it("treats blank and walk-in placeholders as no guest email", () => {
+    assert.equal(storedReservationGuestEmail("mali@example.com"), "mali@example.com");
+    assert.equal(storedReservationGuestEmail("  "), null);
+    assert.equal(storedReservationGuestEmail("walk-in@kamala.local"), null);
+    assert.equal(
+      buildWebsiteReservationSlip({
+        booking: websiteBooking({ contact: "walk-in@kamala.local" }),
+        settings,
+      })?.guestEmail,
+      null,
+    );
+    assert.equal(
+      buildChannelReservationSlip({
+        block: channelBlock({ guestEmail: "" }),
+        settings,
+      })?.guestEmail,
+      null,
+    );
+  });
+
+  it("puts the same receipt fields in the guest email", () => {
+    const website = buildWebsiteReservationSlip({
+      booking: websiteBooking(),
+      settings,
+      issuedOn: "2026-12-24",
+    });
+    assert.ok(website);
+    const websiteCopy = buildStayReceiptEmailCopy(website!);
+    assert.equal(websiteCopy?.to, "mali@example.com");
+    assert.match(websiteCopy?.text ?? "", /Mali Srisuk/);
+    assert.match(websiteCopy?.text ?? "", /Superior Double or Twin Room · #113/);
+    assert.match(websiteCopy?.text ?? "", /Paid · Stripe/);
+    assert.match(websiteCopy?.html ?? "", /1,800 THB/);
+
+    const channel = buildChannelReservationSlip({
+      block: channelBlock(),
+      roomName: "Deluxe Garden Room",
+      settings,
+      issuedOn: "2026-12-24",
+    });
+    const channelCopy = buildStayReceiptEmailCopy(channel!);
+    assert.match(channelCopy?.text ?? "", /No price recorded/);
+    assert.equal(channelCopy?.text.includes("Stay total"), false);
+
+    const walkIn = buildWebsiteReservationSlip({
+      booking: websiteBooking({ contact: "walk-in@kamala.local" }),
+      settings,
+    });
+    assert.equal(buildStayReceiptEmailCopy(walkIn!), null);
   });
 });

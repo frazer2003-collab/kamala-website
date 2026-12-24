@@ -794,6 +794,14 @@ export function staffT(locale: StaffLocale, key: string) {
 
 /** Exact English UI phrases → Thai for pages not yet keyed. Longer first. */
 export const STAFF_PHRASE_TH: Array<[string, string]> = [
+  ["This stay has no guest email, so the receipt was not sent.", "การเข้าพักนี้ไม่มีอีเมลแขก จึงยังไม่ได้ส่งใบเสร็จ"],
+  ["Email is not set up, so the receipt was not sent.", "ยังไม่ได้ตั้งค่าอีเมล จึงยังไม่ได้ส่งใบเสร็จ"],
+  ["The receipt could not be sent. Try again.", "ส่งใบเสร็จไม่สำเร็จ ลองอีกครั้ง"],
+  ["That reservation could not be found.", "ไม่พบการจองนี้"],
+  ["Stay receipt sent to", "ส่งใบเสร็จเข้าพักไปที่"],
+  ["Download PDF", "ดาวน์โหลด PDF"],
+  ["Sending…", "กำลังส่ง…"],
+  ["Email", "อีเมล"],
   ["Money & site", "เงินและเว็บไซต์"],
   ["Site", "เว็บไซต์"],
   ["New bill opens a live tab right away. Add items as you go, then clear once payment is settled.", "กดบิลใหม่แล้วเปิดแท็บทันที เพิ่มรายการไปเรื่อยๆ แล้วปิดเมื่อรับเงินแล้ว"],
