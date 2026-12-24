@@ -34,6 +34,22 @@ export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
     ],
   },
   {
+    id: "2026-12-24-reservations-open-calendar",
+    date: "2026-12-24",
+    title: "Open on calendar shows the full stay month",
+    summary:
+      "Open on calendar from All reservations now opens the stay month, with the full calendar tape after you close the stay.",
+    image: {
+      src: "/staff/patch-notes/reservations-open-calendar.jpg",
+      alt: "Staff calendar for December 2026 with the full door tape after closing a stay",
+    },
+    changes: [
+      "Open on calendar from a reservation opens that stay’s month, not the list’s Today dates.",
+      "The stay popup sits over the full calendar tape, so stay bars are no longer clipped to one day.",
+      "After you close the stay, the calendar still shows the month and the days after it.",
+    ],
+  },
+  {
     id: "2026-12-24-finance-module-summaries",
     date: "2026-12-24",
     title: "Finance shows Laundry, Rooms, Expenses, and Trips & Tours",
