@@ -327,6 +327,14 @@ export function StaffDeskLaundry({
     ? records.filter((record) => record.category === "sheets")
     : records;
 
+  function openRecord(record: DeskLaundryRecord) {
+    const next = laundryMeasureDefaults(record);
+    setCreating(false);
+    setSelectedId(record.id);
+    setCategory(sheetsOnly ? "sheets" : next.category);
+    setMeasureType(sheetsOnly ? "count" : next.measureType);
+  }
+
   function openCreate() {
     setSelectedId(null);
     setCreating(true);
@@ -393,17 +401,24 @@ export function StaffDeskLaundry({
               </thead>
               <tbody>
                 {visibleRecords.map((record) => (
-                  <tr key={record.id}>
+                  <tr
+                    className="staff-desk__click-row"
+                    key={record.id}
+                    onClick={() => openRecord(record)}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openRecord(record);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                  >
                     <td>
                       <button
                         className="staff-desk__row-open"
-                        onClick={() => {
-                          const next = laundryMeasureDefaults(record);
-                          setCreating(false);
-                          setSelectedId(record.id);
-                          setCategory(sheetsOnly ? "sheets" : next.category);
-                          setMeasureType(sheetsOnly ? "count" : next.measureType);
-                        }}
+                        onClick={() => openRecord(record)}
                         type="button"
                       >
                         <strong>{record.name}</strong>

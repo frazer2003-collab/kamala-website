@@ -18,6 +18,23 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-25-laundry-row-click",
+    date: "2026-12-25",
+    title: "Open a laundry slip from the row",
+    summary:
+      "On Laundry, click anywhere on a slip to open it. The name still opens it too.",
+    image: {
+      src: "/staff/patch-notes/laundry-row-click.jpg",
+      alt: "Laundry list with Room 4 guest wash and House sheets, where the whole row opens the slip",
+    },
+    changes: [
+      "Click the row — type, measure, price, status, or dates — to open that slip.",
+      "Clicking the name still opens the same slip.",
+      "Received, Paid, and the delete X stay on the row and keep their own actions.",
+      "The sheets laundry portal uses the same list, so a row click opens the slip there too.",
+    ],
+  },
+  {
     id: "2026-12-25-settings-users",
     date: "2026-12-25",
     title: "Staff users have their own Settings tab",
