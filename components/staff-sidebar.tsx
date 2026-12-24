@@ -11,9 +11,7 @@ export type StaffNavCurrent =
   | "calendar"
   | "reservations"
   | "messages"
-  | "bills"
   | "laundry"
-  | "items"
   | "expenses"
   | "trips"
   | "sold"
@@ -112,20 +110,6 @@ function IconMessages() {
   );
 }
 
-function IconFood() {
-  return (
-    <svg aria-hidden="true" className="staff-nav__icon" fill="none" viewBox="0 0 20 20">
-      <path
-        d="M6 3.5v6.5M6 10v6.5M4.5 3.5c0 2.2.7 3.5 1.5 3.5s1.5-1.3 1.5-3.5M12 3.5v13M14.5 3.5V9a2.5 2.5 0 0 1-2.5 2.5"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.5"
-      />
-    </svg>
-  );
-}
-
 function IconFinance() {
   return (
     <svg aria-hidden="true" className="staff-nav__icon" fill="none" viewBox="0 0 20 20">
@@ -161,17 +145,6 @@ function IconLaundry() {
       <rect height="14" rx="1.5" stroke="currentColor" strokeWidth="1.5" width="12" x="4" y="3" />
       <circle cx="10" cy="11" r="3.2" stroke="currentColor" strokeWidth="1.5" />
       <path d="M7 6h.01M10 6h3" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function IconItems() {
-  return (
-    <svg aria-hidden="true" className="staff-nav__icon" fill="none" viewBox="0 0 20 20">
-      <path d="M4 5.5h12M4 10h12M4 14.5h12" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
-      <circle cx="6" cy="5.5" fill="currentColor" r=".8" />
-      <circle cx="10" cy="10" fill="currentColor" r=".8" />
-      <circle cx="14" cy="14.5" fill="currentColor" r=".8" />
     </svg>
   );
 }
@@ -289,7 +262,6 @@ export function StaffSidebar({ current }: StaffSidebarProps) {
       {
         label: t("nav.desk"),
         items: [
-          { id: "bills" as const, href: "/staff/bills", label: t("nav.fnb"), icon: <IconFood /> },
           {
             id: "laundry" as const,
             href: "/staff/laundry",
@@ -301,12 +273,6 @@ export function StaffSidebar({ current }: StaffSidebarProps) {
             href: "/staff/trips",
             label: t("nav.trips"),
             icon: <IconTrips />,
-          },
-          {
-            id: "items" as const,
-            href: "/staff/items",
-            label: t("nav.sku"),
-            icon: <IconItems />,
           },
         ],
       },
