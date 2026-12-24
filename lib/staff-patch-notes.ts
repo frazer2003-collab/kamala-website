@@ -18,6 +18,22 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-25-edit-request-values",
+    date: "2026-12-25",
+    title: "Edit requests show old and new values",
+    summary:
+      "Home edit requests now show the old value and the new requested value. Desk can cancel their own pending request.",
+    image: {
+      src: "/staff/patch-notes/edit-request-old-new.jpg",
+      alt: "Laundry edit request showing old and new name and price, with Cancel request",
+    },
+    changes: [
+      "Opening a Laundry, Trips & Tours, or Expenses edit request shows Old and New for each field.",
+      "Desk can cancel a pending request they sent. The record stays as it was.",
+      "Desk cannot cancel someone else’s request. Admin still confirms or rejects.",
+    ],
+  },
+  {
     id: "2026-12-25-laundry-row-click",
     date: "2026-12-25",
     title: "Open a laundry slip from the row",

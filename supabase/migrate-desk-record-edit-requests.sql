@@ -7,9 +7,10 @@ create table if not exists public.desk_record_edit_requests (
   record_kind text not null check (record_kind in ('laundry', 'trip', 'expense')),
   record_id text not null check (length(trim(record_id)) > 0),
   record_label text not null check (length(trim(record_label)) > 0),
+  previous jsonb,
   proposed jsonb not null,
   requested_by text not null check (length(trim(requested_by)) > 0),
-  status text not null default 'pending' check (status in ('pending', 'confirmed', 'rejected')),
+  status text not null default 'pending' check (status in ('pending', 'confirmed', 'rejected', 'cancelled')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (property_id, id)

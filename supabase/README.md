@@ -17,6 +17,8 @@ Run once in the SQL editor when upgrading an older database that still has iCal 
 - `migrate-guest-closed-booking-months.sql` — adds `property_settings.guest_closed_booking_months` for Staff → Availability
 - `migrate-guest-open-booking-months.sql` — stores open months, defaults later months to closed, and opens months through April 2027 once
 - `migrate-staff-user-roles.sql` — adds staff `role` (`admin` / `desk` / `housekeeping`) and `email_notifications` on `staff_notification_emails` for Settings → Users
+- `migrate-desk-record-edit-requests.sql` — desk Laundry / Trips / Expenses edit requests awaiting admin confirm or reject
+- `migrate-desk-edit-request-previous-cancel.sql` — stores old values on those requests and allows desk to cancel a pending request
 
 ## Diagnostics
 

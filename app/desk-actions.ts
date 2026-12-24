@@ -76,6 +76,11 @@ import type {
   DeskLaundryEditProposal,
   DeskTripEditProposal,
 } from "@/lib/desk-edit-requests";
+import {
+  expenseRecordToEditProposal,
+  laundryRecordToEditProposal,
+  tripSaleToEditProposal,
+} from "@/lib/desk-edit-snapshots";
 import { staffT } from "@/lib/staff-i18n";
 import { getStaffLocale } from "@/lib/staff-locale-server";
 
@@ -305,6 +310,7 @@ export async function updateLaundryRecord(formData: FormData) {
       recordKind: "laundry",
       recordId: id,
       recordLabel: current?.name || input.name,
+      previous: current ? laundryRecordToEditProposal(current) : null,
       proposed: {
         ...input,
         staffNote,
@@ -444,6 +450,7 @@ export async function updateTourSale(formData: FormData) {
       recordKind: "trip",
       recordId: id,
       recordLabel: current?.name || fields.name,
+      previous: current ? tripSaleToEditProposal(current) : null,
       proposed: fields satisfies DeskTripEditProposal,
       requestedBy: session.subject,
     });
@@ -798,6 +805,7 @@ export async function updateExpense(formData: FormData) {
       recordKind: "expense",
       recordId: id,
       recordLabel: current?.name || proposal.name,
+      previous: current ? expenseRecordToEditProposal(current) : null,
       proposed: proposal,
       requestedBy: session.subject,
     });
@@ -871,6 +879,29 @@ export async function rejectDeskEditRequest(formData: FormData) {
   await resolveDeskEditRequest(id, "rejected");
   revalidateDesk();
   return finishDeskMutation(formData, "/staff/home", { ok: true, id });
+}
+
+export async function cancelDeskEditRequest(formData: FormData) {
+  const session = await requireStaffSessionDetails();
+  const id = required(formData, "id", "Edit request");
+  const request = await getDeskEditRequest(id);
+  if (!request || request.status !== "pending") {
+    throw new Error("That edit request is no longer waiting.");
+  }
+  if (
+    staffIsAdmin(session) ||
+    request.requestedBy !== session.subject
+  ) {
+    throw new Error("You can only cancel your own pending edit request.");
+  }
+  await resolveDeskEditRequest(id, "cancelled");
+  revalidateDesk();
+  const returnTo = value(formData, "return-to");
+  return finishDeskMutation(
+    formData,
+    returnTo.startsWith("/staff/") ? returnTo : "/staff/home",
+    { ok: true, id },
+  );
 }
 
 export async function deleteExpense(formData: FormData) {

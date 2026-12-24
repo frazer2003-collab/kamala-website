@@ -62,6 +62,8 @@ export default async function StaffTripsPage({
         ) : (
           <StaffDeskTrips
             canApplyEdits={staffIsAdmin(session)}
+            canCancelOwn={!staffIsAdmin(session)}
+            currentSubject={session.subject}
             pendingRequests={pendingRequests}
             returnTo={returnTo}
             sales={range.sales}

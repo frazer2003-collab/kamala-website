@@ -60,6 +60,8 @@ export default async function StaffExpensesPage({
         ) : (
           <StaffDeskExpenses
             canApplyEdits={staffIsAdmin(session)}
+            canCancelOwn={!staffIsAdmin(session)}
+            currentSubject={session.subject}
             expenses={expenses}
             fromIso={fromIso}
             pendingRequests={pendingRequests}

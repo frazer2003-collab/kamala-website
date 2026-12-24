@@ -251,6 +251,8 @@ export function StaffDeskTrips({
   todayIso,
   returnTo,
   canApplyEdits = true,
+  canCancelOwn = false,
+  currentSubject = "",
   pendingRequests = [],
 }: {
   sales: DeskTourSale[];
@@ -258,6 +260,8 @@ export function StaffDeskTrips({
   todayIso: string;
   returnTo: string;
   canApplyEdits?: boolean;
+  canCancelOwn?: boolean;
+  currentSubject?: string;
   pendingRequests?: DeskRecordEditRequest[];
 }) {
   const { t, locale } = useStaffLocale();
@@ -496,7 +500,12 @@ export function StaffDeskTrips({
                 <input name="id" type="hidden" value={selected.id} />
                 <input name="return-to" type="hidden" value={returnTo} />
                 {selectedPending ? (
-                  <StaffDeskEditPending requestedBy={selectedPending.requestedBy} />
+                  <StaffDeskEditPending
+                    canCancelOwn={canCancelOwn}
+                    currentSubject={currentSubject}
+                    request={selectedPending}
+                    returnTo={returnTo}
+                  />
                 ) : null}
                 {!canApplyEdits ? (
                   <p className="staff-desk__hint">{t("deskEdit.deskHint")}</p>

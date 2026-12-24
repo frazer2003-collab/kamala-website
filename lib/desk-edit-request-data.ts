@@ -1,10 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   isDeskEditRecordKind,
+  isDeskEditRequestStatus,
   type DeskEditProposal,
   type DeskEditRecordKind,
+  type DeskEditRequestStatus,
   type DeskRecordEditRequest,
 } from "@/lib/desk-edit-requests";
+import {
+  expenseRecordToEditProposal,
+  laundryRecordToEditProposal,
+  tripSaleToEditProposal,
+} from "@/lib/desk-edit-snapshots";
+import {
+  getDeskExpense,
+  getDeskLaundry,
+  getDeskTourSale,
+} from "@/lib/desk-ops-data";
 import {
   isDeskLocalMock,
   mockClearPendingDeskEditRequest,
@@ -25,9 +37,10 @@ type EditRequestRow = {
   record_kind: string;
   record_id: string;
   record_label: string;
+  previous: DeskEditProposal | null;
   proposed: DeskEditProposal;
   requested_by: string;
-  status: "pending" | "confirmed" | "rejected";
+  status: DeskEditRequestStatus;
   created_at: string;
   updated_at: string;
 };
@@ -61,11 +74,13 @@ function throwIfError(error: { message: string } | null) {
 
 function mapRow(row: EditRequestRow): DeskRecordEditRequest | null {
   if (!isDeskEditRecordKind(row.record_kind)) return null;
+  if (!isDeskEditRequestStatus(row.status)) return null;
   return {
     id: row.id,
     recordKind: row.record_kind,
     recordId: row.record_id,
     recordLabel: row.record_label,
+    previous: row.previous ?? null,
     proposed: row.proposed,
     requestedBy: row.requested_by,
     status: row.status,
@@ -74,10 +89,34 @@ function mapRow(row: EditRequestRow): DeskRecordEditRequest | null {
   };
 }
 
+async function livePreviousForRequest(
+  request: DeskRecordEditRequest,
+): Promise<DeskEditProposal | null> {
+  if (request.recordKind === "laundry") {
+    const record = await getDeskLaundry(request.recordId);
+    return record ? laundryRecordToEditProposal(record) : null;
+  }
+  if (request.recordKind === "trip") {
+    const sale = await getDeskTourSale(request.recordId);
+    return sale ? tripSaleToEditProposal(sale) : null;
+  }
+  const expense = await getDeskExpense(request.recordId);
+  return expense ? expenseRecordToEditProposal(expense) : null;
+}
+
+async function withPrevious(
+  request: DeskRecordEditRequest,
+): Promise<DeskRecordEditRequest> {
+  if (request.previous) return request;
+  return { ...request, previous: await livePreviousForRequest(request) };
+}
+
 export async function listPendingDeskEditRequests(): Promise<
   DeskRecordEditRequest[]
 > {
-  if (isDeskLocalMock()) return mockListPendingDeskEditRequests();
+  if (isDeskLocalMock()) {
+    return Promise.all(mockListPendingDeskEditRequests().map(withPrevious));
+  }
   if (!hasStaffSupabaseConfig()) return [];
   const { data, error } = await client()
     .from("desk_record_edit_requests")
@@ -86,15 +125,17 @@ export async function listPendingDeskEditRequests(): Promise<
     .eq("status", "pending")
     .order("updated_at", { ascending: false });
   throwIfError(error);
-  return (data ?? [])
+  const mapped = (data ?? [])
     .map(mapRow)
     .filter((row): row is DeskRecordEditRequest => Boolean(row));
+  return Promise.all(mapped.map(withPrevious));
 }
 
 export async function upsertDeskEditRequest(input: {
   recordKind: DeskEditRecordKind;
   recordId: string;
   recordLabel: string;
+  previous: DeskEditProposal | null;
   proposed: DeskEditProposal;
   requestedBy: string;
 }): Promise<DeskRecordEditRequest> {
@@ -114,6 +155,7 @@ export async function upsertDeskEditRequest(input: {
       .from("desk_record_edit_requests")
       .update({
         record_label: input.recordLabel,
+        previous: input.previous,
         proposed: input.proposed,
         requested_by: input.requestedBy,
         updated_at: stamp,
@@ -134,6 +176,7 @@ export async function upsertDeskEditRequest(input: {
       record_kind: input.recordKind,
       record_id: input.recordId,
       record_label: input.recordLabel,
+      previous: input.previous,
       proposed: input.proposed,
       requested_by: input.requestedBy,
       status: "pending",
@@ -147,7 +190,10 @@ export async function upsertDeskEditRequest(input: {
 }
 
 export async function getDeskEditRequest(id: string) {
-  if (isDeskLocalMock()) return mockGetDeskEditRequest(id);
+  if (isDeskLocalMock()) {
+    const request = mockGetDeskEditRequest(id);
+    return request ? withPrevious(request) : null;
+  }
   if (!hasStaffSupabaseConfig() || !id) return null;
   const { data, error } = await client()
     .from("desk_record_edit_requests")
@@ -156,12 +202,13 @@ export async function getDeskEditRequest(id: string) {
     .eq("id", id)
     .maybeSingle();
   throwIfError(error);
-  return data ? mapRow(data) : null;
+  const mapped = data ? mapRow(data) : null;
+  return mapped ? withPrevious(mapped) : null;
 }
 
 export async function resolveDeskEditRequest(
   id: string,
-  status: "confirmed" | "rejected",
+  status: "confirmed" | "rejected" | "cancelled",
 ) {
   if (isDeskLocalMock()) return mockResolveDeskEditRequest(id, status);
   const current = await getDeskEditRequest(id);
