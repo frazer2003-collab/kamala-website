@@ -601,10 +601,13 @@ export function BookingRequest({
             name="arrival"
             type="date"
             value={fields.arrival}
-            onChange={(event) =>
-              setFields((current) => ({ ...current, arrival: event.target.value }))
-            }
+            readOnly
+            aria-readonly="true"
             aria-describedby={state.fieldErrors?.arrival ? "arrival-error" : undefined}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              event.currentTarget.focus();
+            }}
             required
           />
           {state.fieldErrors?.arrival ? (
@@ -620,12 +623,15 @@ export function BookingRequest({
             name="departure"
             type="date"
             value={fields.departure}
-            onChange={(event) =>
-              setFields((current) => ({ ...current, departure: event.target.value }))
-            }
+            readOnly
+            aria-readonly="true"
             aria-describedby={
               state.fieldErrors?.departure ? "departure-error" : undefined
             }
+            onPointerDown={(event) => {
+              event.preventDefault();
+              event.currentTarget.focus();
+            }}
             required
           />
           {state.fieldErrors?.departure ? (
