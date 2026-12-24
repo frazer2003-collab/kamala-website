@@ -34,6 +34,8 @@ import {
 } from "@/lib/room-units";
 import { getRoomForBooking } from "@/lib/rooms";
 import { parseStayDates } from "@/lib/stay-dates";
+import { getGuestOpenBookingMonths } from "@/lib/guest-booking-months-store";
+import { stayUsesOnlyOpenGuestBookingMonths } from "@/lib/guest-booking-months";
 import {
   getStripe,
   getStripeMinimumChargeAmount,
@@ -189,6 +191,16 @@ export async function quoteStayChange(
   const stay = parseStayDates(target.arrivalDate, target.departureDate);
   if (!stay) {
     return { ok: false, message: "Choose a check-in and check-out date." };
+  }
+
+  const openMonths = await getGuestOpenBookingMonths();
+  if (
+    !stayUsesOnlyOpenGuestBookingMonths(stay.arrival, stay.departure, openMonths)
+  ) {
+    return {
+      ok: false,
+      message: "Those months are not open for booking. Choose other dates.",
+    };
   }
 
   const room = await getRoomForBooking(target.roomId);

@@ -5,12 +5,12 @@ import { requireStaffCalendarWrite } from "@/lib/staff-auth";
 import { getPropertyTodayIso } from "@/lib/calendar";
 import { guestCalendarMonthIsSelectable } from "@/lib/guest-calendar-month";
 import {
-  getGuestClosedBookingMonths,
-  saveGuestClosedBookingMonths,
+  getGuestOpenBookingMonths,
+  saveGuestOpenBookingMonths,
 } from "@/lib/guest-booking-months-store";
 import {
   isGuestBookingMonthKey,
-  toggleGuestClosedBookingMonth,
+  toggleGuestOpenBookingMonth,
 } from "@/lib/guest-booking-months";
 import {
   PUBLIC_CACHE_TAGS,
@@ -42,9 +42,9 @@ export async function updateGuestBookingMonth(
     return { error: "That month is outside the guest booking window." };
   }
 
-  const current = await getGuestClosedBookingMonths();
-  const next = toggleGuestClosedBookingMonth(current, monthKey, open);
-  const saved = await saveGuestClosedBookingMonths(next);
+  const current = await getGuestOpenBookingMonths();
+  const next = toggleGuestOpenBookingMonth(current, monthKey, open);
+  const saved = await saveGuestOpenBookingMonths(next);
 
   if (!saved.ok) {
     return { error: saved.error };

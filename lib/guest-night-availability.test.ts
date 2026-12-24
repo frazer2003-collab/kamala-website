@@ -141,15 +141,15 @@ describe("computeGuestNightAvailability", () => {
   });
 });
 
-describe("guest night availability horizon (through next year)", () => {
+describe("guest night availability horizon (through four years ahead)", () => {
   it("still caps a single availability request at 92 days", () => {
     assert.equal(GUEST_NIGHT_AVAILABILITY_MAX_DAYS, 92);
   });
 
-  it("ends the public booking window on 31 December of next year", () => {
-    assert.equal(guestNightAvailabilityLatestIso("2026-09-05"), "2027-12-31");
-    assert.equal(guestNightAvailabilityLatestIso("2026-12-24"), "2027-12-31");
-    assert.equal(guestNightAvailabilityLatestIso("2027-01-01"), "2028-12-31");
+  it("ends the public booking window on 31 December of the year four years ahead", () => {
+    assert.equal(guestNightAvailabilityLatestIso("2026-09-05"), "2030-12-31");
+    assert.equal(guestNightAvailabilityLatestIso("2026-12-24"), "2030-12-31");
+    assert.equal(guestNightAvailabilityLatestIso("2027-01-01"), "2031-12-31");
   });
 
   it("clamps from up to today and keeps a valid window", () => {

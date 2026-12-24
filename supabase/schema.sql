@@ -389,6 +389,8 @@ create table if not exists public.property_settings (
   hero_image_url text,
   hero_image_storage_path text,
   guest_closed_booking_months text[] not null default '{}',
+  guest_open_booking_months text[] not null default '{}',
+  guest_booking_open_months_ready boolean not null default false,
   updated_at timestamptz not null default now()
 );
 

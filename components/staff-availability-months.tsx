@@ -9,8 +9,8 @@ import {
 import { StaffBusyEffect, StaffFormBusyBridge } from "@/components/staff-busy";
 import {
   guestCalendarMonthIsSelectable,
-  guestCalendarYearBounds,
   listGuestCalendarYearMonths,
+  listGuestCalendarYears,
 } from "@/lib/guest-calendar-month";
 import {
   guestBookingMonthIsClosed,
@@ -19,7 +19,7 @@ import {
 
 type StaffAvailabilityMonthsProps = {
   todayIso: string;
-  closedMonths: string[];
+  openMonths: string[];
   canWrite: boolean;
 };
 
@@ -33,12 +33,11 @@ function formatMonthName(year: number, month: number) {
 
 export function StaffAvailabilityMonths({
   todayIso,
-  closedMonths,
+  openMonths,
   canWrite,
 }: StaffAvailabilityMonthsProps) {
   const router = useRouter();
-  const { minYear, maxYear } = guestCalendarYearBounds(todayIso);
-  const years = [minYear, maxYear];
+  const years = listGuestCalendarYears(todayIso);
   const [state, formAction, pending] = useActionState(
     updateGuestBookingMonth,
     initialState,
@@ -84,7 +83,7 @@ export function StaffAvailabilityMonths({
             {listGuestCalendarYearMonths(year).map((entry) => {
               const key = guestBookingMonthKey(entry.year, entry.month);
               const inHorizon = guestCalendarMonthIsSelectable(entry, todayIso);
-              const isClosed = guestBookingMonthIsClosed(entry, closedMonths);
+              const isClosed = guestBookingMonthIsClosed(entry, openMonths);
               const isOpen = inHorizon && !isClosed;
               const label = formatMonthName(entry.year, entry.month);
               const status = !inHorizon ? "Past" : isOpen ? "Open" : "Closed";
