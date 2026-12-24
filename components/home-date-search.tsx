@@ -15,6 +15,7 @@ import { createPortal } from "react-dom";
 import { HomeCalendarOpening } from "@/components/home-calendar-opening";
 import { useGuestLocale } from "@/components/guest-locale-provider";
 import { getPropertyTodayIso } from "@/lib/calendar";
+import type { GuestCalendarMonth } from "@/lib/guest-calendar-month";
 import { guestCopy, guestDateError } from "@/lib/guest-site-copy";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
 import {
@@ -108,6 +109,7 @@ export function HomeDateSearch({
     null,
   );
   const [calendarLive, setCalendarLive] = useState(false);
+  const [chosenMonth, setChosenMonth] = useState<GuestCalendarMonth | null>(null);
   const handleCalendarReady = useCallback(() => {
     setCalendarLive(true);
   }, []);
@@ -219,6 +221,7 @@ export function HomeDateSearch({
       calendarFocus === "departure" ? departureTriggerId : arrivalTriggerId;
     setCalendarFocus(null);
     setCalendarLive(false);
+    setChosenMonth(null);
     if (!restoreFocus) {
       return;
     }
@@ -284,8 +287,10 @@ export function HomeDateSearch({
       {calendarFocus && !calendarLive ? (
         <HomeCalendarOpening
           arrival={arrivalValue}
+          chosenMonth={chosenMonth}
           departure={departureValue}
           focus={calendarFocus}
+          onChooseMonth={setChosenMonth}
           onClose={closeCalendar}
           onConfirm={confirmCalendar}
           todayIso={propertyToday}
@@ -295,12 +300,15 @@ export function HomeDateSearch({
       {calendarFocus ? (
         <GuestStayCalendar
           arrival={arrivalValue}
+          chosenMonth={chosenMonth}
           departure={departureValue}
           focus={calendarFocus}
+          monthFirst
           onChange={({ arrival: nextArrival, departure: nextDeparture }) => {
             setArrivalValue(nextArrival);
             setDepartureValue(nextDeparture);
           }}
+          onChooseMonth={setChosenMonth}
           onClose={closeCalendar}
           onConfirm={confirmCalendar}
           onReady={handleCalendarReady}

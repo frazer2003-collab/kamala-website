@@ -1,6 +1,6 @@
 import type { GuestNightStatus } from "@/lib/guest-night-availability-shared";
 
-export type GuestCalendarLoadStatus = "loading" | "ok" | "verify-failed";
+export type GuestCalendarLoadStatus = "idle" | "loading" | "ok" | "verify-failed";
 
 /** What a home-calendar day may claim before and after night availability arrives. */
 export function guestCalendarNightView({
@@ -30,6 +30,7 @@ export function guestCalendarStatusHint({
   departureHint,
   loadingHint = "Checking which nights are full…",
   unavailableHint = "Could not check which nights are full. You can still choose dates.",
+  monthHint = "Pick a month to see which nights are open.",
 }: {
   statusNote: string | null;
   loadStatus: GuestCalendarLoadStatus;
@@ -38,9 +39,13 @@ export function guestCalendarStatusHint({
   departureHint: string;
   loadingHint?: string;
   unavailableHint?: string;
+  monthHint?: string;
 }) {
   if (statusNote) {
     return statusNote;
+  }
+  if (loadStatus === "idle") {
+    return monthHint;
   }
   if (loadStatus === "loading") {
     return loadingHint;
