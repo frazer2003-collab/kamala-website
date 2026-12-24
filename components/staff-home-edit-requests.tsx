@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  cancelDeskEditRequest,
   confirmDeskEditRequest,
   rejectDeskEditRequest,
 } from "@/app/desk-actions";
@@ -9,64 +10,23 @@ import {
   DeskQuietForm,
   deskPendingLabel,
 } from "@/components/desk-quiet-form";
+import { StaffDeskEditDiff } from "@/components/staff-desk-edit-diff";
 import { StaffDialog } from "@/components/staff-dialog";
 import { useStaffLocale } from "@/components/staff-locale";
 import {
+  deskCanCancelEditRequest,
   deskEditKindLabel,
-  type DeskExpenseEditProposal,
-  type DeskLaundryEditProposal,
   type DeskRecordEditRequest,
-  type DeskTripEditProposal,
 } from "@/lib/desk-edit-requests";
-import { formatLaundryMeasure } from "@/lib/desk-laundry";
-import { formatSatang } from "@/lib/desk-money";
-
-function proposalLines(request: DeskRecordEditRequest) {
-  if (request.recordKind === "laundry") {
-    const proposed = request.proposed as DeskLaundryEditProposal;
-    return [
-      `Name: ${proposed.name}`,
-      `Category: ${proposed.category}`,
-      `Measure: ${formatLaundryMeasure(proposed)}`,
-      `Price: ${formatSatang(proposed.priceSatang)}`,
-      `Status: ${proposed.status}`,
-      `Note: ${proposed.staffNote || "—"}`,
-    ];
-  }
-  if (request.recordKind === "trip") {
-    const proposed = request.proposed as DeskTripEditProposal;
-    return [
-      `Trip: ${proposed.name}`,
-      `Guest: ${proposed.guestName || "—"}`,
-      `Phone: ${proposed.guestPhone || "—"}`,
-      `Email: ${proposed.guestEmail || "—"}`,
-      `Trip date: ${proposed.tripDate}`,
-      `Pickup: ${proposed.pickupTime || "—"}`,
-      `Sold: ${proposed.saleDate}`,
-      `Guests: ${proposed.guests}`,
-      `Amount: ${formatSatang(proposed.amountSatang)}`,
-      `Status: ${proposed.paidStatus === "paid" ? "Paid" : "Unpaid"}`,
-      `Tour cost: ${formatSatang(proposed.tourCostSatang)}`,
-      `Tour commission: ${formatSatang(proposed.commissionSatang)}`,
-      `Payment: ${proposed.paymentStatus}`,
-      `Note: ${proposed.staffNote || "—"}`,
-    ];
-  }
-  const proposed = request.proposed as DeskExpenseEditProposal;
-  return [
-    `Charge: ${proposed.name}`,
-    `Cost: ${formatSatang(proposed.amountSatang)}`,
-    `Date: ${proposed.expenseDate}`,
-    `Note: ${proposed.staffNote || "—"}`,
-  ];
-}
 
 export function StaffHomeEditRequests({
   requests,
   canDecide,
+  currentSubject,
 }: {
   requests: DeskRecordEditRequest[];
   canDecide: boolean;
+  currentSubject: string;
 }) {
   const { t } = useStaffLocale();
   const [open, setOpen] = useState(canDecide && requests.length > 0);
@@ -75,6 +35,13 @@ export function StaffHomeEditRequests({
   );
   const selected =
     requests.find((request) => request.id === selectedId) ?? requests[0] ?? null;
+  const canCancel = Boolean(
+    selected &&
+      deskCanCancelEditRequest(selected, {
+        subject: currentSubject,
+        isAdmin: canDecide,
+      }),
+  );
 
   return (
     <>
@@ -105,7 +72,14 @@ export function StaffHomeEditRequests({
                     {deskEditKindLabel(request.recordKind)} · {request.requestedBy}
                   </span>
                   <span className="staff-home-board__cta">
-                    {canDecide ? t("deskEdit.review") : t("deskEdit.awaitingShort")}
+                    {canDecide
+                      ? t("deskEdit.review")
+                      : deskCanCancelEditRequest(request, {
+                            subject: currentSubject,
+                            isAdmin: false,
+                          })
+                        ? t("deskEdit.reviewOwn")
+                        : t("deskEdit.awaitingShort")}
                   </span>
                 </button>
               </li>
@@ -129,11 +103,7 @@ export function StaffHomeEditRequests({
             <p>
               {deskEditKindLabel(selected.recordKind)} · {selected.requestedBy}
             </p>
-            <ul>
-              {proposalLines(selected).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
+            <StaffDeskEditDiff request={selected} />
             {canDecide ? (
               <div className="staff-desk__dialog-actions">
                 <DeskQuietForm
@@ -173,6 +143,31 @@ export function StaffHomeEditRequests({
                           pending,
                           t("deskEdit.reject"),
                           t("common.saving"),
+                        )}
+                      </button>
+                    </>
+                  )}
+                </DeskQuietForm>
+              </div>
+            ) : canCancel ? (
+              <div className="staff-desk__dialog-actions">
+                <DeskQuietForm
+                  action={cancelDeskEditRequest}
+                  onSuccess={() => setOpen(false)}
+                >
+                  {(pending) => (
+                    <>
+                      <input name="id" type="hidden" value={selected.id} />
+                      <input name="return-to" type="hidden" value="/staff/home" />
+                      <button
+                        className="button button--secondary"
+                        disabled={pending}
+                        type="submit"
+                      >
+                        {deskPendingLabel(
+                          pending,
+                          t("deskEdit.cancelRequest"),
+                          t("deskEdit.cancelling"),
                         )}
                       </button>
                     </>

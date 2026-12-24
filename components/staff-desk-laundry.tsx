@@ -290,6 +290,8 @@ export function StaffDeskLaundry({
   returnTo = "/staff/laundry",
   initialOpenId = null,
   canApplyEdits = true,
+  canCancelOwn = false,
+  currentSubject = "",
   pendingRequests = [],
 }: {
   records: DeskLaundryRecord[];
@@ -297,6 +299,8 @@ export function StaffDeskLaundry({
   returnTo?: string;
   initialOpenId?: string | null;
   canApplyEdits?: boolean;
+  canCancelOwn?: boolean;
+  currentSubject?: string;
   pendingRequests?: DeskRecordEditRequest[];
 }) {
   const { t, locale } = useStaffLocale();
@@ -660,7 +664,12 @@ export function StaffDeskLaundry({
                 <input name="id" type="hidden" value={selected.id} />
                 <input name="return-to" type="hidden" value={returnTo} />
                 {selectedPending ? (
-                  <StaffDeskEditPending requestedBy={selectedPending.requestedBy} />
+                  <StaffDeskEditPending
+                    canCancelOwn={canCancelOwn}
+                    currentSubject={currentSubject}
+                    request={selectedPending}
+                    returnTo={returnTo}
+                  />
                 ) : requestNotice ? (
                   <StaffDeskEditPending />
                 ) : null}

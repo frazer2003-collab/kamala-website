@@ -415,6 +415,7 @@ export function mockUpsertDeskEditRequest(input: {
   recordKind: DeskRecordEditRequest["recordKind"];
   recordId: string;
   recordLabel: string;
+  previous: DeskRecordEditRequest["previous"];
   proposed: DeskRecordEditRequest["proposed"];
   requestedBy: string;
 }): DeskRecordEditRequest {
@@ -428,6 +429,7 @@ export function mockUpsertDeskEditRequest(input: {
   );
   if (existing) {
     existing.recordLabel = input.recordLabel;
+    existing.previous = input.previous;
     existing.proposed = input.proposed;
     existing.requestedBy = input.requestedBy;
     existing.updatedAt = stamp;
@@ -438,6 +440,7 @@ export function mockUpsertDeskEditRequest(input: {
     recordKind: input.recordKind,
     recordId: input.recordId,
     recordLabel: input.recordLabel,
+    previous: input.previous,
     proposed: input.proposed,
     requestedBy: input.requestedBy,
     status: "pending",
@@ -454,7 +457,7 @@ export function mockGetDeskEditRequest(id: string) {
 
 export function mockResolveDeskEditRequest(
   id: string,
-  status: "confirmed" | "rejected",
+  status: "confirmed" | "rejected" | "cancelled",
 ) {
   const request = store().editRequests.find((entry) => entry.id === id);
   if (!request || request.status !== "pending") {

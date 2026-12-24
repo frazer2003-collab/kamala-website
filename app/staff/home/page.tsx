@@ -89,6 +89,7 @@ export default async function StaffHomePage() {
 
         <StaffHomeEditRequests
           canDecide={staffIsAdmin(session)}
+          currentSubject={session.subject}
           requests={editRequests}
         />
 

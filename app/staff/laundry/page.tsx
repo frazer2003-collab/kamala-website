@@ -36,6 +36,8 @@ export default async function StaffLaundryPage({
         </header>
         <StaffDeskLaundry
           canApplyEdits={staffIsAdmin(session)}
+          canCancelOwn={!staffIsAdmin(session)}
+          currentSubject={session.subject}
           initialOpenId={open ?? null}
           key={open ?? "list"}
           pendingRequests={pendingRequests}
