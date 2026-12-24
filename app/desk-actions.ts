@@ -75,14 +75,10 @@ function required(formData: FormData, key: string, label: string) {
 
 function revalidateDesk() {
   revalidatePath("/staff/home");
-  revalidatePath("/staff/bills");
-  revalidatePath("/staff/stock");
   revalidatePath("/staff/laundry");
-  revalidatePath("/staff/items");
   revalidatePath("/staff/expenses");
   revalidatePath("/staff/trips");
   revalidatePath("/staff/sold");
-  revalidatePath("/staff/portal/bills");
   revalidatePath("/staff/portal/laundry");
 }
 

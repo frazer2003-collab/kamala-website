@@ -16,11 +16,10 @@ export default async function DeskPortalLoginPage({
 }) {
   const params = await searchParams;
   const locale = await getStaffLocale();
-  const portal = params.portal === "laundry" ? "laundry" : "bills";
   const nextPath =
-    params.next?.startsWith(`/staff/portal/${portal}`)
+    params.next?.startsWith("/staff/portal/laundry")
       ? params.next
-      : `/staff/portal/${portal}`;
+      : "/staff/portal/laundry";
 
   return (
     <StaffLocaleProvider locale={locale}>
@@ -37,11 +36,7 @@ export default async function DeskPortalLoginPage({
               </span>
             </Link>
 
-            <h1 id="portal-login-title">
-              {portal === "laundry"
-                ? staffT(locale, "portal.laundryTitle")
-                : staffT(locale, "portal.billsTitle")}
-            </h1>
+            <h1 id="portal-login-title">{staffT(locale, "portal.laundryTitle")}</h1>
             <p className="staff-login-note">{staffT(locale, "portal.signInNote")}</p>
 
             {!hasStaffAuthConfig() ? (
@@ -50,7 +45,7 @@ export default async function DeskPortalLoginPage({
               </p>
             ) : (
               <form action={loginDeskPortal} className="staff-login-form">
-                <input name="portal" type="hidden" value={portal} />
+                <input name="portal" type="hidden" value="laundry" />
                 <input name="next" type="hidden" value={nextPath} />
                 <div className="field-pair">
                   <label htmlFor="portal-passcode">
@@ -70,22 +65,12 @@ export default async function DeskPortalLoginPage({
                   </p>
                 ) : null}
                 <button className="button button--primary" type="submit">
-                  {portal === "laundry"
-                    ? staffT(locale, "portal.openLaundry")
-                    : staffT(locale, "portal.openBills")}
+                  {staffT(locale, "portal.openLaundry")}
                 </button>
               </form>
             )}
 
             <p className="staff-login-note">
-              <Link
-                href={`/staff/portal/login?portal=${portal === "bills" ? "laundry" : "bills"}`}
-              >
-                {portal === "bills"
-                  ? staffT(locale, "portal.switchToLaundry")
-                  : staffT(locale, "portal.switchToBills")}
-              </Link>
-              {" · "}
               <Link href="/staff/login">
                 {staffT(locale, "portal.fullStaffLogin")}
               </Link>

@@ -18,6 +18,22 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-24-desk-no-fnb-items",
+    date: "2026-12-24",
+    title: "Desk no longer has F&B or All items",
+    summary:
+      "Desk now shows Laundry and Trips & Tours only. F&B and All items are gone.",
+    image: {
+      src: "/staff/patch-notes/desk-no-fnb-items.jpg",
+      alt: "Staff sidebar Desk section with Laundry and Trips & Tours only",
+    },
+    changes: [
+      "Removed F&B and All items from the Desk sidebar.",
+      "Removed the F&B bills pages, All items catalog, stock bookmark, and bills portal.",
+      "Laundry, Trips & Tours, and Finance F&B sales stay in place.",
+    ],
+  },
+  {
     id: "2026-12-24-guest-footer-no-staff",
     date: "2026-12-24",
     title: "Guest footer no longer links to Staff",

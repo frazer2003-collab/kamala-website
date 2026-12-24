@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { FinancePaymentRails } from "@/components/finance-payment-rails";
 import { formatMoneySuffix, type PropertyCurrency } from "@/lib/currency";
 import type { DeskClearedBillEconomics } from "@/lib/desk-ops-data";
@@ -33,9 +32,6 @@ export function FinanceFnBSales({
         <h2 className="staff-sold__section-title" id="fnb-sales-title">
           F&amp;B sales
         </h2>
-        <p className="staff-sold__ledger-count">
-          <Link href="/staff/bills">Open Bills</Link>
-        </p>
       </header>
       <p className="staff-sold__section-lead">
         Cleared food &amp; drink bills for{" "}
