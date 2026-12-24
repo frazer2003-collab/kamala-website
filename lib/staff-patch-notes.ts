@@ -34,6 +34,23 @@ export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
     ],
   },
   {
+    id: "2026-12-24-availability-months",
+    date: "2026-12-24",
+    title: "Availability opens months for guest bookings",
+    summary:
+      "Staff can open or close whole months for the guest home date search.",
+    image: {
+      src: "/staff/patch-notes/availability-months.jpg",
+      alt: "Staff Availability calendars for 2026 and 2027 with March 2027 closed",
+    },
+    changes: [
+      "Stay now has Availability, with this year and next year as month calendars.",
+      "Tap a month to open or close it for guests. Past months stay locked.",
+      "The guest home date picker only offers months that are open.",
+      "Until staff change a month, every current bookable month stays open.",
+    ],
+  },
+  {
     id: "2026-12-24-reservations-open-calendar",
     date: "2026-12-24",
     title: "Open on calendar shows the full stay month",

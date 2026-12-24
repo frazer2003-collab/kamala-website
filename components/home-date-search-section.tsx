@@ -12,6 +12,7 @@ type HomeDateSearchSectionProps = {
   addressLine: string | null;
   dateError?: boolean;
   locale?: Locale;
+  closedMonths?: readonly string[];
 };
 
 export function HomeDateSearchSection({
@@ -22,6 +23,7 @@ export function HomeDateSearchSection({
   addressLine,
   dateError,
   locale = "en",
+  closedMonths = [],
 }: HomeDateSearchSectionProps) {
   return (
     <section
@@ -52,6 +54,7 @@ export function HomeDateSearchSection({
         >
           <HomeDateSearch
             arrival={arrival}
+            closedMonths={closedMonths}
             dateError={dateError}
             departure={departure}
           />

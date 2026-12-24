@@ -1,0 +1,107 @@
+.staff-availability {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.staff-availability__status {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.staff-availability__status--saved {
+  color: var(--color-success);
+}
+
+.staff-availability__status--error {
+  color: var(--color-danger);
+}
+
+.staff-availability__months {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.staff-availability__month {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.staff-availability__month-name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.staff-availability__month-state {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.staff-availability__month--open {
+  background: var(--color-success-wash);
+  border-color: color-mix(in oklch, var(--color-success) 35%, var(--color-border));
+}
+
+.staff-availability__month--closed {
+  background: var(--color-danger-wash);
+  border-color: color-mix(in oklch, var(--color-danger) 28%, var(--color-border));
+}
+
+.staff-availability__month--past {
+  cursor: not-allowed;
+  color: var(--color-soft);
+  background: var(--color-surface-muted);
+}
+
+.staff-availability__month:disabled:not(.staff-availability__month--closed) {
+  cursor: not-allowed;
+}
+
+.staff-availability__month:focus {
+  outline: none;
+}
+
+.staff-availability__month:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-maroon);
+}
+
+.staff-availability__month:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+@media (min-width: 720px) {
+  .staff-availability__months {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .staff-availability__months {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-availability__month:not(:disabled):active {
+    transform: none;
+  }
+}
