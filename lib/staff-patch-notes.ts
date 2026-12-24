@@ -18,6 +18,22 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-24-all-reservations-label",
+    date: "2026-12-24",
+    title: "Stay list is now All reservations",
+    summary:
+      "The Stay list that used to say All bookings now says All reservations.",
+    image: {
+      src: "/staff/patch-notes/all-reservations.jpg",
+      alt: "Staff sidebar and All reservations page heading",
+    },
+    changes: [
+      "Sidebar Stay item, page title, and list count now say reservations instead of bookings.",
+      "The Notifications filter that said Bookings now says Reservations.",
+      "The /staff/reservations route is unchanged.",
+    ],
+  },
+  {
     id: "2026-12-24-desk-no-fnb-items",
     date: "2026-12-24",
     title: "Desk no longer has F&B or All items",
