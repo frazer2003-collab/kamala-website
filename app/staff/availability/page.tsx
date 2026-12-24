@@ -2,7 +2,7 @@ import Link from "next/link";
 import { StaffAvailabilityMonths } from "@/components/staff-availability-months";
 import { StaffShell } from "@/components/staff-shell";
 import { getPropertyTodayIso } from "@/lib/calendar";
-import { getGuestClosedBookingMonths } from "@/lib/guest-booking-months-store";
+import { getGuestOpenBookingMonths } from "@/lib/guest-booking-months-store";
 import { listOpenGuestBookingMonths } from "@/lib/guest-booking-months";
 import {
   requireStaffSessionDetails,
@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
 export default async function StaffAvailabilityPage() {
   const session = await requireStaffSessionDetails();
   const todayIso = getPropertyTodayIso();
-  const closedMonths = await getGuestClosedBookingMonths();
-  const openCount = listOpenGuestBookingMonths(todayIso, closedMonths).length;
+  const openMonths = await getGuestOpenBookingMonths();
+  const openCount = listOpenGuestBookingMonths(todayIso, openMonths).length;
   const canWrite = staffCanWriteCalendar(session);
   const supabaseReady = hasStaffSupabaseConfig();
 
@@ -28,7 +28,9 @@ export default async function StaffAvailabilityPage() {
           <div>
             <h1 id="staff-availability-title">Availability</h1>
             <p>
-              Choose which months guests can open on the home date search.{" "}
+              Choose which months guests can open on the home date search.
+              Months start closed. You can manage this year through four years
+              ahead.{" "}
               {openCount === 1
                 ? "1 month is open now."
                 : `${openCount} months are open now.`}
@@ -55,7 +57,7 @@ export default async function StaffAvailabilityPage() {
 
         <StaffAvailabilityMonths
           canWrite={canWrite}
-          closedMonths={closedMonths}
+          openMonths={openMonths}
           todayIso={todayIso}
         />
       </section>

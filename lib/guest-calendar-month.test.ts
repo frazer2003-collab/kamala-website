@@ -6,6 +6,7 @@ import {
   guestCalendarYearBounds,
   listGuestCalendarMonths,
   listGuestCalendarYearMonths,
+  listGuestCalendarYears,
 } from "./guest-calendar-month";
 
 test("month-first window covers only the chosen month", () => {
@@ -44,12 +45,12 @@ test("stay-change still loads the following month with the visible one", () => {
   assert.equal(window.to, "2027-01-31");
 });
 
-test("the month list runs from this month through December of next year", () => {
+test("the month list runs from this month through December of the year four years ahead", () => {
   const months = listGuestCalendarMonths("2026-12-24");
 
   assert.deepEqual(months[0], { year: 2026, month: 12 });
-  assert.deepEqual(months.at(-1), { year: 2027, month: 12 });
-  assert.equal(months.length, 13);
+  assert.deepEqual(months.at(-1), { year: 2030, month: 12 });
+  assert.equal(months.length, 49);
   assert.equal(
     months.some((entry) => entry.year === 2026 && entry.month === 11),
     false,
@@ -67,15 +68,18 @@ test("a year grid always lists all twelve months", () => {
   );
 });
 
-test("guests can open this year and the next year from the month picker", () => {
+test("guests can open this year through four years ahead from the month picker", () => {
   assert.deepEqual(guestCalendarYearBounds("2026-12-24"), {
     minYear: 2026,
-    maxYear: 2027,
+    maxYear: 2030,
   });
   assert.deepEqual(guestCalendarYearBounds("2026-01-10"), {
     minYear: 2026,
-    maxYear: 2027,
+    maxYear: 2030,
   });
+  assert.deepEqual(listGuestCalendarYears("2026-12-24"), [
+    2026, 2027, 2028, 2029, 2030,
+  ]);
 });
 
 test("only months that overlap the booking window can be chosen", () => {
@@ -101,6 +105,14 @@ test("only months that overlap the booking window can be chosen", () => {
   );
   assert.equal(
     guestCalendarMonthIsSelectable({ year: 2028, month: 1 }, "2026-12-24"),
+    true,
+  );
+  assert.equal(
+    guestCalendarMonthIsSelectable({ year: 2030, month: 12 }, "2026-12-24"),
+    true,
+  );
+  assert.equal(
+    guestCalendarMonthIsSelectable({ year: 2031, month: 1 }, "2026-12-24"),
     false,
   );
 });

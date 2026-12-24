@@ -16,7 +16,7 @@ type GuestStayMonthListProps = {
   year: number;
   onYearChange: (year: number) => void;
   onChoose: (month: GuestCalendarMonth) => void;
-  closedMonths?: readonly string[];
+  openMonths?: readonly string[];
 };
 
 function formatMonthName(year: number, month: number, locale: Locale) {
@@ -37,7 +37,7 @@ export function GuestStayMonthList({
   year,
   onYearChange,
   onChoose,
-  closedMonths = [],
+  openMonths = [],
 }: GuestStayMonthListProps) {
   const todayYear = Number(todayIso.slice(0, 4));
   const todayMonth = Number(todayIso.slice(5, 7));
@@ -71,7 +71,7 @@ export function GuestStayMonthList({
       <div className="guest-stay-cal__months">
         {months.map((entry) => {
           const inHorizon = guestCalendarMonthIsSelectable(entry, todayIso);
-          const selectable = guestBookingMonthIsOpen(entry, todayIso, closedMonths);
+          const selectable = guestBookingMonthIsOpen(entry, todayIso, openMonths);
           const staffClosed = inHorizon && !selectable;
           const isCurrent = entry.year === todayYear && entry.month === todayMonth;
           const label = formatMonthName(entry.year, entry.month, locale);

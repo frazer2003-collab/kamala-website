@@ -7,6 +7,12 @@ import {
 
 const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+/**
+ * One-time start for default-closed months: every month through April 2027
+ * begins open unless staff already closed it. Later months begin closed.
+ */
+export const INITIAL_OPEN_GUEST_BOOKING_MONTH_CUTOFF = "2027-04";
+
 export function guestBookingMonthKey(year: number, month: number) {
   return `${year}-${String(month).padStart(2, "0")}`;
 }
@@ -20,7 +26,7 @@ export function isGuestBookingMonthKey(value: string) {
 }
 
 /** Keep unique YYYY-MM keys, sorted, ignoring anything else. */
-export function normalizeGuestClosedBookingMonths(value: unknown): string[] {
+export function normalizeGuestBookingMonths(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return [];
   }
@@ -35,31 +41,83 @@ export function normalizeGuestClosedBookingMonths(value: unknown): string[] {
   return [...keys].sort();
 }
 
+export function guestBookingMonthIsOpenKey(
+  monthKey: string,
+  openMonths: readonly string[],
+) {
+  return openMonths.includes(monthKey);
+}
+
 export function guestBookingMonthIsClosed(
   entry: GuestCalendarMonth,
-  closedMonths: readonly string[],
+  openMonths: readonly string[],
 ) {
-  return closedMonths.includes(guestBookingMonthKey(entry.year, entry.month));
+  return !guestBookingMonthIsOpenKey(
+    guestBookingMonthKey(entry.year, entry.month),
+    openMonths,
+  );
 }
 
 /** Horizon month that staff have left open for guest bookings. */
 export function guestBookingMonthIsOpen(
   entry: GuestCalendarMonth,
   todayIso: string,
-  closedMonths: readonly string[],
+  openMonths: readonly string[],
 ) {
   return (
     guestCalendarMonthIsSelectable(entry, todayIso) &&
-    !guestBookingMonthIsClosed(entry, closedMonths)
+    !guestBookingMonthIsClosed(entry, openMonths)
   );
 }
 
 export function listOpenGuestBookingMonths(
   todayIso: string,
-  closedMonths: readonly string[],
+  openMonths: readonly string[],
 ) {
   return listGuestCalendarMonths(todayIso).filter((entry) =>
-    guestBookingMonthIsOpen(entry, todayIso, closedMonths),
+    guestBookingMonthIsOpen(entry, todayIso, openMonths),
+  );
+}
+
+/**
+ * Months that start open for this change: current bookable months through
+ * April 2027, minus any months staff already closed.
+ */
+export function initialOpenGuestBookingMonths(
+  todayIso: string,
+  closedMonths: readonly string[] = [],
+) {
+  const closed = new Set(normalizeGuestBookingMonths([...closedMonths]));
+  return listGuestCalendarMonths(todayIso)
+    .map((entry) => guestBookingMonthKey(entry.year, entry.month))
+    .filter(
+      (key) =>
+        key <= INITIAL_OPEN_GUEST_BOOKING_MONTH_CUTOFF && !closed.has(key),
+    );
+}
+
+/**
+ * After the one-time seed, stored open months win. Until then, derive the
+ * start state from any months staff already closed.
+ */
+export function resolveGuestOpenBookingMonths({
+  todayIso,
+  storedOpenMonths,
+  storedClosedMonths,
+  ready,
+}: {
+  todayIso: string;
+  storedOpenMonths: unknown;
+  storedClosedMonths: unknown;
+  ready: boolean;
+}) {
+  if (ready) {
+    return normalizeGuestBookingMonths(storedOpenMonths);
+  }
+
+  return initialOpenGuestBookingMonths(
+    todayIso,
+    normalizeGuestBookingMonths(storedClosedMonths),
   );
 }
 
@@ -77,31 +135,27 @@ export function stayNightMonthKeys(arrival: string, departure: string) {
 export function stayUsesOnlyOpenGuestBookingMonths(
   arrival: string,
   departure: string,
-  closedMonths: readonly string[],
+  openMonths: readonly string[],
 ) {
-  if (closedMonths.length === 0) {
-    return true;
-  }
-
-  return stayNightMonthKeys(arrival, departure).every(
-    (key) => !closedMonths.includes(key),
+  return stayNightMonthKeys(arrival, departure).every((key) =>
+    openMonths.includes(key),
   );
 }
 
-export function toggleGuestClosedBookingMonth(
-  closedMonths: readonly string[],
+export function toggleGuestOpenBookingMonth(
+  openMonths: readonly string[],
   monthKey: string,
   open: boolean,
 ) {
-  const next = new Set(normalizeGuestClosedBookingMonths([...closedMonths]));
+  const next = new Set(normalizeGuestBookingMonths([...openMonths]));
   if (!isGuestBookingMonthKey(monthKey)) {
     return [...next].sort();
   }
 
   if (open) {
-    next.delete(monthKey);
-  } else {
     next.add(monthKey);
+  } else {
+    next.delete(monthKey);
   }
 
   return [...next].sort();

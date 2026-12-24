@@ -2,81 +2,123 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   guestBookingMonthIsOpen,
+  initialOpenGuestBookingMonths,
   listOpenGuestBookingMonths,
-  normalizeGuestClosedBookingMonths,
+  normalizeGuestBookingMonths,
+  resolveGuestOpenBookingMonths,
   stayUsesOnlyOpenGuestBookingMonths,
-  toggleGuestClosedBookingMonth,
+  toggleGuestOpenBookingMonth,
 } from "./guest-booking-months";
 
+const INITIAL_OPEN = [
+  "2026-12",
+  "2027-01",
+  "2027-02",
+  "2027-03",
+  "2027-04",
+];
+
 describe("guest booking months", () => {
-  it("treats missing or invalid stored values as no closed months", () => {
-    assert.deepEqual(normalizeGuestClosedBookingMonths(null), []);
-    assert.deepEqual(normalizeGuestClosedBookingMonths("2027-03"), []);
+  it("treats missing or invalid stored values as no months", () => {
+    assert.deepEqual(normalizeGuestBookingMonths(null), []);
+    assert.deepEqual(normalizeGuestBookingMonths("2027-03"), []);
     assert.deepEqual(
-      normalizeGuestClosedBookingMonths(["2027-03", "nope", "2027-03", "2027-13"]),
+      normalizeGuestBookingMonths(["2027-03", "nope", "2027-03", "2027-13"]),
       ["2027-03"],
     );
   });
 
-  it("keeps every horizon month open until staff close one", () => {
-    const open = listOpenGuestBookingMonths("2026-12-24", []);
-    assert.equal(open.length, 13);
-    assert.deepEqual(open[0], { year: 2026, month: 12 });
-    assert.deepEqual(open.at(-1), { year: 2027, month: 12 });
-  });
-
-  it("hides a closed month from the guest list", () => {
+  it("starts with months through April 2027 open and later months closed", () => {
+    const openMonths = initialOpenGuestBookingMonths("2026-12-25");
+    assert.deepEqual(openMonths, INITIAL_OPEN);
+    const open = listOpenGuestBookingMonths("2026-12-25", openMonths);
+    assert.deepEqual(
+      open.map((entry) => `${entry.year}-${String(entry.month).padStart(2, "0")}`),
+      INITIAL_OPEN,
+    );
     assert.equal(
-      guestBookingMonthIsOpen({ year: 2027, month: 3 }, "2026-12-24", ["2027-03"]),
+      guestBookingMonthIsOpen({ year: 2027, month: 5 }, "2026-12-25", openMonths),
       false,
     );
     assert.equal(
-      guestBookingMonthIsOpen({ year: 2027, month: 4 }, "2026-12-24", ["2027-03"]),
+      guestBookingMonthIsOpen({ year: 2030, month: 12 }, "2026-12-25", openMonths),
+      false,
+    );
+  });
+
+  it("keeps staff-closed months closed when applying the April 2027 start", () => {
+    assert.deepEqual(
+      initialOpenGuestBookingMonths("2026-12-25", ["2027-03", "2027-12"]),
+      ["2026-12", "2027-01", "2027-02", "2027-04"],
+    );
+  });
+
+  it("uses stored open months after the one-time seed", () => {
+    assert.deepEqual(
+      resolveGuestOpenBookingMonths({
+        todayIso: "2026-12-25",
+        storedOpenMonths: ["2027-05"],
+        storedClosedMonths: ["2027-12"],
+        ready: true,
+      }),
+      ["2027-05"],
+    );
+    assert.deepEqual(
+      resolveGuestOpenBookingMonths({
+        todayIso: "2026-12-25",
+        storedOpenMonths: [],
+        storedClosedMonths: ["2027-12"],
+        ready: false,
+      }),
+      INITIAL_OPEN,
+    );
+  });
+
+  it("hides a closed month from the guest list", () => {
+    const openMonths = INITIAL_OPEN.filter((key) => key !== "2027-03");
+    assert.equal(
+      guestBookingMonthIsOpen({ year: 2027, month: 3 }, "2026-12-25", openMonths),
+      false,
+    );
+    assert.equal(
+      guestBookingMonthIsOpen({ year: 2027, month: 4 }, "2026-12-25", openMonths),
       true,
     );
     assert.deepEqual(
-      listOpenGuestBookingMonths("2026-12-24", ["2027-03"]).map(
+      listOpenGuestBookingMonths("2026-12-25", openMonths).map(
         (entry) => `${entry.year}-${entry.month}`,
       ),
-      [
-        "2026-12",
-        "2027-1",
-        "2027-2",
-        "2027-4",
-        "2027-5",
-        "2027-6",
-        "2027-7",
-        "2027-8",
-        "2027-9",
-        "2027-10",
-        "2027-11",
-        "2027-12",
-      ],
+      ["2026-12", "2027-1", "2027-2", "2027-4"],
     );
   });
 
   it("rejects a stay whose nights fall in a closed month", () => {
+    const openMonths = INITIAL_OPEN.filter((key) => key !== "2027-03");
     assert.equal(
-      stayUsesOnlyOpenGuestBookingMonths("2027-03-30", "2027-04-02", ["2027-03"]),
+      stayUsesOnlyOpenGuestBookingMonths("2027-03-30", "2027-04-02", openMonths),
       false,
     );
     assert.equal(
-      stayUsesOnlyOpenGuestBookingMonths("2027-03-30", "2027-04-02", ["2027-04"]),
+      stayUsesOnlyOpenGuestBookingMonths("2027-04-30", "2027-05-02", INITIAL_OPEN),
       false,
     );
     assert.equal(
-      stayUsesOnlyOpenGuestBookingMonths("2027-02-27", "2027-03-01", ["2027-03"]),
+      stayUsesOnlyOpenGuestBookingMonths("2027-02-27", "2027-03-01", INITIAL_OPEN),
       true,
+    );
+    assert.equal(
+      stayUsesOnlyOpenGuestBookingMonths("2027-03-30", "2027-04-02", []),
+      false,
     );
   });
 
-  it("opens and closes a month without dropping other closed months", () => {
+  it("opens and closes a month without dropping other open months", () => {
     assert.deepEqual(
-      toggleGuestClosedBookingMonth(["2027-03"], "2027-04", false),
+      toggleGuestOpenBookingMonth(["2027-03"], "2027-04", true),
       ["2027-03", "2027-04"],
     );
     assert.deepEqual(
-      toggleGuestClosedBookingMonth(["2027-03", "2027-04"], "2027-03", true),
+      toggleGuestOpenBookingMonth(["2027-03", "2027-04"], "2027-03", false),
       ["2027-04"],
     );
   });

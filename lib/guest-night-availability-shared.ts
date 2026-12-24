@@ -4,9 +4,12 @@ export type GuestNightStatus = "open" | "full";
 
 /**
  * Max inclusive span for a single public availability request.
- * The booking horizon itself runs through 31 December of next year.
+ * The booking horizon itself runs through 31 December of the year four years ahead.
  */
 export const GUEST_NIGHT_AVAILABILITY_MAX_DAYS = 92;
+
+/** Years after the current year that staff and guests can reach. */
+export const GUEST_BOOKING_YEARS_AHEAD = 4;
 
 function addIsoDaysLocal(iso: string, days: number) {
   const date = new Date(`${iso}T00:00:00`);
@@ -20,9 +23,9 @@ export function countInclusiveIsoDays(fromIso: string, toIso: string) {
   return Math.round((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
-/** Last night (inclusive) guests may book: 31 December of the year after property today. */
+/** Last night (inclusive) guests may book: 31 December of the year four years ahead. */
 export function guestNightAvailabilityLatestIso(todayIso: string) {
-  return `${Number(todayIso.slice(0, 4)) + 1}-12-31`;
+  return `${Number(todayIso.slice(0, 4)) + GUEST_BOOKING_YEARS_AHEAD}-12-31`;
 }
 
 export type GuestNightRangeClamp =

@@ -1,5 +1,8 @@
 import { shiftCalendarMonth } from "@/lib/calendar";
-import { guestNightAvailabilityLatestIso } from "@/lib/guest-night-availability-shared";
+import {
+  GUEST_BOOKING_YEARS_AHEAD,
+  guestNightAvailabilityLatestIso,
+} from "@/lib/guest-night-availability-shared";
 
 export type GuestCalendarMonth = {
   year: number;
@@ -84,13 +87,19 @@ export function listGuestCalendarYearMonths(year: number): GuestCalendarMonth[] 
   }));
 }
 
-/** Years the month picker may show: this year and next year. */
+/** Years the month picker may show: this year through four years ahead. */
 export function guestCalendarYearBounds(todayIso: string) {
   const todayYear = Number(todayIso.slice(0, 4));
   return {
     minYear: todayYear,
-    maxYear: todayYear + 1,
+    maxYear: todayYear + GUEST_BOOKING_YEARS_AHEAD,
   };
+}
+
+/** Inclusive list of years from minYear through maxYear. */
+export function listGuestCalendarYears(todayIso: string) {
+  const { minYear, maxYear } = guestCalendarYearBounds(todayIso);
+  return Array.from({ length: maxYear - minYear + 1 }, (_, index) => minYear + index);
 }
 
 /** A month is choosable when any of its nights fall inside the booking window. */
