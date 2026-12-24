@@ -25,7 +25,7 @@ export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
       "On Laundry, an unpaid slip that is already back can be marked Paid, or removed with the red X after you confirm.",
     image: {
       src: "/staff/patch-notes/laundry-paid-delete.jpg",
-      alt: "Unpaid received laundry row with Paid and a red delete X",
+      alt: "Signed-in Laundry list with unpaid received slips, Paid, and a red delete X",
     },
     changes: [
       "Paid appears only on slips that are received and still unpaid. It sets the status to paid.",
