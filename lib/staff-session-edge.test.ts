@@ -49,15 +49,18 @@ describe("staff session edge compatibility", () => {
     try {
       const token = createStaffSessionToken({
         calendarAccess: "read_write",
+        role: "admin",
         subject: "admin",
       });
 
       assert.deepEqual(readStaffSessionFromToken(token), {
         calendarAccess: "read_write",
+        role: "admin",
         subject: "admin",
       });
       assert.deepEqual(await readStaffSessionFromTokenEdge(token), {
         calendarAccess: "read_write",
+        role: "admin",
         subject: "admin",
       });
     } finally {

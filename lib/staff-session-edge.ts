@@ -1,3 +1,9 @@
+import {
+  calendarAccessForRole,
+  isStaffRole,
+  staffRoleFromStored,
+  type StaffRole,
+} from "@/lib/staff-roles";
 import type { StaffCalendarAccess } from "@/lib/supabase";
 
 export const STAFF_SESSION_COOKIE_NAME = "kamala_staff_session";
@@ -5,8 +11,20 @@ export const STAFF_SENSITIVE_COOKIE_NAME = "kamala_staff_sensitive";
 
 export type StaffSession = {
   calendarAccess: StaffCalendarAccess;
+  role: StaffRole;
   subject: string;
 };
+
+export function staffSessionForRole(
+  subject: string,
+  role: StaffRole,
+): StaffSession {
+  return {
+    subject,
+    role,
+    calendarAccess: calendarAccessForRole(role),
+  };
+}
 
 export function hasStaffAuthConfig() {
   return Boolean(process.env.STAFF_ADMIN_PASSWORD && process.env.STAFF_SESSION_SECRET);
@@ -42,6 +60,7 @@ export function decodeStaffSessionPayload(
     return {
       exp,
       calendarAccess: "read_write",
+      role: "admin",
       subject: "admin",
     };
   }
@@ -50,6 +69,7 @@ export function decodeStaffSessionPayload(
     const parsed = JSON.parse(base64UrlDecodeToString(payload)) as {
       exp?: unknown;
       calendarAccess?: unknown;
+      role?: unknown;
       subject?: unknown;
     };
 
@@ -57,17 +77,29 @@ export function decodeStaffSessionPayload(
       return null;
     }
 
-    if (parsed.calendarAccess !== "read" && parsed.calendarAccess !== "read_write") {
+    if (typeof parsed.subject !== "string" || !parsed.subject) {
       return null;
     }
 
-    if (typeof parsed.subject !== "string" || !parsed.subject) {
+    const role =
+      parsed.subject === "admin"
+        ? "admin"
+        : typeof parsed.role === "string" && isStaffRole(parsed.role)
+          ? parsed.role
+          : parsed.calendarAccess === "read" || parsed.calendarAccess === "read_write"
+            ? staffRoleFromStored({ calendarAccess: parsed.calendarAccess })
+            : parsed.subject === "desk"
+              ? "desk"
+              : null;
+
+    if (!role) {
       return null;
     }
 
     return {
       exp: parsed.exp,
-      calendarAccess: parsed.calendarAccess,
+      calendarAccess: calendarAccessForRole(role),
+      role,
       subject: parsed.subject,
     };
   } catch {
@@ -138,6 +170,7 @@ export async function readStaffSessionFromTokenEdge(
 
   return {
     calendarAccess: session.calendarAccess,
+    role: session.role,
     subject: session.subject,
   };
 }

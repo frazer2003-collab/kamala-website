@@ -126,6 +126,7 @@ export function readStaffSessionFromToken(token: string | undefined): StaffSessi
 
   return {
     calendarAccess: session.calendarAccess,
+    role: session.role,
     subject: session.subject,
   };
 }
@@ -157,7 +158,11 @@ export async function requireStaffSessionDetails(): Promise<StaffSession> {
   }
 
   if (session.subject === "admin") {
-    return session;
+    return {
+      ...session,
+      role: "admin",
+      calendarAccess: "read_write",
+    };
   }
 
   if (session.subject === "desk") {
@@ -165,6 +170,7 @@ export async function requireStaffSessionDetails(): Promise<StaffSession> {
     if (isDeskLocalMock()) {
       return {
         subject: "desk",
+        role: "desk",
         calendarAccess: "read_write",
       };
     }
@@ -178,17 +184,27 @@ export async function requireStaffSessionDetails(): Promise<StaffSession> {
 
   return {
     subject: entry.email,
+    role: entry.role,
     calendarAccess: entry.calendarAccess,
   };
 }
 
 export function staffCanWriteCalendar(session: StaffSession | null | undefined) {
-  return session?.calendarAccess === "read_write";
+  return session?.role === "admin" || session?.role === "desk";
 }
 
-/** Shared admin username login. Desk email logins are not admin. */
+/** Shared admin username login, or a staff user whose role is admin. */
 export function staffIsAdmin(session: StaffSession | null | undefined) {
-  return session?.subject === "admin";
+  return session?.subject === "admin" || session?.role === "admin";
+}
+
+export async function requireStaffAdmin(nextPath: string) {
+  await requireStaffSensitiveAccess(nextPath);
+  const session = await requireStaffSessionDetails();
+  if (!staffIsAdmin(session)) {
+    redirect("/staff/settings");
+  }
+  return session;
 }
 
 export async function requireStaffCalendarWrite() {

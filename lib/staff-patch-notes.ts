@@ -18,6 +18,23 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-25-settings-users",
+    date: "2026-12-25",
+    title: "Staff users have their own Settings tab",
+    summary:
+      "Settings now has a Users tab. Admin can add and edit staff, set Admin, Desk, or Housekeeping, and tick who gets booking emails.",
+    image: {
+      src: "/staff/patch-notes/settings-users.jpg",
+      alt: "Settings Users tab with Add user, Admin Desk and Housekeeping roles, and Email notifications checkboxes",
+    },
+    changes: [
+      "Staff emails moved from General to Settings → Users.",
+      "Admin can create and edit users and set each role to Admin, Desk, or Housekeeping.",
+      "Read & write and Read only are gone. Desk can edit the calendar. Housekeeping can view it.",
+      "Booking emails go only to users whose Email notifications box is ticked on Users.",
+    ],
+  },
+  {
     id: "2026-12-25-availability-four-years",
     date: "2026-12-25",
     title: "Availability reaches four years ahead",

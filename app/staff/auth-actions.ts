@@ -4,6 +4,7 @@ import {
   clearStaffSensitiveUnlockCookie,
   clearStaffSessionCookie,
   hasStaffAuthConfig,
+  requireStaffAdmin,
   requireStaffCalendarWrite,
   requireStaffSensitiveAccess,
   requireStaffSession,
@@ -14,10 +15,19 @@ import {
   verifyStaffEmailLogin,
   verifyStaffSensitivePasscode,
 } from "@/lib/staff-auth";
+import { isValidStaffNotificationEmail } from "@/lib/staff-notification-emails";
 import {
-  isStaffCalendarAccess,
-  isValidStaffNotificationEmail,
-} from "@/lib/staff-notification-emails";
+  calendarAccessForRole,
+  isStaffRole,
+} from "@/lib/staff-roles";
+import { staffSessionForRole } from "@/lib/staff-session-edge";
+import {
+  deleteMockStaffUser,
+  hasStaffUsersConfig,
+  insertMockStaffUser,
+  isStaffUsersLocalMock,
+  updateMockStaffUser,
+} from "@/lib/staff-users-local-mock";
 import {
   hashStaffPassword,
   isStaffPasswordValid,
@@ -134,28 +144,21 @@ export async function loginStaff(
   }
 
   if (verifyAdminCredentials(username, password)) {
-    await setStaffSessionCookie({
-      calendarAccess: "read_write",
-      subject: "admin",
-    });
+    await setStaffSessionCookie(staffSessionForRole("admin", "admin"));
     redirect(safeStaffPath(getValue(formData, "next")));
   }
 
   const { isDeskLocalMock } = await import("@/lib/desk-local-mock");
   if (isDeskLocalMock() && username === "desk" && password === "desk") {
-    await setStaffSessionCookie({
-      calendarAccess: "read_write",
-      subject: "desk",
-    });
+    await setStaffSessionCookie(staffSessionForRole("desk", "desk"));
     redirect(safeStaffPath(getValue(formData, "next")));
   }
 
   const staffCredential = await verifyStaffEmailLogin(username, password);
   if (staffCredential) {
-    await setStaffSessionCookie({
-      calendarAccess: staffCredential.calendarAccess,
-      subject: staffCredential.email,
-    });
+    await setStaffSessionCookie(
+      staffSessionForRole(staffCredential.email, staffCredential.role),
+    );
     redirect(safeStaffPath(getValue(formData, "next")));
   }
 
@@ -200,23 +203,46 @@ export async function unlockStaffSensitive(
   redirect(nextPath);
 }
 
-export async function addStaffNotificationEmail(
+function staffUsersSetupError(error: { code?: string; message?: string } | null) {
+  if (!error) {
+    return "Could not save that user. Try again.";
+  }
+  if (error.code === "42P01") {
+    return "Run supabase/schema.sql in Supabase before adding users.";
+  }
+  if (
+    error.message?.includes("email_notifications") ||
+    error.message?.includes("role") ||
+    error.code === "42703"
+  ) {
+    return "Run supabase/migrate-staff-user-roles.sql in Supabase before managing users.";
+  }
+  if (error.message?.includes("password_hash")) {
+    return "Run supabase/migrate-staff-passwords.sql in Supabase before setting staff passwords.";
+  }
+  return "Could not save that user. Try again.";
+}
+
+function parseEmailNotifications(formData: FormData) {
+  return getValue(formData, "email-notifications") === "1";
+}
+
+export async function addStaffUser(
   _prevState: StaffSettingsState,
   formData: FormData,
 ): Promise<StaffSettingsState> {
-  await requireStaffSensitiveAccess("/staff/settings");
+  await requireStaffAdmin("/staff/settings/users");
 
-  if (!hasStaffSupabaseConfig()) {
+  if (!hasStaffUsersConfig()) {
     return { error: "Supabase is not configured yet." };
   }
 
   const email = getValue(formData, "email").toLowerCase();
   const label = getValue(formData, "label") || null;
   const password = getValue(formData, "password");
-  const calendarAccessRaw = getValue(formData, "calendar-access");
-  const calendarAccess = isStaffCalendarAccess(calendarAccessRaw)
-    ? calendarAccessRaw
-    : "read_write";
+  const roleRaw = getValue(formData, "role");
+  const role = isStaffRole(roleRaw) ? roleRaw : "desk";
+  const emailNotifications = parseEmailNotifications(formData);
 
   if (!isValidStaffNotificationEmail(email)) {
     return { error: "Enter a valid email address." };
@@ -228,11 +254,28 @@ export async function addStaffNotificationEmail(
 
   const passwordHash = await hashStaffPassword(password);
 
+  if (isStaffUsersLocalMock()) {
+    const result = insertMockStaffUser({
+      email,
+      label,
+      role,
+      emailNotifications,
+      passwordHash,
+    });
+    if ("error" in result) {
+      return { error: "That email is already on the list." };
+    }
+    revalidatePath("/staff/settings/users");
+    return { success: `${email} can sign in as ${role}.` };
+  }
+
   const supabase = createStaffSupabaseClient();
   const { error } = await supabase.from("staff_notification_emails").insert({
     email,
     label,
-    calendar_access: calendarAccess,
+    role,
+    email_notifications: emailNotifications,
+    calendar_access: calendarAccessForRole(role),
     password_hash: passwordHash,
   });
 
@@ -240,50 +283,28 @@ export async function addStaffNotificationEmail(
     if (error.code === "23505") {
       return { error: "That email is already on the list." };
     }
-
-    if (error.code === "42P01") {
-      return {
-        error: "Run supabase/schema.sql in Supabase before adding emails.",
-      };
-    }
-
-    if (error.message?.includes("password_hash") || error.code === "42703") {
-      return {
-        error:
-          "Run supabase/migrate-staff-passwords.sql in Supabase before setting staff passwords.",
-      };
-    }
-
-    if (error.message?.includes("calendar_access") || error.code === "42703") {
-      return {
-        error:
-          "Run supabase/schema.sql in Supabase before setting calendar permissions.",
-      };
-    }
-
-    return { error: "Could not save that email. Try again." };
+    return { error: staffUsersSetupError(error) };
   }
 
-  revalidatePath("/staff/settings");
-  return {
-    success:
-      calendarAccess === "read"
-        ? `${email} can view the calendar (read only). They will not get booking alerts.`
-        : `${email} will get booking alerts and can edit the calendar.`,
-  };
+  revalidatePath("/staff/settings/users");
+  return { success: `${email} can sign in as ${role}.` };
 }
 
-export async function updateStaffNotificationPassword(
+export async function updateStaffUser(
   _prevState: StaffSettingsState,
   formData: FormData,
 ): Promise<StaffSettingsState> {
-  await requireStaffSensitiveAccess("/staff/settings");
+  await requireStaffAdmin("/staff/settings/users");
 
-  if (!hasStaffSupabaseConfig()) {
+  if (!hasStaffUsersConfig()) {
     return { error: "Supabase is not configured yet." };
   }
 
   const emailId = getValue(formData, "email-id");
+  const email = getValue(formData, "email").toLowerCase();
+  const label = getValue(formData, "label") || null;
+  const roleRaw = getValue(formData, "role");
+  const emailNotifications = parseEmailNotifications(formData);
   const password = getValue(formData, "password");
   const confirmPassword = getValue(formData, "confirm-password");
 
@@ -291,79 +312,124 @@ export async function updateStaffNotificationPassword(
     return { error: "Could not find that staff account." };
   }
 
-  if (!isStaffPasswordValid(password)) {
-    return { error: staffPasswordValidationMessage() };
+  if (!isValidStaffNotificationEmail(email)) {
+    return { error: "Enter a valid email address." };
   }
 
-  if (password !== confirmPassword) {
-    return { error: "Passwords did not match. Try again." };
+  if (!isStaffRole(roleRaw)) {
+    return { error: "Choose admin, desk, or housekeeping." };
   }
 
-  const passwordHash = await hashStaffPassword(password);
+  if (password || confirmPassword) {
+    if (!isStaffPasswordValid(password)) {
+      return { error: staffPasswordValidationMessage() };
+    }
+    if (password !== confirmPassword) {
+      return { error: "Passwords did not match. Try again." };
+    }
+  }
+
+  const passwordHash = password ? await hashStaffPassword(password) : null;
+
+  if (isStaffUsersLocalMock()) {
+    const result = updateMockStaffUser(emailId, {
+      email,
+      label,
+      role: roleRaw,
+      emailNotifications,
+      ...(passwordHash ? { passwordHash } : {}),
+    });
+    if ("error" in result) {
+      return {
+        error:
+          result.error === "duplicate"
+            ? "That email is already on the list."
+            : "Could not find that staff account.",
+      };
+    }
+    revalidatePath("/staff/settings/users");
+    return { success: `${result.email} saved.` };
+  }
+
   const supabase = createStaffSupabaseClient();
   const { data, error } = await supabase
     .from("staff_notification_emails")
-    .update({ password_hash: passwordHash })
+    .update({
+      email,
+      label,
+      role: roleRaw,
+      email_notifications: emailNotifications,
+      calendar_access: calendarAccessForRole(roleRaw),
+      ...(passwordHash ? { password_hash: passwordHash } : {}),
+    })
     .eq("id", emailId)
     .select("email")
     .maybeSingle();
 
   if (error) {
-    if (error.message?.includes("password_hash") || error.code === "42703") {
-      return {
-        error:
-          "Run supabase/migrate-staff-passwords.sql in Supabase before setting staff passwords.",
-      };
+    if (error.code === "23505") {
+      return { error: "That email is already on the list." };
     }
-
-    return { error: "Could not update that password. Try again." };
+    return { error: staffUsersSetupError(error) };
   }
 
   if (!data?.email) {
     return { error: "Could not find that staff account." };
   }
 
-  revalidatePath("/staff/settings");
-  return { success: `Password updated for ${data.email}.` };
+  revalidatePath("/staff/settings/users");
+  return { success: `${data.email} saved.` };
 }
 
-export async function updateStaffNotificationCalendarAccess(formData: FormData) {
-  await requireStaffSensitiveAccess("/staff/settings");
+export async function updateStaffUserEmailNotifications(formData: FormData) {
+  await requireStaffAdmin("/staff/settings/users");
 
   const emailId = getValue(formData, "email-id");
-  const calendarAccessRaw = getValue(formData, "calendar-access");
+  const emailNotifications = parseEmailNotifications(formData);
 
-  if (!emailId || !hasStaffSupabaseConfig() || !isStaffCalendarAccess(calendarAccessRaw)) {
-    redirect("/staff/settings");
+  if (!emailId || !hasStaffUsersConfig()) {
+    redirect("/staff/settings/users");
+  }
+
+  if (isStaffUsersLocalMock()) {
+    updateMockStaffUser(emailId, { emailNotifications });
+    revalidatePath("/staff/settings/users");
+    redirect("/staff/settings/users?saved=notifications");
   }
 
   const supabase = createStaffSupabaseClient();
   const { error } = await supabase
     .from("staff_notification_emails")
-    .update({ calendar_access: calendarAccessRaw })
+    .update({ email_notifications: emailNotifications })
     .eq("id", emailId);
 
   if (error) {
-    redirect("/staff/settings?error=calendar-access");
+    redirect("/staff/settings/users?error=notifications");
   }
 
-  revalidatePath("/staff/settings");
-  redirect("/staff/settings?saved=calendar-access");
+  revalidatePath("/staff/settings/users");
+  redirect("/staff/settings/users?saved=notifications");
 }
 
-export async function removeStaffNotificationEmail(formData: FormData) {
-  await requireStaffSensitiveAccess("/staff/settings");
+export async function removeStaffUser(formData: FormData) {
+  await requireStaffAdmin("/staff/settings/users");
 
   const emailId = getValue(formData, "email-id");
-  if (!emailId || !hasStaffSupabaseConfig()) {
-    redirect("/staff/settings");
+  if (!emailId || !hasStaffUsersConfig()) {
+    redirect("/staff/settings/users");
+  }
+
+  if (isStaffUsersLocalMock()) {
+    deleteMockStaffUser(emailId);
+    revalidatePath("/staff/settings/users");
+    redirect("/staff/settings/users");
   }
 
   const supabase = createStaffSupabaseClient();
   await supabase.from("staff_notification_emails").delete().eq("id", emailId);
 
-  revalidatePath("/staff/settings");
-  redirect("/staff/settings");
+  revalidatePath("/staff/settings/users");
+  redirect("/staff/settings/users");
 }
 
 export async function addRoomPromotion(
