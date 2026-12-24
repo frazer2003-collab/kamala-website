@@ -15,6 +15,7 @@ import { createPortal } from "react-dom";
 import { HomeCalendarOpening } from "@/components/home-calendar-opening";
 import { useGuestLocale } from "@/components/guest-locale-provider";
 import { getPropertyTodayIso } from "@/lib/calendar";
+import type { GuestCalendarMonth } from "@/lib/guest-calendar-month";
 import { guestCopy, guestDateError } from "@/lib/guest-site-copy";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
 import {
@@ -108,6 +109,10 @@ export function HomeDateSearch({
     null,
   );
   const [calendarLive, setCalendarLive] = useState(false);
+  const [chosenMonth, setChosenMonth] = useState<GuestCalendarMonth | null>(null);
+  const [pickerYear, setPickerYear] = useState(() =>
+    Number(getPropertyTodayIso().slice(0, 4)),
+  );
   const handleCalendarReady = useCallback(() => {
     setCalendarLive(true);
   }, []);
@@ -170,6 +175,7 @@ export function HomeDateSearch({
     params.set("arrival", refreshed.arrival);
     params.set("departure", refreshed.departure);
     params.delete("error");
+    params.delete("lang");
     router.replace(`/?${params.toString()}`);
   }, [arrival, departure, router, searchParams]);
 
@@ -190,6 +196,7 @@ export function HomeDateSearch({
     params.set("arrival", nextArrival);
     params.set("departure", nextDeparture);
     params.delete("error");
+    params.delete("lang");
 
     startTransition(() => {
       router.push(`/?${params.toString()}#rooms`);
@@ -219,6 +226,8 @@ export function HomeDateSearch({
       calendarFocus === "departure" ? departureTriggerId : arrivalTriggerId;
     setCalendarFocus(null);
     setCalendarLive(false);
+    setChosenMonth(null);
+    setPickerYear(Number(propertyToday.slice(0, 4)));
     if (!restoreFocus) {
       return;
     }
@@ -284,8 +293,12 @@ export function HomeDateSearch({
       {calendarFocus && !calendarLive ? (
         <HomeCalendarOpening
           arrival={arrivalValue}
+          chosenMonth={chosenMonth}
           departure={departureValue}
           focus={calendarFocus}
+          onChooseMonth={setChosenMonth}
+          onPickerYearChange={setPickerYear}
+          pickerYear={pickerYear}
           onClose={closeCalendar}
           onConfirm={confirmCalendar}
           todayIso={propertyToday}
@@ -295,12 +308,18 @@ export function HomeDateSearch({
       {calendarFocus ? (
         <GuestStayCalendar
           arrival={arrivalValue}
+          chosenMonth={chosenMonth}
           departure={departureValue}
           focus={calendarFocus}
+          monthFirst
+          skipEnterAnimation
+          onPickerYearChange={setPickerYear}
+          pickerYear={pickerYear}
           onChange={({ arrival: nextArrival, departure: nextDeparture }) => {
             setArrivalValue(nextArrival);
             setDepartureValue(nextDeparture);
           }}
+          onChooseMonth={setChosenMonth}
           onClose={closeCalendar}
           onConfirm={confirmCalendar}
           onReady={handleCalendarReady}

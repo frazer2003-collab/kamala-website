@@ -17,27 +17,43 @@ export function GuestLanguageSwitch({
   path,
   search = "",
 }: GuestLanguageSwitchProps) {
-  function choose(next: Locale) {
+  function choose(next: Locale, href: string) {
     writeGuestLocaleCookie(next);
+    if (href === "/" && next !== locale) {
+      window.location.assign("/");
+    }
   }
+
+  const englishHref = languageChoiceHref(path, search, "en");
+  const thaiHref = languageChoiceHref(path, search, "th");
 
   return (
     <nav aria-label={guestCopy(locale, "languageChoice")} className="guest-language-switch">
       <Link
         aria-current={locale === "en" ? "true" : undefined}
-        href={languageChoiceHref(path, search, "en")}
+        href={englishHref}
         hrefLang="en"
         lang="en"
-        onClick={() => choose("en")}
+        onClick={(event) => {
+          choose("en", englishHref);
+          if (englishHref === "/" && locale !== "en") {
+            event.preventDefault();
+          }
+        }}
       >
         EN
       </Link>
       <Link
         aria-current={locale === "th" ? "true" : undefined}
-        href={languageChoiceHref(path, search, "th")}
+        href={thaiHref}
         hrefLang="th"
         lang="th"
-        onClick={() => choose("th")}
+        onClick={(event) => {
+          choose("th", thaiHref);
+          if (thaiHref === "/" && locale !== "th") {
+            event.preventDefault();
+          }
+        }}
       >
         ไทย
       </Link>

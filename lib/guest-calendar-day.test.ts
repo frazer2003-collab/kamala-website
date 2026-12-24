@@ -88,6 +88,19 @@ test("the hint says availability is still loading, then names full nights", () =
   );
 });
 
+test("the hint asks for a month before any nights are checked", () => {
+  assert.equal(
+    guestCalendarStatusHint({
+      statusNote: null,
+      loadStatus: "idle",
+      picking: "arrival",
+      fullHint,
+      departureHint,
+    }),
+    "Pick a month to see which nights are open.",
+  );
+});
+
 test("a click note wins over the loading hint", () => {
   assert.equal(
     guestCalendarStatusHint({

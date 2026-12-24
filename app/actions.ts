@@ -51,10 +51,12 @@ import { getRoomForBooking, getStaffRooms } from "@/lib/rooms";
 import { resolveRoomTypeChange } from "@/lib/room-type-change";
 import {
   buildStaffCalendarHref,
+  getPropertyTodayIso,
   isPastCalendarDate,
   staffCalendarRangeFromFormData,
   type StaffCalendarHrefOptions,
 } from "@/lib/calendar";
+import { guestNightAvailabilityLatestIso } from "@/lib/guest-night-availability-shared";
 
 function calendarHrefFromFormData(
   formData: FormData,
@@ -343,6 +345,15 @@ export async function createBookingRequest(
 
   if (arrivalDate && departureDate && departureDate <= arrivalDate) {
     fieldErrors.departure = "Departure must be after arrival.";
+  }
+
+  if (arrivalDate) {
+    const today = getPropertyTodayIso();
+    if (arrival < today) {
+      fieldErrors.arrival = "Choose a date that has not passed.";
+    } else if (arrival > guestNightAvailabilityLatestIso(today)) {
+      fieldErrors.arrival = "Choose dates through 31 December of next year.";
+    }
   }
 
   if (selectedRoom && !isRoomBookable(selectedRoom.availableCount)) {
