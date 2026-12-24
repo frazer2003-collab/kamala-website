@@ -641,6 +641,54 @@ export async function getBookingsBookedInDateRange(fromIso: string, toIso: strin
   }
 }
 
+const RESERVATIONS_FIND_LIMIT = 2000;
+
+/** Recent website stays for Find across all dates (name, code, phone, email). */
+export async function getBookingsForReservationsFind() {
+  if (!hasStaffSupabaseConfig()) {
+    return {
+      bookings: [],
+      source: "sample" as const,
+      error: "Supabase is not configured. Connect the database to load live bookings.",
+    };
+  }
+
+  try {
+    const supabase = createStaffSupabaseClient();
+    const { data, error } = await supabase
+      .from("booking_requests")
+      .select("*")
+      .in("status", [...BOOKING_RANGE_STATUSES])
+      .order("created_at", { ascending: false })
+      .limit(RESERVATIONS_FIND_LIMIT);
+
+    const unitMap =
+      error || !data ? new Map<string, string>() : await getBookingRoomUnitMap(supabase);
+
+    if (error || !data) {
+      return {
+        bookings: [],
+        source: "supabase" as const,
+        error: "Could not load bookings from Supabase.",
+      };
+    }
+
+    return {
+      bookings: data.map((row) =>
+        mapBookingRequest(row, unitMap.get(row.id) ?? row.room_unit_id ?? null),
+      ),
+      source: "supabase" as const,
+      error: null,
+    };
+  } catch {
+    return {
+      bookings: [],
+      source: "supabase" as const,
+      error: "Supabase is not configured correctly.",
+    };
+  }
+}
+
 export async function getStaffBookingById(bookingId: string) {
   if (!bookingId) {
     return null;

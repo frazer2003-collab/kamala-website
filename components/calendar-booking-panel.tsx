@@ -79,6 +79,7 @@ type CalendarBookingPanelProps = {
   promotions: RoomPromotionRate[];
   rateOverrides: Record<string, number>;
   formError?: string | null;
+  returnTo?: string;
 };
 
 function formatStayDates(arrival: string, departure: string) {
@@ -122,6 +123,7 @@ export function CalendarBookingPanel({
   promotions,
   rateOverrides,
   formError,
+  returnTo,
 }: CalendarBookingPanelProps) {
   const initialEmail = guestEmail === WALK_IN_EMAIL_PLACEHOLDER ? "" : guestEmail;
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -321,7 +323,12 @@ export function CalendarBookingPanel({
       <form action={formAction} className="calendar-manage-form">
         <StaffFormBusyBridge message="Saving changes…" />
         <StaffBusyEffect active={redirecting} message="Updating calendar…" />
-        <CalendarRangeFields fromIso={fromIso} monthKey={monthKey} toIso={toIso} />
+        <CalendarRangeFields
+          fromIso={fromIso}
+          monthKey={monthKey}
+          returnTo={returnTo}
+          toIso={toIso}
+        />
         <div className="field-pair">
           <label htmlFor={`calendar-room-type-${bookingKey}`}>Room type</label>
           <select
@@ -666,7 +673,9 @@ export function CalendarBookingPanel({
           type="submit"
         >
           {redirecting
-            ? "Updating calendar…"
+            ? returnTo
+              ? "Saving…"
+              : "Updating calendar…"
             : savePending
               ? "Saving…"
               : "Save changes"}
@@ -765,7 +774,12 @@ export function CalendarBookingPanel({
             </p>
             <form action={cancelAction} className="calendar-cancel-confirm__form">
               <StaffFormBusyBridge />
-              <CalendarRangeFields fromIso={fromIso} monthKey={monthKey} toIso={toIso} />
+              <CalendarRangeFields
+                fromIso={fromIso}
+                monthKey={monthKey}
+                returnTo={returnTo}
+                toIso={toIso}
+              />
               {refundWithCancel ? (
                 <input name="refund-payment" type="hidden" value="1" />
               ) : null}

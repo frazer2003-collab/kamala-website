@@ -598,15 +598,14 @@ export function BookingRequest({
           <label htmlFor="arrival">{t(locale, "arrival")}</label>
           <input
             id="arrival"
-            name="arrival"
-            type="date"
-            value={fields.arrival}
-            onChange={(event) =>
-              setFields((current) => ({ ...current, arrival: event.target.value }))
-            }
+            type="text"
+            value={fields.arrival ? formatStayDate(fields.arrival, locale) : ""}
+            readOnly
+            aria-readonly="true"
             aria-describedby={state.fieldErrors?.arrival ? "arrival-error" : undefined}
             required
           />
+          <input type="hidden" name="arrival" value={fields.arrival} />
           {state.fieldErrors?.arrival ? (
             <span className="field-error" id="arrival-error">
               {state.fieldErrors.arrival}
@@ -617,17 +616,16 @@ export function BookingRequest({
           <label htmlFor="departure">{t(locale, "departure")}</label>
           <input
             id="departure"
-            name="departure"
-            type="date"
-            value={fields.departure}
-            onChange={(event) =>
-              setFields((current) => ({ ...current, departure: event.target.value }))
-            }
+            type="text"
+            value={fields.departure ? formatStayDate(fields.departure, locale) : ""}
+            readOnly
+            aria-readonly="true"
             aria-describedby={
               state.fieldErrors?.departure ? "departure-error" : undefined
             }
             required
           />
+          <input type="hidden" name="departure" value={fields.departure} />
           {state.fieldErrors?.departure ? (
             <span className="field-error" id="departure-error">
               {state.fieldErrors.departure}

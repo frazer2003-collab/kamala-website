@@ -26,6 +26,7 @@ import {
 import { formatStayEndReason } from "@/lib/stay-end-reason";
 import { resolveStayStatusFromDates } from "@/lib/stay-status";
 import { stayNeedsRoomAssignment } from "@/lib/room-units";
+import type { StayStatus } from "@/lib/content";
 
 export type ReservationRowKind = "website" | "channel";
 
@@ -62,6 +63,13 @@ export type ReservationsPayFilter =
 /** Whether the date strip filters by stay nights or the day the stay was booked. */
 export type ReservationsDateMode = "stay" | "booked";
 
+/** Find can stay inside the chosen dates, or look through every loaded stay. */
+export type ReservationsFindScope = "range" | "all";
+
+export type ReservationsArriveFilter = "all" | StayStatus;
+
+export const RESERVATIONS_NEEDS_ROOM = "needs-room";
+
 export type ReservationRow = {
   id: string;
   kind: ReservationRowKind;
@@ -83,6 +91,10 @@ export type ReservationRow = {
   nights: number;
   phone: string | null;
   email: string | null;
+  /** Eight-character confirmation code staff and guests already use. */
+  code: string;
+  databaseId: string | null;
+  stayStatus: StayStatus;
   /** Desk bed code TWN / DBL, or null when unknown. */
   bedCode: string | null;
   sourceLabel: string;
@@ -316,6 +328,7 @@ export function buildReservationRows({
   currency,
   todayIso = getTodayIso(),
   dateMode = "stay",
+  ignoreDateRange = false,
 }: {
   bookings: StaffBooking[];
   blocks: StaffRoomBlock[];
@@ -325,12 +338,14 @@ export function buildReservationRows({
   currency?: PropertyCurrency;
   todayIso?: string;
   dateMode?: ReservationsDateMode;
+  ignoreDateRange?: boolean;
 }): ReservationRow[] {
   const rows: ReservationRow[] = [];
 
   for (const booking of bookings) {
     const bookedAt = bookedDateFromTimestamp(booking.createdAt);
     if (
+      !ignoreDateRange &&
       !reservationMatchesDateMode(
         {
           arrivalDate: booking.arrivalDate,
@@ -375,6 +390,13 @@ export function buildReservationRows({
       nights: stayNightCount(booking.arrivalDate, booking.departureDate),
       phone: phone || null,
       email: email || null,
+      code: booking.id,
+      databaseId: booking.databaseId,
+      stayStatus: resolveStayStatusFromDates(
+        booking.arrivalDate,
+        booking.departureDate,
+        todayIso,
+      ),
       bedCode: booking.bedSetup ? formatBedSetupCode(booking.bedSetup) : null,
       sourceLabel: websiteSourceLabel(booking),
       moneyLabel: pay.moneyLabel,
@@ -394,6 +416,7 @@ export function buildReservationRows({
 
     const bookedAt = bookedDateFromTimestamp(block.createdAt);
     if (
+      !ignoreDateRange &&
       !reservationMatchesDateMode(
         {
           arrivalDate: block.startDate,
@@ -442,6 +465,13 @@ export function buildReservationRows({
       nights: stayNightCount(block.startDate, block.endDate),
       phone: phone || null,
       email: email || null,
+      code: block.id,
+      databaseId: block.databaseId,
+      stayStatus: resolveStayStatusFromDates(
+        block.startDate,
+        block.endDate,
+        todayIso,
+      ),
       bedCode: null,
       sourceLabel,
       moneyLabel: null,
@@ -505,8 +535,22 @@ export function rowMatchesLedgerFilter(
   return false;
 }
 
+export function normalizeReservationQuery(query: string) {
+  return query.trim().replace(/^#/, "").toLowerCase();
+}
+
+export function looksLikeReservationCode(query: string) {
+  const needle = normalizeReservationQuery(query);
+  return (
+    /^[0-9a-f]{8}$/i.test(needle) ||
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      needle,
+    )
+  );
+}
+
 export function rowMatchesReservationQuery(row: ReservationRow, query: string) {
-  const needle = query.trim().toLowerCase();
+  const needle = normalizeReservationQuery(query);
   if (!needle) {
     return true;
   }
@@ -519,6 +563,8 @@ export function rowMatchesReservationQuery(row: ReservationRow, query: string) {
     row.email,
     row.bedCode,
     row.sourceLabel,
+    row.code,
+    row.databaseId,
   ]
     .filter((part): part is string => Boolean(part))
     .join(" ")
@@ -535,6 +581,8 @@ export function filterReservationRows(
     query?: string;
     room?: string;
     pay?: ReservationsPayFilter;
+    arrive?: ReservationsArriveFilter;
+    needsRoom?: boolean;
     todayIso?: string;
   },
 ) {
@@ -542,6 +590,9 @@ export function filterReservationRows(
   const query = filters.query ?? "";
   const room = (filters.room ?? "").trim().toLowerCase();
   const pay = filters.pay ?? "all";
+  const arrive = filters.arrive ?? "all";
+  const needsRoom =
+    filters.needsRoom || room === RESERVATIONS_NEEDS_ROOM.toLowerCase();
 
   return rows.filter((row) => {
     if (!rowMatchesReservationQuery(row, query)) {
@@ -562,12 +613,25 @@ export function filterReservationRows(
       }
     }
 
-    if (room && row.sublabel.toLowerCase() !== room) {
+    if (needsRoom) {
+      if (!row.needsRoom) {
+        return false;
+      }
+    } else if (room && row.sublabel.toLowerCase() !== room) {
       return false;
     }
 
     if (pay !== "all" && row.payLabel !== pay) {
       return false;
+    }
+
+    if (arrive !== "all") {
+      if (row.ledgerStatus === "cancelled" || row.ledgerStatus === "no-show") {
+        return false;
+      }
+      if (row.stayStatus !== arrive) {
+        return false;
+      }
     }
 
     return true;
@@ -766,6 +830,30 @@ export function parseReservationsPayFilter(value?: string): ReservationsPayFilte
   return "all";
 }
 
+export function parseReservationsArriveFilter(
+  value?: string,
+): ReservationsArriveFilter {
+  if (value === "expected" || value === "checked-in" || value === "checked-out") {
+    return value;
+  }
+  return "all";
+}
+
+export function parseReservationsFindScope(value?: string): ReservationsFindScope {
+  return value === "all" ? "all" : "range";
+}
+
+export function parseReservationsNeedsRoom(value?: string) {
+  return value === "1" || value === "true";
+}
+
+export function reservationsFindSearchesAllDates(
+  query: string,
+  scope: ReservationsFindScope,
+) {
+  return Boolean(query) && (scope === "all" || looksLikeReservationCode(query));
+}
+
 export function nextReservationsSortDir(
   currentSort: ReservationsSortKey,
   currentDir: ReservationsSortDir,
@@ -786,6 +874,9 @@ export function reservationsListHref(options: {
   query?: string;
   room?: string;
   pay?: ReservationsPayFilter;
+  arrive?: ReservationsArriveFilter;
+  needsRoom?: boolean;
+  scope?: ReservationsFindScope;
   sort?: ReservationsSortKey;
   dir?: ReservationsSortDir;
   open?: string | null;
@@ -815,6 +906,16 @@ export function reservationsListHref(options: {
   const pay = options.pay ?? "all";
   if (pay !== "all") {
     params.set("pay", pay);
+  }
+  const arrive = options.arrive ?? "all";
+  if (arrive !== "all") {
+    params.set("arrive", arrive);
+  }
+  if (options.needsRoom) {
+    params.set("need", "1");
+  }
+  if (query && options.scope === "all") {
+    params.set("scope", "all");
   }
   const sort = options.sort ?? "booked";
   const dir = options.dir ?? defaultReservationsSortDir(sort);

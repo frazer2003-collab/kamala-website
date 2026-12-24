@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { StaffDeskActionsMenu } from "@/components/staff-desk-actions-menu";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { loadStaffReservationManage } from "@/app/reservation-manage-actions";
 import { StaffDialog } from "@/components/staff-dialog";
+import { StaffReservationManage } from "@/components/staff-reservation-manage";
 import { useStaffLocale } from "@/components/staff-locale";
+import type { StaffReservationManageDetail } from "@/lib/staff-reservation-manage-types";
 import {
   BOOKING_SOURCE_LABELS,
   BOOKING_SOURCES,
@@ -18,12 +20,15 @@ import {
   reservationsListHref,
   type LedgerStatusCounts,
   type ReservationRow,
+  type ReservationsArriveFilter,
   type ReservationsDateMode,
+  type ReservationsFindScope,
   type ReservationsLedgerFilter,
   type ReservationsPayFilter,
   type ReservationsSortDir,
   type ReservationsSortKey,
 } from "@/lib/staff-reservations";
+import { STAY_STATUS_LABELS } from "@/lib/stay-status";
 
 const LEDGER_FILTERS = [
   "all",
@@ -43,6 +48,13 @@ const PAY_FILTERS = [
   "No price",
   "Transfer to verify",
 ] as const satisfies readonly ReservationsPayFilter[];
+
+const ARRIVE_FILTERS = [
+  "all",
+  "expected",
+  "checked-in",
+  "checked-out",
+] as const satisfies readonly ReservationsArriveFilter[];
 
 const SORT_COLUMNS: { key: ReservationsSortKey; labelKey: string }[] = [
   { key: "bed", labelKey: "reservations.bed" },
@@ -64,6 +76,9 @@ type FilterBase = {
   query: string;
   room: string;
   pay: ReservationsPayFilter;
+  arrive: ReservationsArriveFilter;
+  needsRoom: boolean;
+  scope: ReservationsFindScope;
   sort: ReservationsSortKey;
   dir: ReservationsSortDir;
 };
@@ -82,6 +97,19 @@ function deskStatusTone(status: ReservationRow["ledgerStatus"]) {
   }
 }
 
+function arriveFilterLabel(
+  filter: ReservationsArriveFilter,
+  t: (key: string) => string,
+) {
+  if (filter === "all") {
+    return t("reservations.allArrivals");
+  }
+  if (filter === "checked-in") {
+    return t("reservations.inHouse");
+  }
+  return STAY_STATUS_LABELS[filter];
+}
+
 export function StaffDeskReservations({
   rows,
   matchedCount,
@@ -90,7 +118,11 @@ export function StaffDeskReservations({
   roomOptions,
   returnTo,
   initialOpenId = null,
+  searchAllDates = false,
   warnings = [],
+  formError = null,
+  notice = null,
+  openReturnTo,
 }: {
   rows: ReservationRow[];
   matchedCount: number;
@@ -98,8 +130,12 @@ export function StaffDeskReservations({
   filterBase: FilterBase;
   roomOptions: string[];
   returnTo: string;
+  openReturnTo?: string;
   initialOpenId?: string | null;
+  searchAllDates?: boolean;
   warnings?: string[];
+  formError?: string | null;
+  notice?: string | null;
 }) {
   const { t } = useStaffLocale();
   const [selectedId, setSelectedId] = useState<string | null>(initialOpenId);
@@ -107,10 +143,60 @@ export function StaffDeskReservations({
     () => rows.find((row) => row.id === selectedId) ?? null,
     [rows, selectedId],
   );
+  const detailCache = useRef(new Map<string, StaffReservationManageDetail>());
+  const [detail, setDetail] = useState<StaffReservationManageDetail | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailLoading, setDetailLoading] = useState(Boolean(initialOpenId));
+  const manageReturnTo = selected
+    ? reservationsListHref({ ...filterBase, open: selected.id })
+    : (openReturnTo ?? returnTo);
+  const filtersActive = Boolean(
+    filterBase.query ||
+      filterBase.room ||
+      filterBase.pay !== "all" ||
+      filterBase.arrive !== "all" ||
+      filterBase.needsRoom ||
+      filterBase.ledger !== "all" ||
+      filterBase.source !== "all",
+  );
 
   useEffect(() => {
-    setSelectedId(initialOpenId);
-  }, [initialOpenId]);
+    if (!selected) {
+      return;
+    }
+
+    const cacheKey = `${selected.kind}:${selected.databaseId ?? selected.id}`;
+    const cached = detailCache.current.get(cacheKey);
+    let cancelled = false;
+    const request = cached
+      ? Promise.resolve(cached)
+      : loadStaffReservationManage({
+          kind: selected.kind,
+          id: selected.databaseId ?? selected.id,
+        });
+
+    request
+      .then((next) => {
+        if (cancelled) {
+          return;
+        }
+        detailCache.current.set(cacheKey, next);
+        setDetail(next);
+        setDetailError(null);
+        setDetailLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) {
+          return;
+        }
+        setDetailError(t("reservations.manageLoadError"));
+        setDetailLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selected, t]);
 
   function softUrl(next: string) {
     window.history.replaceState(null, "", next);
@@ -118,50 +204,63 @@ export function StaffDeskReservations({
 
   function closeRow() {
     setSelectedId(null);
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(false);
     softUrl(returnTo);
   }
 
   function openRow(id: string) {
     setSelectedId(id);
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(true);
     softUrl(reservationsListHref({ ...filterBase, open: id }));
   }
 
-  const filterForm = (
-    <form
-      action="/staff/reservations"
-      className="staff-desk__form staff-desk__form--dialog"
-      method="get"
-    >
-      <input name="month" type="hidden" value={filterBase.from.slice(0, 7)} />
-      <input name="from" type="hidden" value={filterBase.from} />
-      <input name="to" type="hidden" value={filterBase.to} />
-      {filterBase.dateMode !== "stay" ? (
-        <input name="by" type="hidden" value={filterBase.dateMode} />
-      ) : null}
-      {filterBase.ledger !== "all" ? (
-        <input name="ledger" type="hidden" value={filterBase.ledger} />
-      ) : null}
-      {filterBase.source !== "all" ? (
-        <input name="source" type="hidden" value={filterBase.source} />
-      ) : null}
-      {filterBase.sort !== "booked" ? (
-        <input name="sort" type="hidden" value={filterBase.sort} />
-      ) : null}
-      {filterBase.dir !== defaultReservationsSortDir(filterBase.sort) ? (
-        <input name="dir" type="hidden" value={filterBase.dir} />
-      ) : null}
-      <div className="field-pair">
-        <label htmlFor="reservations-q">{t("common.find")}</label>
-        <input
-          autoComplete="off"
-          defaultValue={filterBase.query}
-          id="reservations-q"
-          name="q"
-          placeholder={t("reservations.findPlaceholder")}
-          type="search"
-        />
-      </div>
-      <div className="staff-desk__field-grid">
+  return (
+    <div className="staff-desk__list-shell">
+      <form
+        action="/staff/reservations"
+        className="staff-desk__find"
+        method="get"
+      >
+        <input name="month" type="hidden" value={filterBase.from.slice(0, 7)} />
+        <input name="from" type="hidden" value={filterBase.from} />
+        <input name="to" type="hidden" value={filterBase.to} />
+        {filterBase.dateMode !== "stay" ? (
+          <input name="by" type="hidden" value={filterBase.dateMode} />
+        ) : null}
+        {filterBase.ledger !== "all" ? (
+          <input name="ledger" type="hidden" value={filterBase.ledger} />
+        ) : null}
+        {filterBase.source !== "all" ? (
+          <input name="source" type="hidden" value={filterBase.source} />
+        ) : null}
+        {filterBase.needsRoom ? (
+          <input name="need" type="hidden" value="1" />
+        ) : null}
+        {searchAllDates && filterBase.query ? (
+          <input name="scope" type="hidden" value="all" />
+        ) : null}
+        {filterBase.sort !== "booked" ? (
+          <input name="sort" type="hidden" value={filterBase.sort} />
+        ) : null}
+        {filterBase.dir !== defaultReservationsSortDir(filterBase.sort) ? (
+          <input name="dir" type="hidden" value={filterBase.dir} />
+        ) : null}
+
+        <div className="field-pair staff-desk__find-query">
+          <label htmlFor="reservations-q">{t("common.find")}</label>
+          <input
+            autoComplete="off"
+            defaultValue={filterBase.query}
+            id="reservations-q"
+            name="q"
+            placeholder={t("reservations.findPlaceholder")}
+            type="search"
+          />
+        </div>
         <div className="field-pair">
           <label htmlFor="reservations-room">{t("common.room")}</label>
           <select
@@ -191,15 +290,46 @@ export function StaffDeskReservations({
             ))}
           </select>
         </div>
-      </div>
-      <button className="button button--primary" type="submit">
-        {t("common.search")}
-      </button>
-    </form>
-  );
+        <div className="field-pair">
+          <label htmlFor="reservations-arrive">{t("reservations.arrival")}</label>
+          <select
+            defaultValue={filterBase.arrive === "all" ? "" : filterBase.arrive}
+            id="reservations-arrive"
+            name="arrive"
+          >
+            {ARRIVE_FILTERS.map((option) => (
+              <option key={option} value={option === "all" ? "" : option}>
+                {arriveFilterLabel(option, t)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="staff-desk__find-actions">
+          <button className="button button--primary" type="submit">
+            {t("common.search")}
+          </button>
+          {filtersActive ? (
+            <Link
+              className="button button--quiet"
+              href={reservationsListHref({
+                from: filterBase.from,
+                to: filterBase.to,
+                dateMode: filterBase.dateMode,
+              })}
+              prefetch={false}
+            >
+              {t("reservations.clearFind")}
+            </Link>
+          ) : null}
+        </div>
+      </form>
 
-  return (
-    <div className="staff-desk__list-shell">
+      {searchAllDates ? (
+        <p className="staff-desk__hint" role="status">
+          {t("reservations.findAllDates")}
+        </p>
+      ) : null}
+
       <div className="staff-desk__list-toolbar staff-desk__list-toolbar--slim">
         <span className="staff-desk__toolbar-meta">
           {rows.length
@@ -208,14 +338,17 @@ export function StaffDeskReservations({
                   ? ` · ${matchedCount} ${t("reservations.matched")}`
                   : ""
               }`
-            : t("reservations.empty")}
+            : filterBase.query
+              ? t("reservations.emptyFind")
+              : t("reservations.empty")}
         </span>
-        <StaffDeskActionsMenu label={t("common.actions")}>
-          <div className="staff-desk__actions-item staff-desk__actions-item--form">
-            {filterForm}
-          </div>
-        </StaffDeskActionsMenu>
       </div>
+
+      {notice ? (
+        <p className="form-message form-message--success" role="status">
+          {notice}
+        </p>
+      ) : null}
 
       {warnings.map((message) => (
         <p
@@ -287,6 +420,25 @@ export function StaffDeskReservations({
             {BOOKING_SOURCE_LABELS[value]}
           </Link>
         ))}
+        <Link
+          aria-current={filterBase.needsRoom ? "true" : undefined}
+          className={[
+            "staff-desk__chip",
+            filterBase.needsRoom ? "staff-desk__chip--active" : "",
+            rows.some((row) => row.needsRoom) && !filterBase.needsRoom
+              ? "staff-desk__chip--urgent"
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          href={reservationsListHref({
+            ...filterBase,
+            needsRoom: !filterBase.needsRoom,
+          })}
+          prefetch={false}
+        >
+          {t("reservations.needsRoom")}
+        </Link>
       </div>
 
       <div className="staff-desk__panel staff-desk__panel--fill">
@@ -369,12 +521,11 @@ export function StaffDeskReservations({
                     </td>
                     <td>
                       <strong>{row.label}</strong>
-                      {row.phone ? (
-                        <small className="staff-desk__muted">
-                          {" "}
-                          · {row.phone}
-                        </small>
-                      ) : null}
+                      <small className="staff-desk__muted">
+                        {" "}
+                        · {row.code}
+                        {row.phone ? ` · ${row.phone}` : ""}
+                      </small>
                     </td>
                     <td>
                       <span>
@@ -431,18 +582,41 @@ export function StaffDeskReservations({
           </div>
         ) : (
           <div className="staff-desk__empty-state">
-            <h2>{t("reservations.empty")}</h2>
-            <p>{t("reservations.emptyHint")}</p>
-            <Link
-              className="button button--secondary"
-              href={reservationsListHref({
-                from: filterBase.from,
-                to: filterBase.to,
-              })}
-              prefetch={false}
-            >
-              {t("reservations.showAll")}
-            </Link>
+            <h2>
+              {filterBase.query
+                ? t("reservations.emptyFind")
+                : t("reservations.empty")}
+            </h2>
+            <p>
+              {filterBase.query && !searchAllDates
+                ? t("reservations.emptyFindHint")
+                : filterBase.query
+                  ? t("reservations.emptyFindAllHint")
+                  : t("reservations.emptyHint")}
+            </p>
+            {filterBase.query && !searchAllDates ? (
+              <Link
+                className="button button--primary"
+                href={reservationsListHref({
+                  ...filterBase,
+                  scope: "all",
+                })}
+                prefetch={false}
+              >
+                {t("reservations.searchAllDates")}
+              </Link>
+            ) : (
+              <Link
+                className="button button--secondary"
+                href={reservationsListHref({
+                  from: filterBase.from,
+                  to: filterBase.to,
+                })}
+                prefetch={false}
+              >
+                {t("reservations.showAll")}
+              </Link>
+            )}
           </div>
         )}
       </div>
@@ -452,10 +626,11 @@ export function StaffDeskReservations({
         onClose={closeRow}
         open={Boolean(selected)}
         title={selected?.label ?? t("reservations.title")}
+        wide
         footer={
           selected ? (
             <Link
-              className="button button--primary"
+              className="button button--quiet"
               href={selected.href}
               prefetch={false}
             >
@@ -465,68 +640,41 @@ export function StaffDeskReservations({
         }
       >
         {selected ? (
-          <dl className="staff-desk__detail-list">
-            <div>
-              <dt>{t("reservations.bed")}</dt>
-              <dd>{selected.bedCode ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>{t("reservations.stay")}</dt>
-              <dd>
-                {selected.checkInLabel} → {selected.checkOutLabel}
-                {" · "}
-                {selected.nights}{" "}
-                {selected.nights === 1
-                  ? t("reservations.night")
-                  : t("reservations.nights")}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("reservations.booked")}</dt>
-              <dd>{selected.bookedLabel ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>{t("common.room")}</dt>
-              <dd>
-                {selected.sublabel}
-                {selected.doorLabel
-                  ? ` · ${selected.doorLabel}`
-                  : selected.needsRoom
-                    ? ` · ${t("reservations.needsRoom")}`
+          <>
+            <dl className="staff-desk__detail-list">
+              <div>
+                <dt>{t("reservations.code")}</dt>
+                <dd>{selected.code}</dd>
+              </div>
+              <div>
+                <dt>{t("common.status")}</dt>
+                <dd>
+                  {ledgerStatusLabel(selected.ledgerStatus)}
+                  {selected.statusLabel !==
+                  ledgerStatusLabel(selected.ledgerStatus)
+                    ? ` · ${selected.statusLabel}`
                     : ""}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("reservations.source")}</dt>
-              <dd>{selected.sourceLabel}</dd>
-            </div>
-            <div>
-              <dt>{t("reservations.payment")}</dt>
-              <dd>
-                {[selected.moneyLabel, selected.payLabel]
-                  .filter(Boolean)
-                  .join(" · ") || "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("common.status")}</dt>
-              <dd>
-                {ledgerStatusLabel(selected.ledgerStatus)}
-                {selected.statusLabel !==
-                ledgerStatusLabel(selected.ledgerStatus)
-                  ? ` · ${selected.statusLabel}`
-                  : ""}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("reservations.phone")}</dt>
-              <dd>{selected.phone ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>{t("reservations.email")}</dt>
-              <dd>{selected.email ?? "—"}</dd>
-            </div>
-          </dl>
+                </dd>
+              </div>
+            </dl>
+            {detailLoading ? (
+              <p className="staff-desk__hint" role="status">
+                {t("reservations.manageLoading")}
+              </p>
+            ) : null}
+            {detailError ? (
+              <p className="form-message form-message--error" role="alert">
+                {detailError}
+              </p>
+            ) : null}
+            {detail ? (
+              <StaffReservationManage
+                detail={detail}
+                formError={formError}
+                returnTo={manageReturnTo}
+              />
+            ) : null}
+          </>
         ) : null}
       </StaffDialog>
     </div>

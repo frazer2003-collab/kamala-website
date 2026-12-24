@@ -434,6 +434,53 @@ export async function getStaffClosuresForMonth(month: { year: number; month: num
   }
 }
 
+const CHANNEL_FIND_LIMIT = 2000;
+
+/** Recent channel stays for Find across all dates. */
+export async function getChannelReservationsForFind() {
+  if (!hasStaffSupabaseConfig()) {
+    return {
+      blocks: [] as StaffRoomBlock[],
+      source: "sample" as const,
+      error: null,
+    };
+  }
+
+  try {
+    const supabase = createStaffSupabaseClient();
+    const [{ data, error }, unitMap] = await Promise.all([
+      supabase
+        .from("room_blocks")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(CHANNEL_FIND_LIMIT),
+      getBlockRoomUnitMap(supabase),
+    ]);
+
+    if (error || !data) {
+      return {
+        blocks: [] as StaffRoomBlock[],
+        source: "sample" as const,
+        error: "Could not load channel reservations.",
+      };
+    }
+
+    return {
+      blocks: data
+        .map((row) => mapRoomBlock(row, unitMap.get(row.id) ?? row.room_unit_id ?? null))
+        .filter(isChannelReservation),
+      source: "supabase" as const,
+      error: null,
+    };
+  } catch {
+    return {
+      blocks: [] as StaffRoomBlock[],
+      source: "sample" as const,
+      error: "Supabase is not configured correctly.",
+    };
+  }
+}
+
 /** All OTA/channel reservations (for room-number conflict checks). */
 export async function getChannelReservations() {
   if (!hasStaffSupabaseConfig()) {

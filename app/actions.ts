@@ -56,22 +56,11 @@ import {
   staffCalendarRangeFromFormData,
   type StaffCalendarHrefOptions,
 } from "@/lib/calendar";
+import {
+  reservationsManageHrefFromReturnTo,
+  staffReservationsReturnFromFormData,
+} from "@/lib/staff-reservation-manage";
 import { guestNightAvailabilityLatestIso } from "@/lib/guest-night-availability-shared";
-
-function calendarHrefFromFormData(
-  formData: FormData,
-  options: Omit<StaffCalendarHrefOptions, "month" | "from" | "to"> & {
-    month?: string;
-  } = {},
-) {
-  const range = staffCalendarRangeFromFormData(formData);
-  return buildStaffCalendarHref({
-    ...options,
-    month: range.month || options.month,
-    from: range.from,
-    to: range.to,
-  });
-}
 import { addIsoDays, eachIsoDayInclusive } from "@/lib/room-day-inventory";
 import {
   releaseDiscountCodeUse,
@@ -128,6 +117,29 @@ import {
 } from "@/lib/bed-setup";
 import { MAX_STAY_NIGHTS, MIN_STAY_NIGHTS, countStayNights, isStayLengthAllowed } from "@/lib/stay-dates";
 import { cleanFoundViaDetail, parseFoundVia } from "@/lib/found-via";
+
+function calendarHrefFromFormData(
+  formData: FormData,
+  options: Omit<StaffCalendarHrefOptions, "month" | "from" | "to"> & {
+    month?: string;
+  } = {},
+) {
+  const reservationsReturn = staffReservationsReturnFromFormData(formData);
+  if (reservationsReturn) {
+    return reservationsManageHrefFromReturnTo(reservationsReturn, {
+      open: options.booking || options.block,
+      extras: options.extras,
+    });
+  }
+
+  const range = staffCalendarRangeFromFormData(formData);
+  return buildStaffCalendarHref({
+    ...options,
+    month: range.month || options.month,
+    from: range.from,
+    to: range.to,
+  });
+}
 
 export { getBookingQuote };
 
@@ -1443,6 +1455,7 @@ export async function updateConfirmedBooking(
   }
 
   revalidatePath("/staff/calendar");
+  revalidatePath("/staff/reservations");
   // Return a board URL for the client — omit booking so Save changes closes
   // the detail panel (same pattern as new booking Save).
   return {
@@ -2369,7 +2382,12 @@ export async function cancelConfirmedBooking(
     );
   }
 
-  redirect(calendarHref);
+  redirect(
+    calendarHrefFromFormData(formData, {
+      month,
+      extras: { cancelled: "1" },
+    }),
+  );
 }
 
 const walkInEmailFallback = "walk-in@kamala.local";
@@ -2932,6 +2950,7 @@ export async function updateChannelReservation(
     }
 
     revalidatePath("/staff/calendar");
+    revalidatePath("/staff/reservations");
     redirect(
       calendarHrefFromFormData(formData, {
         month: arrival.slice(0, 7),
@@ -2959,6 +2978,7 @@ export async function updateChannelReservation(
 
     if (!saveError) {
       revalidatePath("/staff/calendar");
+      revalidatePath("/staff/reservations");
       redirect(
         calendarHrefFromFormData(formData, {
           month: arrival.slice(0, 7),
@@ -3007,6 +3027,7 @@ export async function removeRoomBlock(blockId: string, month: string, formData: 
   await supabase.from("room_blocks").delete().eq("id", blockId);
 
   revalidatePath("/staff/calendar");
+  revalidatePath("/staff/reservations");
   redirect(calendarHrefFromFormData(formData, { month }));
 }
 
