@@ -1,12 +1,13 @@
 import { StaffDeskRangeBand } from "@/components/staff-desk-range-band";
 import { StaffDeskTrips } from "@/components/staff-desk-trips";
 import { StaffShell } from "@/components/staff-shell";
+import { listPendingDeskEditRequests } from "@/lib/desk-edit-request-data";
 import { listDeskTourSalesInRange } from "@/lib/desk-ops-data";
 import { deskListReturnTo, parseDeskListRange } from "@/lib/desk-range";
-import { requireStaffSession } from "@/lib/staff-auth";
+import { requireStaffSessionDetails, staffIsAdmin } from "@/lib/staff-auth";
 import { getStaffLocale } from "@/lib/staff-locale-server";
 import { staffT } from "@/lib/staff-i18n";
-import { hasStaffSupabaseConfig } from "@/lib/supabase";
+import { hasDeskRecordsConfig } from "@/lib/desk-local-mock";
 import "@/app/staff-desk.css";
 
 export const dynamic = "force-dynamic";
@@ -21,14 +22,17 @@ export default async function StaffTripsPage({
     view?: string;
   }>;
 }) {
-  await requireStaffSession();
+  const session = await requireStaffSessionDetails();
   const locale = await getStaffLocale();
   const params = await searchParams;
   const { fromIso, toIso, monthKey, todayIso } = parseDeskListRange(params);
   const returnTo = deskListReturnTo("/staff/trips", fromIso, toIso, monthKey);
-  const range = hasStaffSupabaseConfig()
+  const range = hasDeskRecordsConfig()
     ? await listDeskTourSalesInRange(fromIso, toIso)
     : { sales: [], totalSatang: 0, count: 0 };
+  const pendingRequests = hasDeskRecordsConfig()
+    ? await listPendingDeskEditRequests()
+    : [];
 
   return (
     <StaffShell current="trips">
@@ -51,12 +55,14 @@ export default async function StaffTripsPage({
           todayIso={todayIso}
         />
 
-        {!hasStaffSupabaseConfig() ? (
+        {!hasDeskRecordsConfig() ? (
           <p className="form-message form-message--setup" role="status">
             Desk data is not connected yet. Finish Supabase setup, then reload.
           </p>
         ) : (
           <StaffDeskTrips
+            canApplyEdits={staffIsAdmin(session)}
+            pendingRequests={pendingRequests}
             returnTo={returnTo}
             sales={range.sales}
             todayIso={todayIso}

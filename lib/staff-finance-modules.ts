@@ -76,18 +76,24 @@ export function summarizeLaundryFinance(
   return summary;
 }
 
-/** Trip sales already stored: amount_satang and payment_status. */
+/** Trip sales already stored: amount_satang and unpaid/paid status. */
 export function summarizeTripsFinance(
-  sales: readonly Pick<DeskTourSale, "amountSatang" | "paymentStatus">[],
+  sales: readonly Pick<
+    DeskTourSale,
+    "amountSatang" | "paymentStatus" | "paidStatus"
+  >[],
 ): FinancePaidUnpaidSummary {
   const summary = emptyPaidUnpaid();
   for (const sale of sales) {
     const amount = Number.isSafeInteger(sale.amountSatang)
       ? sale.amountSatang
       : 0;
+    const unpaid =
+      sale.paidStatus === "unpaid" ||
+      (sale.paidStatus !== "paid" && sale.paymentStatus === "unpaid");
     summary.count += 1;
     summary.totalSatang += amount;
-    if (sale.paymentStatus === "unpaid") {
+    if (unpaid) {
       summary.unpaidCount += 1;
       summary.unpaidSatang += amount;
     } else {
