@@ -125,15 +125,6 @@
   box-shadow: inset 4px 0 0 var(--color-maroon);
 }
 
-.staff-sold__business--fnb {
-  border-color: color-mix(in srgb, #2f5d50 30%, var(--color-border));
-  box-shadow: inset 4px 0 0 #2f5d50;
-}
-
-.staff-sold__business--owner {
-  border-style: dashed;
-  background: var(--color-surface-muted);
-}
 
 .staff-sold__business-head {
   display: grid;

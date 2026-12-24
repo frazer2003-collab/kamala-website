@@ -18,6 +18,23 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-24-finance-module-summaries",
+    date: "2026-12-24",
+    title: "Finance shows Laundry, Rooms, Expenses, and Trips & Tours",
+    summary:
+      "Finance now has separate summaries for Laundry, Rooms, Expenses, and Trips & Tours. F&B and Combined are gone.",
+    image: {
+      src: "/staff/patch-notes/finance-module-summaries.jpg",
+      alt: "Finance page with Laundry, Rooms, Expenses, and Trips & Tours jump links and the Laundry summary",
+    },
+    changes: [
+      "Finance jump links are Laundry, Rooms, Expenses, and Trips & Tours.",
+      "Laundry, Expenses, and Trips & Tours totals use the prices and amounts those pages already store.",
+      "Rooms keeps the stay, occupancy, and payment summary.",
+      "F&B sales, bills, items, stock, and the Combined gross-profit view are no longer on Finance.",
+    ],
+  },
+  {
     id: "2026-12-24-staff-home-guest-logo",
     date: "2026-12-24",
     title: "Home logo opens the guest site",
