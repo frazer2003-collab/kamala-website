@@ -11,6 +11,7 @@ import {
   deleteDeskExpense,
   deleteDeskLaundry,
   deleteDeskTourSale,
+  updateDeskExpense,
   deleteDeskSellable,
   markDeskLaundryPaid,
   markDeskLaundryReceived,
@@ -30,6 +31,9 @@ import {
   saveDeskSellable,
   updateDeskBill,
   updateDeskBillLinePrice,
+  getDeskExpense,
+  getDeskLaundry,
+  getDeskTourSale,
 } from "@/lib/desk-ops-data";
 import { getPropertyTodayIso } from "@/lib/calendar";
 import {
@@ -48,9 +52,30 @@ import {
   type DeskLaundryStatus,
 } from "@/lib/desk-laundry";
 import { parseBahtToSatang } from "@/lib/desk-money";
+import type {
+  DeskTourPaidStatus,
+  DeskTourPaymentStatus,
+} from "@/lib/desk-ops-data";
+import { tourPaymentStatusForPaid } from "@/lib/desk-ops-data";
 import { getDeskPortalSession } from "@/lib/desk-portal";
 import { parsePaymentCollectedVia } from "@/lib/payment-collected";
-import { getStaffSession, requireStaffSession } from "@/lib/staff-auth";
+import {
+  getStaffSession,
+  requireStaffSession,
+  requireStaffSessionDetails,
+  staffIsAdmin,
+} from "@/lib/staff-auth";
+import {
+  clearPendingDeskEditRequest,
+  getDeskEditRequest,
+  resolveDeskEditRequest,
+  upsertDeskEditRequest,
+} from "@/lib/desk-edit-request-data";
+import type {
+  DeskExpenseEditProposal,
+  DeskLaundryEditProposal,
+  DeskTripEditProposal,
+} from "@/lib/desk-edit-requests";
 import { staffT } from "@/lib/staff-i18n";
 import { getStaffLocale } from "@/lib/staff-locale-server";
 
@@ -91,7 +116,7 @@ function isQuiet(formData: FormData) {
   return value(formData, "quiet") === "1";
 }
 
-type DeskQuietOk = { ok: true; id?: string };
+type DeskQuietOk = { ok: true; id?: string; requested?: boolean };
 
 /** DeskQuietForm sets quiet=1 — return instead of redirect so the UI stays snappy. */
 function finishDeskMutation(
@@ -108,6 +133,8 @@ function safeDeskReturnTo(formData: FormData, fallback: string) {
   const allowed = [
     "/staff/bills",
     "/staff/laundry",
+    "/staff/trips",
+    "/staff/expenses",
     "/staff/portal/bills",
     "/staff/portal/laundry",
   ];
@@ -146,6 +173,42 @@ async function resolveDeskActorLabel() {
   return "staff";
 }
 
+function readLaundryMeasure(
+  formData: FormData,
+  category: DeskLaundryCategory,
+): {
+  grams: number | null;
+  count: number | null;
+  lines: DeskLaundryLine[];
+} {
+  if (category === "sheets") {
+    const lines = readLaundrySheetLines(formData);
+    return {
+      grams: null,
+      count: sumLaundryLineQuantity(lines) || null,
+      lines,
+    };
+  }
+  const measureType = value(formData, "type") || value(formData, "measure-type");
+  const measureRaw = value(formData, "measure");
+  if (measureType === "count") {
+    return {
+      grams: null,
+      count:
+        positiveInteger(formData, "measure") ||
+        positiveInteger(formData, "count") ||
+        null,
+      lines: [],
+    };
+  }
+  const kg = Number(measureRaw || value(formData, "kg"));
+  return {
+    grams: Number.isFinite(kg) && kg > 0 ? Math.round(kg * 1000) : null,
+    count: null,
+    lines: [],
+  };
+}
+
 function readLaundrySheetLines(formData: FormData): DeskLaundryLine[] {
   const lines: DeskLaundryLine[] = [];
   for (const item of DESK_SHEET_ITEMS) {
@@ -181,26 +244,7 @@ export async function createLaundryRecord(formData: FormData) {
   const priceSatang = parseBahtToSatang(value(formData, "price-baht"));
   if (priceSatang === null) throw new Error("Enter a laundry price.");
 
-  let grams: number | null = null;
-  let count: number | null = null;
-  let lines: DeskLaundryLine[] = [];
-
-  if (category === "sheets") {
-    lines = readLaundrySheetLines(formData);
-    count = sumLaundryLineQuantity(lines) || null;
-  } else {
-    const measureType = value(formData, "type") || value(formData, "measure-type");
-    const measureRaw = value(formData, "measure");
-    if (measureType === "count") {
-      count =
-        positiveInteger(formData, "measure") ||
-        positiveInteger(formData, "count") ||
-        null;
-    } else {
-      const kg = Number(measureRaw || value(formData, "kg"));
-      grams = Number.isFinite(kg) && kg > 0 ? Math.round(kg * 1000) : null;
-    }
-  }
+  const { grams, count, lines } = readLaundryMeasure(formData, category);
 
   const input = {
     name: value(formData, "name"),
@@ -229,7 +273,10 @@ export async function createLaundryRecord(formData: FormData) {
 export async function updateLaundryRecord(formData: FormData) {
   await requireDeskWriteAccess("laundry");
   const id = required(formData, "id", "Laundry record");
-  const category = value(formData, "category") as DeskLaundryCategory;
+  const portal = await getDeskPortalSession();
+  const categoryRaw = value(formData, "category") as DeskLaundryCategory;
+  const category =
+    portal?.kind === "laundry" ? ("sheets" as const) : categoryRaw;
   const status = value(formData, "status") as DeskLaundryStatus;
   if (!DESK_LAUNDRY_CATEGORIES.includes(category)) {
     throw new Error("Choose a laundry category.");
@@ -239,27 +286,48 @@ export async function updateLaundryRecord(formData: FormData) {
   }
   const priceSatang = parseBahtToSatang(value(formData, "price-baht"));
   if (priceSatang === null) throw new Error("Enter a laundry price.");
-  const grams = nonNegativeInteger(formData, "grams") || null;
-  const count = nonNegativeInteger(formData, "count") || null;
-  const lines =
-    category === "sheets" ? readLaundrySheetLines(formData) : [];
+  const { grams, count, lines } = readLaundryMeasure(formData, category);
   const input = {
     name: value(formData, "name"),
     category,
-    grams: lines.length ? null : grams,
-    count: lines.length ? sumLaundryLineQuantity(lines) || null : count,
+    grams,
+    count,
     lines,
     email: null,
   };
   const errors = validateLaundryRecord(input);
   if (errors.length) throw new Error(errors.join(" "));
+  const staffNote = value(formData, "staff-note") || null;
+  const session = await getStaffSession();
+  if (!staffIsAdmin(session)) {
+    const current = await getDeskLaundry(id);
+    await upsertDeskEditRequest({
+      recordKind: "laundry",
+      recordId: id,
+      recordLabel: current?.name || input.name,
+      proposed: {
+        ...input,
+        staffNote,
+        status,
+        priceSatang,
+      } satisfies DeskLaundryEditProposal,
+      requestedBy: session?.subject || (portal?.kind ? `portal:${portal.kind}` : "desk"),
+    });
+    revalidateDesk();
+    return finishDeskMutation(
+      formData,
+      safeDeskReturnTo(formData, "/staff/laundry"),
+      { ok: true, id, requested: true },
+    );
+  }
   await saveDeskLaundry({
     id,
     ...input,
-    staffNote: value(formData, "staff-note") || null,
+    staffNote,
     status,
     priceSatang,
   });
+  await clearPendingDeskEditRequest("laundry", id);
   revalidateDesk();
   return finishDeskMutation(
     formData,
@@ -292,49 +360,18 @@ export async function markLaundryPaid(formData: FormData) {
 
 export async function deleteLaundryRecord(formData: FormData) {
   await requireDeskWriteAccess("laundry");
-  await deleteDeskLaundry(required(formData, "id", "Laundry record"));
+  const laundryId = required(formData, "id", "Laundry record");
+  await deleteDeskLaundry(laundryId);
+  await clearPendingDeskEditRequest("laundry", laundryId);
   revalidateDesk();
   return finishDeskMutation(formData, safeDeskReturnTo(formData, "/staff/laundry"));
 }
 
 export async function createTourSale(formData: FormData) {
   await requireStaffSession();
-  const amountSatang = parseBahtToSatang(value(formData, "amount-baht"));
-  if (amountSatang === null) throw new Error("Enter a valid sale amount.");
-  const guests = positiveInteger(formData, "guests", 1);
-  const saleDate = value(formData, "sale-date") || getPropertyTodayIso();
-  const tripDate = value(formData, "trip-date") || saleDate;
-  if (!isIsoDate(saleDate)) throw new Error("Choose a sale date.");
-  if (!isIsoDate(tripDate)) throw new Error("Choose a trip date.");
-  const paymentRaw = value(formData, "payment-status");
-  const paymentStatus =
-    paymentRaw === "stripe" ||
-    paymentRaw === "qr" ||
-    paymentRaw === "cash" ||
-    paymentRaw === "unpaid"
-      ? paymentRaw
-      : "unpaid";
   const session = await getStaffSession();
-  const name = required(formData, "name", "Trip or tour name");
-  const guestName = value(formData, "guest-name") || null;
-  const pickupRaw = value(formData, "pickup-time").trim();
-  const pickupTime = pickupRaw
-    ? pickupRaw.length === 5
-      ? pickupRaw
-      : pickupRaw.slice(0, 5)
-    : null;
   const id = await saveDeskTourSale({
-    name,
-    amountSatang,
-    guests,
-    staffNote: value(formData, "staff-note") || null,
-    saleDate,
-    tripDate,
-    pickupTime,
-    paymentStatus,
-    guestName,
-    guestPhone: value(formData, "guest-phone") || null,
-    guestEmail: value(formData, "guest-email") || null,
+    ...readTourSaleFields(formData),
     actedBy: session?.subject ?? null,
   });
   revalidateDesk();
@@ -345,29 +382,93 @@ export async function createTourSale(formData: FormData) {
   );
 }
 
-export async function updateTourSalePayment(formData: FormData) {
+function readTourSaleFields(formData: FormData) {
+  const amountSatang = parseBahtToSatang(value(formData, "amount-baht"));
+  if (amountSatang === null) throw new Error("Enter a valid sale amount.");
+  const guests = positiveInteger(formData, "guests", 1);
+  const saleDate = value(formData, "sale-date") || getPropertyTodayIso();
+  const tripDate = value(formData, "trip-date") || saleDate;
+  if (!isIsoDate(saleDate)) throw new Error("Choose a sale date.");
+  if (!isIsoDate(tripDate)) throw new Error("Choose a trip date.");
+  const paymentRaw = value(formData, "payment-status");
+  const paymentStatus: DeskTourPaymentStatus | null =
+    paymentRaw === "stripe" ||
+    paymentRaw === "qr" ||
+    paymentRaw === "cash" ||
+    paymentRaw === "unpaid"
+      ? paymentRaw
+      : null;
+  if (!paymentStatus) throw new Error("Choose a payment status.");
+  const paidRaw = value(formData, "paid-status");
+  const paidStatus: DeskTourPaidStatus | null =
+    paidRaw === "paid" || paidRaw === "unpaid" ? paidRaw : null;
+  if (!paidStatus) throw new Error("Choose unpaid or paid.");
+  const tourCostSatang = parseBahtToSatang(value(formData, "tour-cost-baht") || "0");
+  if (tourCostSatang === null) throw new Error("Enter a valid tour cost.");
+  const commissionSatang = parseBahtToSatang(
+    value(formData, "commission-baht") || "0",
+  );
+  if (commissionSatang === null) throw new Error("Enter a valid tour commission.");
+  const pickupRaw = value(formData, "pickup-time").trim();
+  const pickupTime = pickupRaw
+    ? pickupRaw.length === 5
+      ? pickupRaw
+      : pickupRaw.slice(0, 5)
+    : null;
+  return {
+    name: required(formData, "name", "Trip or tour name"),
+    amountSatang,
+    guests,
+    staffNote: value(formData, "staff-note") || null,
+    saleDate,
+    tripDate,
+    pickupTime,
+    paymentStatus: tourPaymentStatusForPaid(paidStatus, paymentStatus),
+    paidStatus,
+    tourCostSatang,
+    commissionSatang,
+    guestName: value(formData, "guest-name") || null,
+    guestPhone: value(formData, "guest-phone") || null,
+    guestEmail: value(formData, "guest-email") || null,
+  };
+}
+
+export async function updateTourSale(formData: FormData) {
   await requireStaffSession();
   const id = required(formData, "id", "Tour sale");
-  const paymentRaw = value(formData, "payment-status");
-  if (
-    paymentRaw !== "unpaid" &&
-    paymentRaw !== "stripe" &&
-    paymentRaw !== "qr" &&
-    paymentRaw !== "cash"
-  ) {
-    throw new Error("Choose a payment status.");
+  const fields = readTourSaleFields(formData);
+  const session = await requireStaffSessionDetails();
+  if (!staffIsAdmin(session)) {
+    const current = await getDeskTourSale(id);
+    await upsertDeskEditRequest({
+      recordKind: "trip",
+      recordId: id,
+      recordLabel: current?.name || fields.name,
+      proposed: fields satisfies DeskTripEditProposal,
+      requestedBy: session.subject,
+    });
+    revalidateDesk();
+    return finishDeskMutation(
+      formData,
+      safeDeskReturnTo(formData, "/staff/trips"),
+      { ok: true, id, requested: true },
+    );
   }
-  await updateDeskTourSale({ id, paymentStatus: paymentRaw });
+  await updateDeskTourSale({ id, ...fields });
+  await clearPendingDeskEditRequest("trip", id);
   revalidateDesk();
   return finishDeskMutation(
     formData,
     safeDeskReturnTo(formData, "/staff/trips"),
+    { ok: true, id },
   );
 }
 
 export async function deleteTourSale(formData: FormData) {
   await requireStaffSession();
-  await deleteDeskTourSale(required(formData, "id", "Tour sale"));
+  const tripId = required(formData, "id", "Tour sale");
+  await deleteDeskTourSale(tripId);
+  await clearPendingDeskEditRequest("trip", tripId);
   revalidateDesk();
   return finishDeskMutation(
     formData,
@@ -676,9 +777,107 @@ export async function createExpense(formData: FormData) {
   );
 }
 
+export async function updateExpense(formData: FormData) {
+  await requireStaffSession();
+  const id = required(formData, "id", "Expense");
+  const amountSatang = parseBahtToSatang(value(formData, "amount-baht"));
+  if (amountSatang === null) throw new Error("Enter a valid cost.");
+  const expenseDate = value(formData, "expense-date") || getPropertyTodayIso();
+  if (!isIsoDate(expenseDate)) throw new Error("Choose a valid date.");
+  const proposal = {
+    name: required(formData, "name", "Charge name"),
+    amountSatang,
+    staffNote: value(formData, "staff-note") || null,
+    expenseDate,
+  } satisfies DeskExpenseEditProposal;
+  const session = await requireStaffSessionDetails();
+  const returnTo = value(formData, "return-to");
+  if (!staffIsAdmin(session)) {
+    const current = await getDeskExpense(id);
+    await upsertDeskEditRequest({
+      recordKind: "expense",
+      recordId: id,
+      recordLabel: current?.name || proposal.name,
+      proposed: proposal,
+      requestedBy: session.subject,
+    });
+    revalidateDesk();
+    return finishDeskMutation(
+      formData,
+      returnTo.startsWith("/staff/expenses") ? returnTo : "/staff/expenses",
+      { ok: true, id, requested: true },
+    );
+  }
+  await updateDeskExpense({ id, ...proposal });
+  await clearPendingDeskEditRequest("expense", id);
+  revalidateDesk();
+  return finishDeskMutation(
+    formData,
+    returnTo.startsWith("/staff/expenses") ? returnTo : "/staff/expenses",
+    { ok: true, id },
+  );
+}
+
+async function applyDeskEditProposal(request: {
+  recordKind: "laundry" | "trip" | "expense";
+  recordId: string;
+  proposed: DeskLaundryEditProposal | DeskTripEditProposal | DeskExpenseEditProposal;
+}) {
+  if (request.recordKind === "laundry") {
+    const proposed = request.proposed as DeskLaundryEditProposal;
+    await saveDeskLaundry({
+      id: request.recordId,
+      ...proposed,
+    });
+    return;
+  }
+  if (request.recordKind === "trip") {
+    const proposed = request.proposed as DeskTripEditProposal;
+    await updateDeskTourSale({
+      id: request.recordId,
+      ...proposed,
+    });
+    return;
+  }
+  const proposed = request.proposed as DeskExpenseEditProposal;
+  await updateDeskExpense({
+    id: request.recordId,
+    ...proposed,
+  });
+}
+
+export async function confirmDeskEditRequest(formData: FormData) {
+  const session = await requireStaffSessionDetails();
+  if (!staffIsAdmin(session)) {
+    throw new Error("Only the admin login can confirm edit requests.");
+  }
+  const id = required(formData, "id", "Edit request");
+  const request = await getDeskEditRequest(id);
+  if (!request || request.status !== "pending") {
+    throw new Error("That edit request is no longer waiting.");
+  }
+  await applyDeskEditProposal(request);
+  await resolveDeskEditRequest(id, "confirmed");
+  revalidateDesk();
+  return finishDeskMutation(formData, "/staff/home", { ok: true, id });
+}
+
+export async function rejectDeskEditRequest(formData: FormData) {
+  const session = await requireStaffSessionDetails();
+  if (!staffIsAdmin(session)) {
+    throw new Error("Only the admin login can reject edit requests.");
+  }
+  const id = required(formData, "id", "Edit request");
+  await resolveDeskEditRequest(id, "rejected");
+  revalidateDesk();
+  return finishDeskMutation(formData, "/staff/home", { ok: true, id });
+}
+
 export async function deleteExpense(formData: FormData) {
   await requireStaffSession();
-  await deleteDeskExpense(required(formData, "id", "Expense"));
+  const expenseId = required(formData, "id", "Expense");
+  await deleteDeskExpense(expenseId);
+  await clearPendingDeskEditRequest("expense", expenseId);
   const returnTo = value(formData, "return-to");
   revalidateDesk();
   return finishDeskMutation(

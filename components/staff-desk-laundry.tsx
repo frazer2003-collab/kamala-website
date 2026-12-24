@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   createLaundryRecord,
   deleteLaundryRecord,
@@ -13,8 +13,13 @@ import {
   DeskQuietForm,
   deskPendingLabel,
 } from "@/components/desk-quiet-form";
+import { StaffDeskEditPending } from "@/components/staff-desk-edit-pending";
 import { StaffDialog } from "@/components/staff-dialog";
 import { useStaffLocale } from "@/components/staff-locale";
+import {
+  pendingDeskEditForRecord,
+  type DeskRecordEditRequest,
+} from "@/lib/desk-edit-requests";
 import {
   DESK_LAUNDRY_CATEGORIES,
   DESK_LAUNDRY_STATUSES,
@@ -64,7 +69,19 @@ function IconDeleteX() {
   );
 }
 
-function LaundryCreateFields({
+function laundryMeasureDefaults(record?: DeskLaundryRecord | null): {
+  category: DeskLaundryCategory;
+  measureType: "kg" | "count";
+} {
+  if (!record) return { category: "laundry", measureType: "kg" };
+  return {
+    category: record.category,
+    measureType: record.count != null && record.grams == null ? "count" : "kg",
+  };
+}
+
+function LaundrySlipFields({
+  idPrefix,
   sheetsOnly,
   categories,
   category,
@@ -74,7 +91,11 @@ function LaundryCreateFields({
   pending,
   locale,
   t,
+  record,
+  submitLabel,
+  requestMode,
 }: {
+  idPrefix: string;
   sheetsOnly: boolean;
   categories: readonly DeskLaundryCategory[];
   category: DeskLaundryCategory;
@@ -84,15 +105,28 @@ function LaundryCreateFields({
   pending: boolean;
   locale: "th" | "en";
   t: (key: string) => string;
+  record?: DeskLaundryRecord | null;
+  submitLabel: string;
+  requestMode?: boolean;
 }) {
   const sheetsMode = sheetsOnly || category === "sheets";
+  const lineQty = new Map(
+    (record?.lines ?? []).map((line) => [line.key, line.quantity]),
+  );
+  const measureDefault =
+    measureType === "count"
+      ? (record?.count ?? "")
+      : record?.grams != null
+        ? record.grams / 1000
+        : "";
 
   return (
     <>
       <div className="field-pair">
-        <label htmlFor="laundry-name">{t("common.name")}</label>
+        <label htmlFor={`${idPrefix}-name`}>{t("common.name")}</label>
         <input
-          id="laundry-name"
+          defaultValue={record?.name ?? ""}
+          id={`${idPrefix}-name`}
           name="name"
           placeholder={t("laundry.placeholder")}
           required
@@ -102,19 +136,19 @@ function LaundryCreateFields({
         <div className="field-pair">
           {sheetsOnly ? (
             <>
-              <label htmlFor="laundry-category">{t("laundry.category")}</label>
+              <label htmlFor={`${idPrefix}-category`}>{t("laundry.category")}</label>
               <input name="category" type="hidden" value="sheets" />
               <input
-                id="laundry-category"
+                id={`${idPrefix}-category`}
                 readOnly
                 value={t("laundry.catSheets")}
               />
             </>
           ) : (
             <>
-              <label htmlFor="laundry-category">{t("laundry.category")}</label>
+              <label htmlFor={`${idPrefix}-category`}>{t("laundry.category")}</label>
               <select
-                id="laundry-category"
+                id={`${idPrefix}-category`}
                 name="category"
                 onChange={(event) => {
                   const next = event.target.value as DeskLaundryCategory;
@@ -135,9 +169,9 @@ function LaundryCreateFields({
         </div>
         {!sheetsMode ? (
           <div className="field-pair">
-            <label htmlFor="laundry-measure-type">{t("laundry.measure")}</label>
+            <label htmlFor={`${idPrefix}-measure-type`}>{t("laundry.measure")}</label>
             <select
-              id="laundry-measure-type"
+              id={`${idPrefix}-measure-type`}
               name="measure-type"
               onChange={(event) =>
                 setMeasureType(event.target.value === "count" ? "count" : "kg")
@@ -158,11 +192,12 @@ function LaundryCreateFields({
           <div className="staff-desk__sheet-lines">
             {DESK_SHEET_ITEMS.map((item) => (
               <div className="staff-desk__sheet-line" key={item.key}>
-                <label htmlFor={`sheet-${item.key}`}>
+                <label htmlFor={`${idPrefix}-sheet-${item.key}`}>
                   {sheetItemLabel(item.key, locale)}
                 </label>
                 <input
-                  id={`sheet-${item.key}`}
+                  defaultValue={lineQty.get(item.key) ?? ""}
+                  id={`${idPrefix}-sheet-${item.key}`}
                   inputMode="numeric"
                   min={0}
                   name={`sheet-${item.key}`}
@@ -175,11 +210,12 @@ function LaundryCreateFields({
         </fieldset>
       ) : (
         <div className="field-pair">
-          <label htmlFor="laundry-measure">
+          <label htmlFor={`${idPrefix}-measure`}>
             {measureType === "kg" ? t("laundry.kilograms") : t("laundry.pieces")}
           </label>
           <input
-            id="laundry-measure"
+            defaultValue={measureDefault}
+            id={`${idPrefix}-measure`}
             inputMode="decimal"
             min={measureType === "kg" ? 0.1 : 1}
             name="measure"
@@ -193,9 +229,12 @@ function LaundryCreateFields({
 
       <div className="staff-desk__field-grid">
         <div className="field-pair">
-          <label htmlFor="laundry-price">{t("laundry.price")}</label>
+          <label htmlFor={`${idPrefix}-price`}>{t("laundry.price")}</label>
           <input
-            id="laundry-price"
+            defaultValue={
+              record ? satangToBaht(record.priceSatang) : undefined
+            }
+            id={`${idPrefix}-price`}
             inputMode="decimal"
             min={0}
             name="price-baht"
@@ -206,10 +245,10 @@ function LaundryCreateFields({
           />
         </div>
         <div className="field-pair">
-          <label htmlFor="laundry-status">{t("common.status")}</label>
+          <label htmlFor={`${idPrefix}-status`}>{t("common.status")}</label>
           <select
-            defaultValue="unpaid"
-            id="laundry-status"
+            defaultValue={record?.status ?? "unpaid"}
+            id={`${idPrefix}-status`}
             name="status"
           >
             {DESK_LAUNDRY_STATUSES.map((status) => (
@@ -222,15 +261,24 @@ function LaundryCreateFields({
       </div>
 
       <div className="field-pair">
-        <label htmlFor="laundry-note">{t("common.note")}</label>
-        <textarea id="laundry-note" name="staff-note" rows={3} />
+        <label htmlFor={`${idPrefix}-note`}>{t("common.note")}</label>
+        <textarea
+          defaultValue={record?.staffNote ?? ""}
+          id={`${idPrefix}-note`}
+          name="staff-note"
+          rows={3}
+        />
       </div>
       <button
-        className="button button--primary"
+        className={record ? "button button--secondary" : "button button--primary"}
         disabled={pending}
         type="submit"
       >
-        {deskPendingLabel(pending, t("laundry.addSlip"), t("common.saving"))}
+        {deskPendingLabel(
+          pending,
+          submitLabel,
+          requestMode ? t("deskEdit.requesting") : t("common.saving"),
+        )}
       </button>
     </>
   );
@@ -241,33 +289,36 @@ export function StaffDeskLaundry({
   sheetsOnly = false,
   returnTo = "/staff/laundry",
   initialOpenId = null,
+  canApplyEdits = true,
+  pendingRequests = [],
 }: {
   records: DeskLaundryRecord[];
   sheetsOnly?: boolean;
   returnTo?: string;
   initialOpenId?: string | null;
+  canApplyEdits?: boolean;
+  pendingRequests?: DeskRecordEditRequest[];
 }) {
   const { t, locale } = useStaffLocale();
+  const initialSelected =
+    records.find((record) => record.id === initialOpenId) ?? null;
+  const initialMeasure = laundryMeasureDefaults(initialSelected);
   const [category, setCategory] = useState<DeskLaundryCategory>(
-    sheetsOnly ? "sheets" : "laundry",
+    sheetsOnly ? "sheets" : initialSelected ? initialMeasure.category : "laundry",
   );
   const [measureType, setMeasureType] = useState<"kg" | "count">(
-    sheetsOnly ? "count" : "kg",
+    sheetsOnly ? "count" : initialSelected ? initialMeasure.measureType : "kg",
   );
   const [selectedId, setSelectedId] = useState<string | null>(initialOpenId);
   const [creating, setCreating] = useState(false);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(
     null,
   );
+  const [requestNotice, setRequestNotice] = useState(false);
   const selected = useMemo(
     () => records.find((record) => record.id === selectedId) ?? null,
     [records, selectedId],
   );
-
-  useEffect(() => {
-    setSelectedId(initialOpenId);
-    if (initialOpenId) setCreating(false);
-  }, [initialOpenId]);
 
   const categories = sheetsOnly
     ? (["sheets"] as const satisfies readonly DeskLaundryCategory[])
@@ -287,6 +338,10 @@ export function StaffDeskLaundry({
     setSelectedId(null);
     setCreating(false);
   }
+
+  const selectedPending = selected
+    ? pendingDeskEditForRecord(pendingRequests, "laundry", selected.id)
+    : null;
 
   const addButton = (
     <button className="button button--primary" onClick={openCreate} type="button">
@@ -314,6 +369,10 @@ export function StaffDeskLaundry({
         </StaffDeskActionsMenu>
       </div>
 
+      {requestNotice ? (
+        <StaffDeskEditPending />
+      ) : null}
+
       <div className="staff-desk__panel staff-desk__panel--fill">
         {visibleRecords.length ? (
           <div className="staff-desk__table-wrap staff-desk__table-wrap--fill">
@@ -339,12 +398,25 @@ export function StaffDeskLaundry({
                       <button
                         className="staff-desk__row-open"
                         onClick={() => {
+                          const next = laundryMeasureDefaults(record);
                           setCreating(false);
                           setSelectedId(record.id);
+                          setCategory(sheetsOnly ? "sheets" : next.category);
+                          setMeasureType(sheetsOnly ? "count" : next.measureType);
                         }}
                         type="button"
                       >
                         <strong>{record.name}</strong>
+                        {pendingDeskEditForRecord(
+                          pendingRequests,
+                          "laundry",
+                          record.id,
+                        ) ? (
+                          <small className="staff-desk__muted">
+                            {" "}
+                            · {t("deskEdit.awaitingShort")}
+                          </small>
+                        ) : null}
                       </button>
                     </td>
                     <td>{laundryCategoryLabel(record.category, t)}</td>
@@ -540,15 +612,17 @@ export function StaffDeskLaundry({
             {(pending) => (
               <>
                 <input name="return-to" type="hidden" value={returnTo} />
-                <LaundryCreateFields
+                <LaundrySlipFields
                   categories={categories}
                   category={category}
+                  idPrefix="laundry"
                   locale={locale}
                   measureType={measureType}
                   pending={pending}
                   setCategory={setCategory}
                   setMeasureType={setMeasureType}
                   sheetsOnly={sheetsOnly}
+                  submitLabel={t("laundry.addSlip")}
                   t={t}
                 />
               </>
@@ -558,33 +632,27 @@ export function StaffDeskLaundry({
           <DeskQuietForm
             action={updateLaundryRecord}
             className="staff-desk__form staff-desk__form--dialog"
-            onSuccess={closeDialog}
+            key={selected.id}
+            onSuccess={(result) => {
+              if (result && "requested" in result && result.requested) {
+                setRequestNotice(true);
+              }
+              closeDialog();
+            }}
           >
             {(pending) => (
               <>
                 <input name="id" type="hidden" value={selected.id} />
                 <input name="return-to" type="hidden" value={returnTo} />
-                <input name="name" type="hidden" value={selected.name} />
-                <input name="category" type="hidden" value={selected.category} />
-                <input name="grams" type="hidden" value={selected.grams ?? ""} />
-                <input name="count" type="hidden" value={selected.count ?? ""} />
-                {selected.lines.map((line) => (
-                  <input
-                    key={line.key}
-                    name={`sheet-${line.key}`}
-                    type="hidden"
-                    value={line.quantity}
-                  />
-                ))}
+                {selectedPending ? (
+                  <StaffDeskEditPending requestedBy={selectedPending.requestedBy} />
+                ) : requestNotice ? (
+                  <StaffDeskEditPending />
+                ) : null}
+                {!canApplyEdits ? (
+                  <p className="staff-desk__hint">{t("deskEdit.deskHint")}</p>
+                ) : null}
                 <dl className="staff-desk__details">
-                  <div>
-                    <dt>{t("laundry.category")}</dt>
-                    <dd>{laundryCategoryLabel(selected.category, t)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("laundry.measure")}</dt>
-                    <dd>{formatLaundryMeasure(selected, locale)}</dd>
-                  </div>
                   <div>
                     <dt>{t("laundry.sent")}</dt>
                     <dd>{dateTime(selected.recordedAt, locale)}</dd>
@@ -598,51 +666,23 @@ export function StaffDeskLaundry({
                     </dd>
                   </div>
                 </dl>
-                <div className="staff-desk__field-grid">
-                  <div className="field-pair">
-                    <label htmlFor="slip-price">{t("laundry.price")}</label>
-                    <input
-                      defaultValue={satangToBaht(selected.priceSatang)}
-                      id="slip-price"
-                      inputMode="decimal"
-                      min={0}
-                      name="price-baht"
-                      required
-                      step="0.01"
-                      type="number"
-                    />
-                  </div>
-                  <div className="field-pair">
-                    <label htmlFor="slip-status">{t("laundry.updateStatus")}</label>
-                    <select
-                      defaultValue={selected.status}
-                      id="slip-status"
-                      name="status"
-                    >
-                      {DESK_LAUNDRY_STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {laundryStatusLabel(status, t)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="field-pair">
-                  <label htmlFor="slip-note">{t("common.note")}</label>
-                  <textarea
-                    defaultValue={selected.staffNote ?? ""}
-                    id="slip-note"
-                    name="staff-note"
-                    rows={3}
-                  />
-                </div>
-                <button
-                  className="button button--secondary"
-                  disabled={pending}
-                  type="submit"
-                >
-                  {deskPendingLabel(pending, t("common.save"), t("common.saving"))}
-                </button>
+                <LaundrySlipFields
+                  categories={categories}
+                  category={category}
+                  idPrefix="slip"
+                  locale={locale}
+                  measureType={measureType}
+                  pending={pending}
+                  record={selected}
+                  setCategory={setCategory}
+                  setMeasureType={setMeasureType}
+                  sheetsOnly={sheetsOnly}
+                  requestMode={!canApplyEdits}
+                  submitLabel={
+                    canApplyEdits ? t("common.save") : t("deskEdit.requestChange")
+                  }
+                  t={t}
+                />
               </>
             )}
           </DeskQuietForm>

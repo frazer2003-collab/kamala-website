@@ -160,6 +160,16 @@ export async function requireStaffSessionDetails(): Promise<StaffSession> {
     return session;
   }
 
+  if (session.subject === "desk") {
+    const { isDeskLocalMock } = await import("@/lib/desk-local-mock");
+    if (isDeskLocalMock()) {
+      return {
+        subject: "desk",
+        calendarAccess: "read_write",
+      };
+    }
+  }
+
   const entry = await getStaffNotificationEmailByAddress(session.subject);
   if (!entry) {
     await clearStaffSessionCookie();
@@ -174,6 +184,11 @@ export async function requireStaffSessionDetails(): Promise<StaffSession> {
 
 export function staffCanWriteCalendar(session: StaffSession | null | undefined) {
   return session?.calendarAccess === "read_write";
+}
+
+/** Shared admin username login. Desk email logins are not admin. */
+export function staffIsAdmin(session: StaffSession | null | undefined) {
+  return session?.subject === "admin";
 }
 
 export async function requireStaffCalendarWrite() {
