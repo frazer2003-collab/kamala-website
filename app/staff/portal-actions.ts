@@ -14,17 +14,20 @@ export async function loginDeskPortal(formData: FormData) {
     throw new Error("Staff auth is not configured.");
   }
   const kindRaw = String(formData.get("portal") ?? "").trim();
-  const kind: DeskPortalKind = kindRaw === "laundry" ? "laundry" : "bills";
+  if (kindRaw !== "laundry") {
+    redirect("/staff/portal/login?portal=laundry");
+  }
+  const kind: DeskPortalKind = "laundry";
   const passcode = String(formData.get("passcode") ?? "");
   if (!verifyDeskPortalPasscode(kind, passcode)) {
-    redirect(`/staff/portal/login?portal=${kind}&error=passcode`);
+    redirect("/staff/portal/login?portal=laundry&error=passcode");
   }
   await setDeskPortalCookie(kind);
   const next = String(formData.get("next") ?? "").trim();
-  if (next.startsWith(`/staff/portal/${kind}`)) {
+  if (next.startsWith("/staff/portal/laundry")) {
     redirect(next);
   }
-  redirect(kind === "laundry" ? "/staff/portal/laundry" : "/staff/portal/bills");
+  redirect("/staff/portal/laundry");
 }
 
 export async function logoutDeskPortal() {

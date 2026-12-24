@@ -24,8 +24,6 @@ export function isDeskPortalLoginPath(pathname: string) {
 export function isDeskPortalProtectedPath(pathname: string) {
   const path = pathname.split("?")[0] ?? pathname;
   return (
-    path === "/staff/portal/bills" ||
-    path.startsWith("/staff/portal/bills/") ||
     path === "/staff/portal/laundry" ||
     path.startsWith("/staff/portal/laundry/")
   );
@@ -33,11 +31,8 @@ export function isDeskPortalProtectedPath(pathname: string) {
 
 export function deskPortalKindForPath(
   pathname: string,
-): "bills" | "laundry" | null {
+): "laundry" | null {
   const path = pathname.split("?")[0] ?? pathname;
-  if (path === "/staff/portal/bills" || path.startsWith("/staff/portal/bills/")) {
-    return "bills";
-  }
   if (path === "/staff/portal/laundry" || path.startsWith("/staff/portal/laundry/")) {
     return "laundry";
   }

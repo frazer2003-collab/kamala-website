@@ -20,6 +20,20 @@ export function GuestLocaleProvider({
     if (persist) {
       writeGuestLocaleCookie(locale);
     }
+
+    if (window.location.pathname !== "/") {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("lang") || params.has("arrival") || params.has("departure")) {
+      return;
+    }
+
+    params.delete("lang");
+    const query = params.toString();
+    const next = `${query ? `/?${query}` : "/"}${window.location.hash}`;
+    window.history.replaceState(null, "", next);
   }, [locale, persist]);
 
   return <GuestLocaleContext.Provider value={locale}>{children}</GuestLocaleContext.Provider>;
