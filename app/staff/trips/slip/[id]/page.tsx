@@ -87,6 +87,10 @@ export default async function TripSlipPage({
             <dd>{formatSatang(sale.amountSatang)}</dd>
           </div>
           <div>
+            <dt>Status</dt>
+            <dd>{sale.paidStatus === "paid" ? "Paid" : "Unpaid"}</dd>
+          </div>
+          <div>
             <dt>Payment</dt>
             <dd>{paymentLabel(sale.paymentStatus)}</dd>
           </div>
