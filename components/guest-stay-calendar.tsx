@@ -23,7 +23,6 @@ import {
 } from "@/lib/guest-calendar-day";
 import {
   guestCalendarMonthWindow,
-  listGuestCalendarMonths,
   type GuestCalendarMonth,
 } from "@/lib/guest-calendar-month";
 import type { GuestNightStatus } from "@/lib/guest-night-availability-shared";
@@ -63,6 +62,10 @@ type GuestStayCalendarProps = {
   monthFirst?: boolean;
   chosenMonth?: GuestCalendarMonth | null;
   onChooseMonth?: (month: GuestCalendarMonth | null) => void;
+  pickerYear?: number;
+  onPickerYearChange?: (year: number) => void;
+  /** Skip the open animation when this picker replaces the instant opening shell. */
+  skipEnterAnimation?: boolean;
 };
 
 const DEFAULT_AVAILABILITY_URL = "/api/guest/night-availability";
@@ -136,6 +139,9 @@ export function GuestStayCalendar({
   monthFirst = false,
   chosenMonth = null,
   onChooseMonth,
+  pickerYear: pickerYearProp,
+  onPickerYearChange,
+  skipEnterAnimation = false,
 }: GuestStayCalendarProps) {
   const locale = useGuestLocale();
   const resolvedFullHint = fullHint ?? guestCopy(locale, "fullHint");
@@ -158,10 +164,18 @@ export function GuestStayCalendar({
   >("loading");
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const mounted = typeof document !== "undefined";
-  const months = useMemo(() => listGuestCalendarMonths(todayIso), [todayIso]);
   const choosingMonth = monthFirst && !chosenMonth;
   const visible = monthFirst && chosenMonth ? chosenMonth : localVisible;
   const displayLoadStatus = choosingMonth ? "idle" : loadStatus;
+  const [localPickerYear, setLocalPickerYear] = useState(
+    chosenMonth?.year ?? Number(todayIso.slice(0, 4)),
+  );
+  const pickerYear = pickerYearProp ?? localPickerYear;
+
+  function setPickerYear(year: number) {
+    setLocalPickerYear(year);
+    onPickerYearChange?.(year);
+  }
 
   useLayoutEffect(() => {
     onReady?.();
@@ -262,6 +276,7 @@ export function GuestStayCalendar({
 
   function chooseMonth(next: GuestCalendarMonth) {
     setLocalVisible(next);
+    setPickerYear(next.year);
     setLoadStatus("loading");
     setStatusNote(null);
     onChooseMonth?.(next);
@@ -269,6 +284,7 @@ export function GuestStayCalendar({
 
   function showMonthList() {
     setStatusNote(null);
+    setPickerYear(visible.year);
     onChooseMonth?.(null);
   }
 
@@ -376,7 +392,9 @@ export function GuestStayCalendar({
   }
 
   return createPortal(
-    <div className="guest-stay-cal">
+    <div
+      className={`guest-stay-cal${skipEnterAnimation ? " guest-stay-cal--settled" : ""}`}
+    >
       <button
         aria-label={guestCopy(locale, "closeCalendar")}
         className="guest-stay-cal__backdrop"
@@ -431,9 +449,10 @@ export function GuestStayCalendar({
         {choosingMonth ? (
           <GuestStayMonthList
             locale={locale}
-            months={months}
             onChoose={chooseMonth}
+            onYearChange={setPickerYear}
             todayIso={todayIso}
+            year={pickerYear}
           />
         ) : (
           <>

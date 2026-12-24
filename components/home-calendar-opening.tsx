@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { GuestStayMonthList } from "@/components/guest-stay-month-list";
 import { useGuestLocale } from "@/components/guest-locale-provider";
@@ -10,10 +10,7 @@ import {
   buildCalendarDays,
   formatCalendarMonthLabel,
 } from "@/lib/calendar";
-import {
-  listGuestCalendarMonths,
-  type GuestCalendarMonth,
-} from "@/lib/guest-calendar-month";
+import type { GuestCalendarMonth } from "@/lib/guest-calendar-month";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
 
 function formatStayDate(iso: string, locale: "en" | "th") {
@@ -32,6 +29,8 @@ type HomeCalendarOpeningProps = {
   todayIso: string;
   chosenMonth: GuestCalendarMonth | null;
   onChooseMonth: (month: GuestCalendarMonth | null) => void;
+  pickerYear: number;
+  onPickerYearChange: (year: number) => void;
 };
 
 /** Shown the moment the home date picker opens, before its script is ready. */
@@ -44,12 +43,13 @@ export function HomeCalendarOpening({
   todayIso,
   chosenMonth,
   onChooseMonth,
+  pickerYear,
+  onPickerYearChange,
 }: HomeCalendarOpeningProps) {
   const locale = useGuestLocale();
   const titleId = useId();
   const hintId = useId();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const months = useMemo(() => listGuestCalendarMonths(todayIso), [todayIso]);
   const choosingMonth = !chosenMonth;
   const year = chosenMonth?.year ?? Number(todayIso.slice(0, 4));
   const month = chosenMonth?.month ?? Number(todayIso.slice(5, 7));
@@ -119,9 +119,10 @@ export function HomeCalendarOpening({
         {choosingMonth ? (
           <GuestStayMonthList
             locale={locale}
-            months={months}
             onChoose={onChooseMonth}
+            onYearChange={onPickerYearChange}
             todayIso={todayIso}
+            year={pickerYear}
           />
         ) : (
           <>

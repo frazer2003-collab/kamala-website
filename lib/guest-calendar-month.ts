@@ -87,3 +87,36 @@ export function listGuestCalendarMonths(
 
   return months;
 }
+
+/** All twelve months of a calendar year, January through December. */
+export function listGuestCalendarYearMonths(year: number): GuestCalendarMonth[] {
+  return Array.from({ length: 12 }, (_, index) => ({
+    year,
+    month: index + 1,
+  }));
+}
+
+/** Years the month picker may show: this year, next year, and any horizon year. */
+export function guestCalendarYearBounds(
+  todayIso: string,
+  maxDays: number = GUEST_NIGHT_AVAILABILITY_MAX_DAYS,
+) {
+  const todayYear = Number(todayIso.slice(0, 4));
+  const latestYear = Number(addIsoDays(todayIso, maxDays - 1).slice(0, 4));
+  return {
+    minYear: todayYear,
+    maxYear: Math.max(todayYear + 1, latestYear),
+  };
+}
+
+/** A month is choosable when any of its nights fall inside the booking window. */
+export function guestCalendarMonthIsSelectable(
+  entry: GuestCalendarMonth,
+  todayIso: string,
+  maxDays: number = GUEST_NIGHT_AVAILABILITY_MAX_DAYS,
+) {
+  const latestIso = addIsoDays(todayIso, maxDays - 1);
+  const start = `${monthKey(entry.year, entry.month)}-01`;
+  const end = endOfMonthIso(entry.year, entry.month);
+  return end >= todayIso && start <= latestIso;
+}

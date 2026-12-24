@@ -17,8 +17,11 @@ export function GuestLanguageGate({
   path,
   search = "",
 }: GuestLanguageGateProps) {
-  function choose(locale: Locale) {
+  function choose(locale: Locale, href: string) {
     writeGuestLocaleCookie(locale);
+    if (href === "/") {
+      window.location.assign("/");
+    }
   }
 
   return (
@@ -48,7 +51,13 @@ export function GuestLanguageGate({
             href={languageChoiceHref(path, search, "en")}
             hrefLang="en"
             lang="en"
-            onClick={() => choose("en")}
+            onClick={(event) => {
+              const href = languageChoiceHref(path, search, "en");
+              choose("en", href);
+              if (href === "/") {
+                event.preventDefault();
+              }
+            }}
           >
             English
           </a>
@@ -57,7 +66,13 @@ export function GuestLanguageGate({
             href={languageChoiceHref(path, search, "th")}
             hrefLang="th"
             lang="th"
-            onClick={() => choose("th")}
+            onClick={(event) => {
+              const href = languageChoiceHref(path, search, "th");
+              choose("th", href);
+              if (href === "/") {
+                event.preventDefault();
+              }
+            }}
           >
             ไทย
           </a>

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  guestCalendarMonthIsSelectable,
   guestCalendarMonthWindow,
+  guestCalendarYearBounds,
   listGuestCalendarMonths,
+  listGuestCalendarYearMonths,
 } from "./guest-calendar-month";
 
 test("month-first window covers only the chosen month", () => {
@@ -49,6 +52,47 @@ test("the month list runs from this month through the booking horizon", () => {
   assert.ok(months.length <= 5);
   assert.equal(
     months.some((entry) => entry.year === 2026 && entry.month === 11),
+    false,
+  );
+});
+
+test("a year grid always lists all twelve months", () => {
+  assert.deepEqual(
+    listGuestCalendarYearMonths(2027).map((entry) => entry.month),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  );
+  assert.equal(
+    listGuestCalendarYearMonths(2027).every((entry) => entry.year === 2027),
+    true,
+  );
+});
+
+test("guests can open this year and the next year from the month picker", () => {
+  assert.deepEqual(guestCalendarYearBounds("2026-12-24"), {
+    minYear: 2026,
+    maxYear: 2027,
+  });
+  assert.deepEqual(guestCalendarYearBounds("2026-01-10"), {
+    minYear: 2026,
+    maxYear: 2027,
+  });
+});
+
+test("only months that overlap the booking window can be chosen", () => {
+  assert.equal(
+    guestCalendarMonthIsSelectable({ year: 2026, month: 11 }, "2026-12-24"),
+    false,
+  );
+  assert.equal(
+    guestCalendarMonthIsSelectable({ year: 2026, month: 12 }, "2026-12-24"),
+    true,
+  );
+  assert.equal(
+    guestCalendarMonthIsSelectable({ year: 2027, month: 3 }, "2026-12-24"),
+    true,
+  );
+  assert.equal(
+    guestCalendarMonthIsSelectable({ year: 2027, month: 4 }, "2026-12-24"),
     false,
   );
 });
