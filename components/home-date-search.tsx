@@ -38,7 +38,7 @@ type HomeDateSearchProps = {
   arrival?: string;
   departure?: string;
   dateError?: boolean;
-  closedMonths?: readonly string[];
+  openMonths?: readonly string[];
 };
 
 function addIsoDays(iso: string, days: number) {
@@ -98,7 +98,7 @@ export function HomeDateSearch({
   arrival,
   departure,
   dateError = false,
-  closedMonths = [],
+  openMonths = [],
 }: HomeDateSearchProps) {
   const locale = useGuestLocale();
   const router = useRouter();
@@ -296,7 +296,7 @@ export function HomeDateSearch({
         <HomeCalendarOpening
           arrival={arrivalValue}
           chosenMonth={chosenMonth}
-          closedMonths={closedMonths}
+          openMonths={openMonths}
           departure={departureValue}
           focus={calendarFocus}
           onChooseMonth={setChosenMonth}
@@ -312,7 +312,7 @@ export function HomeDateSearch({
         <GuestStayCalendar
           arrival={arrivalValue}
           chosenMonth={chosenMonth}
-          closedMonths={closedMonths}
+          openMonths={openMonths}
           departure={departureValue}
           focus={calendarFocus}
           monthFirst

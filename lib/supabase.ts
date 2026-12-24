@@ -212,8 +212,12 @@ export type PropertySettingsRow = {
   hero_image_url: string | null;
   hero_image_storage_path: string | null;
   show_room_photos_on_gallery?: boolean | null;
-  /** YYYY-MM months staff closed for guest home bookings. Empty = all open. */
+  /** YYYY-MM months staff closed before open-month storage. Used only for the one-time seed. */
   guest_closed_booking_months?: string[] | null;
+  /** YYYY-MM months guests may book. Missing months stay closed. */
+  guest_open_booking_months?: string[] | null;
+  /** True after the April 2027 start state has been stored. */
+  guest_booking_open_months_ready?: boolean | null;
   updated_at: string;
 };
 

@@ -208,19 +208,19 @@ describe("parseStayDates", () => {
     assert.equal(parsed?.departure, tomorrow);
   });
 
-  it("accepts a stay that starts on the last night of next year", () => {
+  it("accepts a stay that starts on the last night of the year four years ahead", () => {
     const today = getPropertyTodayIso();
-    const lastNight = `${Number(today.slice(0, 4)) + 1}-12-31`;
-    const checkout = `${Number(today.slice(0, 4)) + 2}-01-01`;
+    const lastNight = `${Number(today.slice(0, 4)) + 4}-12-31`;
+    const checkout = `${Number(today.slice(0, 4)) + 5}-01-01`;
     const parsed = parseStayDates(lastNight, checkout);
     assert.ok(parsed);
     assert.equal(parsed?.arrival, lastNight);
   });
 
-  it("rejects arrivals after 31 December of next year", () => {
+  it("rejects arrivals after 31 December of the year four years ahead", () => {
     const today = getPropertyTodayIso();
-    const tooLate = `${Number(today.slice(0, 4)) + 2}-01-01`;
-    const checkout = `${Number(today.slice(0, 4)) + 2}-01-02`;
+    const tooLate = `${Number(today.slice(0, 4)) + 5}-01-01`;
+    const checkout = `${Number(today.slice(0, 4)) + 5}-01-02`;
     assert.equal(parseStayDates(tooLate, checkout), null);
   });
 });

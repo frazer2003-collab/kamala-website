@@ -15,6 +15,7 @@ Run once in the SQL editor when upgrading an older database that still has iCal 
 
 - `migrate-remove-ical.sql` — drops `room_ical_feeds`, export tokens, and `ical_feed_id` / `ical_uid`
 - `migrate-guest-closed-booking-months.sql` — adds `property_settings.guest_closed_booking_months` for Staff → Availability
+- `migrate-guest-open-booking-months.sql` — stores open months, defaults later months to closed, and opens months through April 2027 once
 
 ## Diagnostics
 

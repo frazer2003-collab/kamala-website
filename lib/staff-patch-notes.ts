@@ -18,6 +18,23 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-25-availability-four-years",
+    date: "2026-12-25",
+    title: "Availability reaches four years ahead",
+    summary:
+      "Availability now covers this year through four years ahead. Months start closed, and months through April 2027 stay open for this start.",
+    image: {
+      src: "/staff/patch-notes/availability-four-years.jpg",
+      alt: "Staff Availability calendars from 2026 through 2028, with April 2027 open and later months closed",
+    },
+    changes: [
+      "Availability lists every year from this year through four years ahead.",
+      "Months start closed. Tap a month to open or close it for guests.",
+      "For this start, months through April 2027 are open unless staff already closed them. Later months are closed.",
+      "The guest home date picker only offers months that are open.",
+    ],
+  },
+  {
     id: "2026-12-24-reservations-preview-slip",
     date: "2026-12-24",
     title: "Preview a stay receipt from each reservation",
