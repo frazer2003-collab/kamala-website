@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { loadStaffReservationManage } from "@/app/reservation-manage-actions";
 import { StaffDialog } from "@/components/staff-dialog";
 import { StaffReservationManage } from "@/components/staff-reservation-manage";
+import { StaffReservationSlipLink } from "@/components/staff-reservation-slip-link";
 import { useStaffLocale } from "@/components/staff-locale";
 import type { StaffReservationManageDetail } from "@/lib/staff-reservation-manage-types";
 import {
@@ -492,6 +493,9 @@ export function StaffDeskReservations({
                       </th>
                     );
                   })}
+                  <th scope="col">
+                    <span className="sr-only">{t("common.actions")}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -575,6 +579,15 @@ export function StaffDeskReservations({
                         {ledgerStatusLabel(row.ledgerStatus)}
                       </span>
                     </td>
+                    <td>
+                      <StaffReservationSlipLink
+                        id={row.databaseId}
+                        kind={row.kind}
+                        stopRowClick
+                      >
+                        {t("reservations.preview")}
+                      </StaffReservationSlipLink>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -629,13 +642,22 @@ export function StaffDeskReservations({
         wide
         footer={
           selected ? (
-            <Link
-              className="button button--quiet"
-              href={selected.href}
-              prefetch={false}
-            >
-              {t("reservations.openCalendar")}
-            </Link>
+            <div className="staff-desk__dialog-actions">
+              <StaffReservationSlipLink
+                className="button button--secondary"
+                id={selected.databaseId}
+                kind={selected.kind}
+              >
+                {t("reservations.preview")}
+              </StaffReservationSlipLink>
+              <Link
+                className="button button--quiet"
+                href={selected.href}
+                prefetch={false}
+              >
+                {t("reservations.openCalendar")}
+              </Link>
+            </div>
           ) : null
         }
       >

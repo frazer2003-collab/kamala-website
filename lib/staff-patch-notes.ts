@@ -18,6 +18,23 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-24-reservations-preview-slip",
+    date: "2026-12-24",
+    title: "Preview a stay receipt from each reservation",
+    summary:
+      "Each reservation has Preview, which opens a stay receipt from the saved guest, dates, room, and payment. Download PDF if the guest wants a copy.",
+    image: {
+      src: "/staff/patch-notes/reservations-preview-slip.jpg",
+      alt: "All reservations list with a Preview button on each stay",
+    },
+    changes: [
+      "Preview on All reservations opens that stay’s receipt in a new tab.",
+      "The same Preview is on the reservation dialog and on the calendar stay.",
+      "The receipt uses the guest, dates, room, and payment already saved on the reservation.",
+      "Download PDF saves that receipt as a file the guest can keep.",
+    ],
+  },
+  {
     id: "2026-12-24-expenses-under-desk",
     date: "2026-12-24",
     title: "Expenses is under Desk",

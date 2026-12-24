@@ -11,14 +11,15 @@ describe("staff patch notes", () => {
     assert.ok(STAFF_PATCH_NOTES.length > 0);
     const latest = getLatestStaffPatchNote();
     assert.equal(latest, STAFF_PATCH_NOTES[0]);
-    assert.equal(latest?.id, "2026-12-24-expenses-under-desk");
-    assert.equal(STAFF_PATCH_NOTES[1]?.id, "2026-12-24-laundry-paid-delete");
-    assert.equal(STAFF_PATCH_NOTES[2]?.id, "2026-12-24-guest-codes");
-    assert.equal(STAFF_PATCH_NOTES[3]?.id, "2026-12-24-editable-desk-records");
-    assert.equal(STAFF_PATCH_NOTES[4]?.id, "2026-12-24-availability-months");
-    assert.equal(STAFF_PATCH_NOTES[5]?.id, "2026-12-24-reservations-open-calendar");
-    assert.equal(STAFF_PATCH_NOTES[6]?.id, "2026-12-24-finance-module-summaries");
-    assert.equal(STAFF_PATCH_NOTES[7]?.id, "2026-12-24-staff-home-guest-logo");
+    assert.equal(latest?.id, "2026-12-24-reservations-preview-slip");
+    assert.equal(STAFF_PATCH_NOTES[1]?.id, "2026-12-24-expenses-under-desk");
+    assert.equal(STAFF_PATCH_NOTES[2]?.id, "2026-12-24-laundry-paid-delete");
+    assert.equal(STAFF_PATCH_NOTES[3]?.id, "2026-12-24-guest-codes");
+    assert.equal(STAFF_PATCH_NOTES[4]?.id, "2026-12-24-editable-desk-records");
+    assert.equal(STAFF_PATCH_NOTES[5]?.id, "2026-12-24-availability-months");
+    assert.equal(STAFF_PATCH_NOTES[6]?.id, "2026-12-24-reservations-open-calendar");
+    assert.equal(STAFF_PATCH_NOTES[7]?.id, "2026-12-24-finance-module-summaries");
+    assert.equal(STAFF_PATCH_NOTES[8]?.id, "2026-12-24-staff-home-guest-logo");
     assert.ok(latest?.summary);
     assert.ok((latest?.changes.length ?? 0) > 0);
     for (const note of STAFF_PATCH_NOTES) {
