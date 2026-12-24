@@ -18,6 +18,23 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-25-reservations-email-slip",
+    date: "2026-12-25",
+    title: "Email a stay receipt to the guest",
+    summary:
+      "On a stay receipt preview, Email sends that same receipt to the guest email saved on the reservation.",
+    image: {
+      src: "/staff/patch-notes/reservations-email-slip.jpg",
+      alt: "Stay receipt preview with Download PDF and Email buttons",
+    },
+    changes: [
+      "Email sits next to Download PDF on the stay receipt preview.",
+      "The email uses the guest, dates, room, door number, and payment already saved on the reservation.",
+      "Channel stays still say that no selling price is stored in Kamala.",
+      "If the stay has no guest email, Email does not send and says why.",
+    ],
+  },
+  {
     id: "2026-12-24-reservations-preview-slip",
     date: "2026-12-24",
     title: "Preview a stay receipt from each reservation",
