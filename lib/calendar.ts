@@ -25,8 +25,12 @@ export function shiftCalendarMonth(year: number, month: number, delta: number) {
   return { year: date.getFullYear(), month: date.getMonth() + 1 };
 }
 
-export function formatCalendarMonthLabel(year: number, month: number) {
-  return new Intl.DateTimeFormat("en", {
+export function formatCalendarMonthLabel(
+  year: number,
+  month: number,
+  locale: "en" | "th" = "en",
+) {
+  return new Intl.DateTimeFormat(locale === "th" ? "th" : "en", {
     month: "long",
     year: "numeric",
   }).format(new Date(year, month - 1, 1));

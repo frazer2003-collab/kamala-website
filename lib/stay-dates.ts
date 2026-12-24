@@ -167,8 +167,12 @@ export function buildHomeStaySearchParams(input: {
   return params.toString();
 }
 
-export function formatStayDateRange(arrival: string, departure: string) {
-  const formatter = new Intl.DateTimeFormat("en", {
+export function formatStayDateRange(
+  arrival: string,
+  departure: string,
+  locale: "en" | "th" = "en",
+) {
+  const formatter = new Intl.DateTimeFormat(locale === "th" ? "th" : "en", {
     month: "short",
     day: "numeric",
     year: "numeric",

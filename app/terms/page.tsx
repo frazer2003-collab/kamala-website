@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
+import { readGuestLanguage } from "@/lib/guest-locale";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 import { getPropertySettings } from "@/lib/property-settings";
 import { buildGuestPageMetadata } from "@/lib/site-metadata";
 
@@ -18,26 +21,44 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function TermsPage() {
+export default async function TermsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}) {
+  const { lang } = await searchParams;
+  const { locale, explicit } = await readGuestLanguage(lang);
   const settings = await getPropertySettings();
+  const search = lang ? `lang=${lang}` : "";
 
   return (
-    <main className="guest-site site-shell">
-      <GuestTopbar settings={settings} tone="on-dark" />
+    <main className="guest-site site-shell" lang={locale}>
+      <GuestPageFrame
+        explicit={explicit}
+        locale={locale}
+        path="/terms"
+        propertyName={settings.propertyName}
+        search={search}
+      >
+      <GuestTopbar locale={locale} path="/terms" search={search} settings={settings} tone="on-dark" />
 
       <section className="section legal-page">
-        <p className="section-note">Terms</p>
-        <h1>Booking terms</h1>
+        <p className="section-note">{guestCopy(locale, "termsNote")}</p>
+        <h1>{guestCopy(locale, "termsTitle")}</h1>
         <p>{settings.termsSummary}</p>
         <p>
-          Check-in: {settings.checkInFrom} to {settings.checkInUntil}. Quiet hours
-          from {settings.quietHours}.
+          {guestCopyReplace(locale, "termsTimes", {
+            from: settings.checkInFrom,
+            until: settings.checkInUntil,
+            quiet: settings.quietHours,
+          })}
         </p>
         <Link className="button button--secondary" href="/">
-          Back to home
+          {guestCopy(locale, "backToHome")}
         </Link>
       </section>
-      <SiteFooter settings={settings} />
+      <SiteFooter locale={locale} settings={settings} />
+      </GuestPageFrame>
     </main>
   );
 }

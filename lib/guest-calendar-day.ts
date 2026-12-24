@@ -28,21 +28,25 @@ export function guestCalendarStatusHint({
   picking,
   fullHint,
   departureHint,
+  loadingHint = "Checking which nights are full…",
+  unavailableHint = "Could not check which nights are full. You can still choose dates.",
 }: {
   statusNote: string | null;
   loadStatus: GuestCalendarLoadStatus;
   picking: "arrival" | "departure";
   fullHint: string;
   departureHint: string;
+  loadingHint?: string;
+  unavailableHint?: string;
 }) {
   if (statusNote) {
     return statusNote;
   }
   if (loadStatus === "loading") {
-    return "Checking which nights are full…";
+    return loadingHint;
   }
   if (loadStatus === "verify-failed") {
-    return "Could not check which nights are full. You can still choose dates.";
+    return unavailableHint;
   }
   return picking === "arrival" ? fullHint : departureHint;
 }

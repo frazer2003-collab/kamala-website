@@ -2,17 +2,17 @@
 
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useGuestLocale } from "@/components/guest-locale-provider";
 import "@/app/guest-stay-calendar.css";
+import { guestCopy, guestWeekdays } from "@/lib/guest-site-copy";
 import {
   buildCalendarDays,
   formatCalendarMonthLabel,
 } from "@/lib/calendar";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
 
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
-function formatStayDate(iso: string) {
-  return new Intl.DateTimeFormat("en", {
+function formatStayDate(iso: string, locale: "en" | "th") {
+  return new Intl.DateTimeFormat(locale === "th" ? "th" : "en", {
     month: "short",
     day: "numeric",
   }).format(new Date(`${iso}T00:00:00`));
@@ -36,6 +36,7 @@ export function HomeCalendarOpening({
   onConfirm,
   todayIso,
 }: HomeCalendarOpeningProps) {
+  const locale = useGuestLocale();
   const titleId = useId();
   const hintId = useId();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -65,7 +66,7 @@ export function HomeCalendarOpening({
   return createPortal(
     <div className="guest-stay-cal">
       <button
-        aria-label="Close calendar"
+        aria-label={guestCopy(locale, "closeCalendar")}
         className="guest-stay-cal__backdrop"
         onClick={onClose}
         type="button"
@@ -82,14 +83,16 @@ export function HomeCalendarOpening({
         <header className="guest-stay-cal__header">
           <div className="guest-stay-cal__heading">
             <h2 id={titleId}>
-              {focus === "arrival" ? "Select check-in" : "Select check-out"}
+              {focus === "arrival"
+                ? guestCopy(locale, "selectCheckIn")
+                : guestCopy(locale, "selectCheckOut")}
             </h2>
             <p className="guest-stay-cal__hint" id={hintId} role="status">
-              Checking which nights are full…
+              {guestCopy(locale, "checkingNights")}
             </p>
           </div>
           <button
-            aria-label="Close"
+            aria-label={guestCopy(locale, "close")}
             className="guest-stay-cal__close button button--quiet"
             onClick={onClose}
             ref={closeButtonRef}
@@ -101,7 +104,7 @@ export function HomeCalendarOpening({
 
         <div className="guest-stay-cal__month-nav">
           <button
-            aria-label="Previous month"
+            aria-label={guestCopy(locale, "previousMonth")}
             className="guest-stay-cal__nav-btn"
             disabled
             type="button"
@@ -109,10 +112,10 @@ export function HomeCalendarOpening({
             ‹
           </button>
           <p className="guest-stay-cal__month-label">
-            {formatCalendarMonthLabel(year, month)}
+            {formatCalendarMonthLabel(year, month, locale)}
           </p>
           <button
-            aria-label="Next month"
+            aria-label={guestCopy(locale, "nextMonth")}
             className="guest-stay-cal__nav-btn"
             disabled
             type="button"
@@ -122,13 +125,13 @@ export function HomeCalendarOpening({
         </div>
 
         <div className="guest-stay-cal__weekdays" aria-hidden="true">
-          {WEEKDAYS.map((day) => (
+          {guestWeekdays(locale).map((day) => (
             <span key={day}>{day}</span>
           ))}
         </div>
 
         <div
-          aria-label={formatCalendarMonthLabel(year, month)}
+          aria-label={formatCalendarMonthLabel(year, month, locale)}
           className="guest-stay-cal__grid"
           role="grid"
         >
@@ -159,7 +162,7 @@ export function HomeCalendarOpening({
                 aria-disabled="true"
                 aria-label={
                   pending
-                    ? `${day.date.getDate()}, checking availability`
+                    ? `${day.date.getDate()}, ${guestCopy(locale, "checkingAvailability")}`
                     : String(day.date.getDate())
                 }
                 className={className}
@@ -183,8 +186,8 @@ export function HomeCalendarOpening({
         <footer className="guest-stay-cal__footer">
           <p>
             {arrival && departure
-              ? `${formatStayDate(arrival)} → ${formatStayDate(departure)}`
-              : "Choose your stay dates"}
+              ? `${formatStayDate(arrival, locale)} → ${formatStayDate(departure, locale)}`
+              : guestCopy(locale, "chooseStayDates")}
           </p>
           <button
             className="button button--primary guest-stay-cal__done"
@@ -197,7 +200,7 @@ export function HomeCalendarOpening({
             }}
             type="button"
           >
-            Done
+            {guestCopy(locale, "done")}
           </button>
         </footer>
       </div>

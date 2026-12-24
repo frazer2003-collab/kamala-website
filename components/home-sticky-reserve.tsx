@@ -6,6 +6,9 @@ import {
   SELECT_ROOM_STORAGE_KEY,
   type SelectRoomDetail,
 } from "@/components/book-room-link";
+import { useGuestLocale } from "@/components/guest-locale-provider";
+import { guestRoomDisplay } from "@/lib/guest-room-copy";
+import { guestCopy } from "@/lib/guest-site-copy";
 import type { Room } from "@/lib/content";
 import { scrollToBookingForm } from "@/lib/scroll-to-booking";
 
@@ -29,6 +32,7 @@ function readStoredSelection(): SelectRoomDetail | null {
 }
 
 export function HomeStickyReserve({ initialRoomId, rooms }: HomeStickyReserveProps) {
+  const locale = useGuestLocale();
   const [roomId, setRoomId] = useState(initialRoomId);
   const [visible, setVisible] = useState(false);
 
@@ -105,13 +109,13 @@ export function HomeStickyReserve({ initialRoomId, rooms }: HomeStickyReservePro
 
   return (
     <>
-      <div className="home-sticky-reserve" role="region" aria-label="Continue booking">
+      <div className="home-sticky-reserve" role="region" aria-label={guestCopy(locale, "continueBooking")}>
         <p className="home-sticky-reserve__label">
-          <span className="home-sticky-reserve__room">{room.name}</span>
+          <span className="home-sticky-reserve__room">{guestRoomDisplay(room, locale).name}</span>
           <span className="home-sticky-reserve__sep" aria-hidden="true">
             ·
           </span>
-          <span>Ready to book</span>
+          <span>{guestCopy(locale, "readyToBook")}</span>
         </p>
         <a
           className="button button--primary home-sticky-reserve__cta"
@@ -121,7 +125,7 @@ export function HomeStickyReserve({ initialRoomId, rooms }: HomeStickyReservePro
             scrollToBookingForm();
           }}
         >
-          Book now
+          {guestCopy(locale, "bookNow")}
         </a>
       </div>
       <div aria-hidden="true" className="home-sticky-reserve__spacer" />

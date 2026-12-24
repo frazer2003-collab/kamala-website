@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useGuestLocale } from "@/components/guest-locale-provider";
+import { guestCopy } from "@/lib/guest-site-copy";
 import { formatStayDateRange } from "@/lib/stay-dates";
 
 type HomeStickyDatesProps = {
@@ -13,6 +15,7 @@ function heroIsPastThreshold(hero: Element) {
 }
 
 export function HomeStickyDates({ arrival, departure }: HomeStickyDatesProps) {
+  const locale = useGuestLocale();
   const [heroPast, setHeroPast] = useState(false);
   const [allowSticky, setAllowSticky] = useState(true);
 
@@ -115,14 +118,14 @@ export function HomeStickyDates({ arrival, departure }: HomeStickyDatesProps) {
     <>
       <div
         aria-hidden={!visible}
-        aria-label="Your selected dates"
+        aria-label={guestCopy(locale, "yourDates")}
         className={`home-sticky-dates${visible ? " home-sticky-dates--visible" : ""}`}
         inert={!visible ? true : undefined}
         role="region"
       >
-        <p className="home-sticky-dates__label">{formatStayDateRange(arrival, departure)}</p>
+        <p className="home-sticky-dates__label">{formatStayDateRange(arrival, departure, locale)}</p>
         <a className="home-sticky-dates__change" href="#dates" tabIndex={visible ? 0 : -1}>
-          Change dates
+          {guestCopy(locale, "changeDates")}
         </a>
       </div>
       <div

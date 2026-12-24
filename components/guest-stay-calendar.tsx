@@ -23,6 +23,8 @@ import {
 } from "@/lib/guest-calendar-day";
 import type { GuestNightStatus } from "@/lib/guest-night-availability-shared";
 import { GUEST_NIGHT_AVAILABILITY_MAX_DAYS } from "@/lib/guest-night-availability-shared";
+import { useGuestLocale } from "@/components/guest-locale-provider";
+import { guestCopy, guestWeekdays } from "@/lib/guest-site-copy";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
 import { MAX_STAY_NIGHTS } from "@/lib/stay-dates";
 
@@ -144,7 +146,6 @@ async function fetchNightWindow(
   return entry;
 }
 
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 export function GuestStayCalendar({
   arrival,
@@ -155,10 +156,12 @@ export function GuestStayCalendar({
   onChange,
   todayIso: todayProp,
   availabilityUrl = DEFAULT_AVAILABILITY_URL,
-  fullHint = "Dates marked Full have no rooms left that night.",
+  fullHint,
   blockFullRanges = false,
   onReady,
 }: GuestStayCalendarProps) {
+  const locale = useGuestLocale();
+  const resolvedFullHint = fullHint ?? guestCopy(locale, "fullHint");
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -275,7 +278,7 @@ export function GuestStayCalendar({
   function handleDayClick(iso: string, selectable: boolean, full: boolean) {
     if (!selectable) {
       if (full) {
-        setStatusNote("That night is fully booked — try another date.");
+        setStatusNote(guestCopy(locale, "nightFull"));
       }
       return;
     }
@@ -369,7 +372,7 @@ export function GuestStayCalendar({
   return createPortal(
     <div className="guest-stay-cal">
       <button
-        aria-label="Close calendar"
+        aria-label={guestCopy(locale, "closeCalendar")}
         className="guest-stay-cal__backdrop"
         onClick={onClose}
         type="button"
@@ -386,7 +389,9 @@ export function GuestStayCalendar({
         <header className="guest-stay-cal__header">
           <div className="guest-stay-cal__heading">
             <h2 id={titleId}>
-              {picking === "arrival" ? "Select check-in" : "Select check-out"}
+              {picking === "arrival"
+                ? guestCopy(locale, "selectCheckIn")
+                : guestCopy(locale, "selectCheckOut")}
             </h2>
             <p
               className={`guest-stay-cal__hint${statusNote ? " guest-stay-cal__hint--alert" : ""}`}
@@ -396,13 +401,15 @@ export function GuestStayCalendar({
                 statusNote,
                 loadStatus,
                 picking,
-                fullHint,
-                departureHint: "Check-out can land on a Full morning.",
+                fullHint: resolvedFullHint,
+                departureHint: guestCopy(locale, "departureFullHint"),
+                loadingHint: guestCopy(locale, "checkingNights"),
+                unavailableHint: guestCopy(locale, "nightsUnavailable"),
               })}
             </p>
           </div>
           <button
-            aria-label="Close"
+            aria-label={guestCopy(locale, "close")}
             className="guest-stay-cal__close button button--quiet"
             onClick={onClose}
             ref={closeButtonRef}
@@ -414,7 +421,7 @@ export function GuestStayCalendar({
 
         <div className="guest-stay-cal__month-nav">
           <button
-            aria-label="Previous month"
+            aria-label={guestCopy(locale, "previousMonth")}
             className="guest-stay-cal__nav-btn"
             disabled={!canGoPrev}
             onClick={() =>
@@ -427,10 +434,10 @@ export function GuestStayCalendar({
             ‹
           </button>
           <p className="guest-stay-cal__month-label">
-            {formatCalendarMonthLabel(visible.year, visible.month)}
+            {formatCalendarMonthLabel(visible.year, visible.month, locale)}
           </p>
           <button
-            aria-label="Next month"
+            aria-label={guestCopy(locale, "nextMonth")}
             className="guest-stay-cal__nav-btn"
             disabled={!canGoNext}
             onClick={() =>
@@ -445,7 +452,7 @@ export function GuestStayCalendar({
         </div>
 
         <div className="guest-stay-cal__weekdays" aria-hidden="true">
-          {WEEKDAYS.map((day) => (
+          {guestWeekdays(locale).map((day) => (
             <span key={day}>{day}</span>
           ))}
         </div>
@@ -454,11 +461,11 @@ export function GuestStayCalendar({
           aria-busy={loadStatus === "loading"}
           className="guest-stay-cal__grid"
           role="grid"
-          aria-label={formatCalendarMonthLabel(visible.year, visible.month)}
+          aria-label={formatCalendarMonthLabel(visible.year, visible.month, locale)}
         >
           {days.map((day) => {
             const state = dayState(day.iso, day.inCurrentMonth);
-            const labelDate = new Intl.DateTimeFormat("en", {
+            const labelDate = new Intl.DateTimeFormat(locale === "th" ? "th" : "en", {
               weekday: "long",
               month: "long",
               day: "numeric",
@@ -466,17 +473,17 @@ export function GuestStayCalendar({
 
             let ariaLabel = labelDate;
             if (state.pending) {
-              ariaLabel = `${labelDate}, checking availability`;
+              ariaLabel = `${labelDate}, ${guestCopy(locale, "checkingAvailability")}`;
             } else if (state.full) {
-              ariaLabel = `${labelDate}, fully booked`;
+              ariaLabel = `${labelDate}, ${guestCopy(locale, "fullyBooked")}`;
             } else if (state.past) {
-              ariaLabel = `${labelDate}, past`;
+              ariaLabel = `${labelDate}, ${locale === "th" ? "ผ่านมาแล้ว" : "past"}`;
             }
             if (state.isArrival) {
-              ariaLabel = `${ariaLabel}, check-in`;
+              ariaLabel = `${ariaLabel}, ${guestCopy(locale, "checkIn")}`;
             }
             if (state.isDeparture) {
-              ariaLabel = `${ariaLabel}, check-out`;
+              ariaLabel = `${ariaLabel}, ${guestCopy(locale, "checkOut")}`;
             }
 
             const className = [
@@ -519,7 +526,7 @@ export function GuestStayCalendar({
                   />
                 ) : state.showFullMark ? (
                   <span aria-hidden="true" className="guest-stay-cal__day-mark">
-                    Full
+                    {guestCopy(locale, "calendarFull")}
                   </span>
                 ) : null}
               </button>
@@ -530,8 +537,8 @@ export function GuestStayCalendar({
         <footer className="guest-stay-cal__footer">
           <p>
             {draftArrival && draftDeparture
-              ? `${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(`${draftArrival}T00:00:00`))} → ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(`${draftDeparture}T00:00:00`))}`
-              : "Choose your stay dates"}
+              ? `${new Intl.DateTimeFormat(locale === "th" ? "th" : "en", { month: "short", day: "numeric" }).format(new Date(`${draftArrival}T00:00:00`))} → ${new Intl.DateTimeFormat(locale === "th" ? "th" : "en", { month: "short", day: "numeric" }).format(new Date(`${draftDeparture}T00:00:00`))}`
+              : guestCopy(locale, "chooseStayDates")}
           </p>
           <button
             className="button button--primary guest-stay-cal__done"
@@ -544,7 +551,7 @@ export function GuestStayCalendar({
             }}
             type="button"
           >
-            Done
+            {guestCopy(locale, "done")}
           </button>
         </footer>
       </div>

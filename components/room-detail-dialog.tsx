@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 import type { BookingQuoteResult } from "@/lib/booking-quote";
 import { BookRoomLink } from "@/components/book-room-link";
+import { useGuestLocale } from "@/components/guest-locale-provider";
 import { PhotoCarousel } from "@/components/photo-carousel";
 import { RoomAmenitiesList } from "@/components/room-amenities-list";
 import { RoomSummaryList } from "@/components/room-summary-list";
@@ -19,11 +20,9 @@ import {
   getRoomAvailabilityLabel,
   isRoomBookable,
 } from "@/lib/room-availability";
+import { guestRoomDisplay } from "@/lib/guest-room-copy";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 import { formatStayDateRange } from "@/lib/stay-dates";
-import {
-  formatRoomEssentials,
-  formatRoomOutlookDetails,
-} from "@/lib/room-essentials";
 
 type RoomDetailDialogProps = {
   room: Room | null;
@@ -67,6 +66,7 @@ export function RoomDetailDialog({
   onClose,
   onSelectRoom,
 }: RoomDetailDialogProps) {
+  const locale = useGuestLocale();
   const titleId = useId();
   const summaryId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -191,13 +191,14 @@ export function RoomDetailDialog({
   }
 
   const photos = getRoomPhotos(room);
+  const display = guestRoomDisplay(room, locale);
   const bookable = isRoomBookable(availableCount);
-  const photoAlt = `${room.name} — ${room.outlook}`;
-  const essentials = formatRoomEssentials(room);
-  const outlookDetails = formatRoomOutlookDetails(room);
+  const photoAlt = `${display.name} — ${display.outlookDetails || display.essentials}`;
+  const essentials = display.essentials;
+  const outlookDetails = display.outlookDetails;
   const availabilityLabel = stayDates
-    ? `${formatRoomTypeAvailabilityCount(availableCount)} for ${formatStayDateRange(stayDates.arrival, stayDates.departure)}`
-    : getRoomAvailabilityLabel(availableCount);
+    ? `${formatRoomTypeAvailabilityCount(availableCount, locale)} ${guestCopy(locale, "stayAvailabilityFor")} ${formatStayDateRange(stayDates.arrival, stayDates.departure, locale)}`
+    : getRoomAvailabilityLabel(availableCount, locale);
 
   const priceSummary = (
     <div className="room-detail-dialog__price-summary">
@@ -208,7 +209,7 @@ export function RoomDetailDialog({
           </span>
           <strong>{formatMoneySuffix(pricing.rate, currency)}</strong>
           <span className="room-detail-dialog__price-off">
-            {pricing.percentOff}% off
+            {guestCopyReplace(locale, "percentOff", { percent: String(pricing.percentOff) })}
           </span>
         </div>
       ) : (
@@ -216,12 +217,12 @@ export function RoomDetailDialog({
           {formatMoneySuffix(pricing.rate, currency)}
         </strong>
       )}
-      <span className="room-detail-dialog__unit">per night</span>
+      <span className="room-detail-dialog__unit">{guestCopy(locale, "perNight")}</span>
       {pricing.stayQuote && pricing.stayQuote.nights > 0 ? (
         <span className="room-detail-dialog__stay-total">
-          {formatMoneySuffix(pricing.stayQuote.total, currency)} total ·{" "}
+          {formatMoneySuffix(pricing.stayQuote.total, currency)} {guestCopy(locale, "total")} ·{" "}
           {pricing.stayQuote.nights}{" "}
-          {pricing.stayQuote.nights === 1 ? "night" : "nights"}
+          {pricing.stayQuote.nights === 1 ? guestCopy(locale, "night") : guestCopy(locale, "nights")}
         </span>
       ) : null}
     </div>
@@ -242,9 +243,9 @@ export function RoomDetailDialog({
       <div className="room-detail-dialog__panel">
         <div className="room-detail-dialog__scroll">
           <div className="room-detail-dialog__header">
-            <h2 id={titleId}>{room.name}</h2>
+            <h2 id={titleId}>{display.name}</h2>
             <button
-              aria-label="Close room details"
+              aria-label={guestCopy(locale, "closeRoom")}
               className="button button--quiet room-detail-dialog__close"
               onClick={requestClose}
               type="button"
@@ -255,33 +256,36 @@ export function RoomDetailDialog({
 
           {rooms.length > 1 && onSelectRoom ? (
             <div
-              aria-label="Other rooms"
+              aria-label={guestCopy(locale, "otherRooms")}
               className="room-detail-dialog__room-nav"
               role="navigation"
             >
               <button
-                aria-label="Previous room"
+                aria-label={guestCopy(locale, "previousRoom")}
                 className="button button--quiet room-detail-dialog__room-nav-btn"
                 disabled={!previousRoom}
                 onClick={() => previousRoom && onSelectRoom(previousRoom.id)}
                 type="button"
               >
-                Prev
+                {guestCopy(locale, "prev")}
               </button>
               <span
                 aria-live="polite"
                 className="room-detail-dialog__room-nav-count"
               >
-                {roomIndex + 1} of {rooms.length}
+                {guestCopyReplace(locale, "roomCount", {
+                  current: String(roomIndex + 1),
+                  total: String(rooms.length),
+                })}
               </span>
               <button
-                aria-label="Next room"
+                aria-label={guestCopy(locale, "nextRoom")}
                 className="button button--quiet room-detail-dialog__room-nav-btn"
                 disabled={!nextRoom}
                 onClick={() => nextRoom && onSelectRoom(nextRoom.id)}
                 type="button"
               >
-                Next
+                {guestCopy(locale, "next")}
               </button>
             </div>
           ) : null}
@@ -294,7 +298,7 @@ export function RoomDetailDialog({
               <div
                 className={`room-figure room-figure--${room.tone} room-detail-dialog__photo room-detail-dialog__photo--placeholder`}
               >
-                <span>{room.shortName}</span>
+                <span>{display.shortName}</span>
               </div>
             }
             showThumbnails
@@ -306,8 +310,12 @@ export function RoomDetailDialog({
             {outlookDetails ? (
               <p className="room-detail-dialog__outlook">{outlookDetails}</p>
             ) : null}
-            <RoomSummaryList id={summaryId} summary={room.summary} variant="detail" />
-            <RoomAmenitiesList amenities={room.amenities} label={`${room.name} amenities`} />
+            <RoomSummaryList id={summaryId} summary={display.summary} variant="detail" />
+            <RoomAmenitiesList
+              amenities={display.amenities}
+              heading={guestCopy(locale, "included")}
+              label={guestCopyReplace(locale, "amenitiesLabel", { room: display.name })}
+            />
 
             <div
               className={`room-status ${
@@ -332,15 +340,14 @@ export function RoomDetailDialog({
                   onNavigate={requestClose}
                   roomId={room.id}
                 >
-                  Book now
+                  {guestCopy(locale, "bookNow")}
                 </BookRoomLink>
               </div>
             </>
           ) : (
             <>
               <p className="room-detail-dialog__recovery-lede">
-                This room type is full for the dates shown. Try other dates, or look at
-                rooms that still have availability.
+                {guestCopy(locale, "roomFullRecovery")}
               </p>
               <div className="room-detail-dialog__actions room-detail-dialog__actions--recovery">
                 <button
@@ -348,14 +355,14 @@ export function RoomDetailDialog({
                   onClick={() => handleRecoveryNavigate("#dates")}
                   type="button"
                 >
-                  Change dates
+                  {guestCopy(locale, "changeDates")}
                 </button>
                 <button
                   className="button button--secondary"
                   onClick={() => handleRecoveryNavigate("#rooms")}
                   type="button"
                 >
-                  See available rooms
+                  {guestCopy(locale, "seeRooms")}
                 </button>
               </div>
             </>

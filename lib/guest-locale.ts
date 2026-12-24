@@ -28,3 +28,38 @@ export async function getRequestGuestLocale(preferred?: string | null): Promise<
     headerStore.get("accept-language"),
   );
 }
+
+/** A language the guest actually picked — cookie or an explicit `lang` query. */
+export async function getChosenGuestLocale(): Promise<Locale | null> {
+  const cookieStore = await cookies();
+  const value = cookieStore.get(GUEST_LOCALE_COOKIE)?.value;
+  return isLocale(value) ? value : null;
+}
+
+export function resolveExplicitGuestLocale(
+  queryLang: string | null | undefined,
+  cookieLocale: Locale | null,
+): Locale | null {
+  if (isLocale(queryLang ?? undefined)) {
+    return queryLang as Locale;
+  }
+
+  return cookieLocale;
+}
+
+/**
+ * Page locale for the guest site.
+ * `explicit` is false until the guest chooses, so the language screen can show first
+ * without saving English as their choice.
+ */
+export async function readGuestLanguage(queryLang?: string | null): Promise<{
+  locale: Locale;
+  explicit: boolean;
+}> {
+  const chosen = resolveExplicitGuestLocale(queryLang, await getChosenGuestLocale());
+  if (chosen) {
+    return { locale: chosen, explicit: true };
+  }
+
+  return { locale: "en", explicit: false };
+}
