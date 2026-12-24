@@ -1,6 +1,6 @@
 "use server";
 
-import { sendGuestStayReceiptEmail } from "@/lib/email";
+import { sendGuestStayReceiptEmail } from "@/lib/staff-reservation-slip-send";
 import { requireStaffSessionDetails } from "@/lib/staff-auth";
 import { loadStaffReservationSlip } from "@/lib/staff-reservation-slip-load";
 import { stayReceiptEmailRecipient } from "@/lib/staff-reservation-slip-email";

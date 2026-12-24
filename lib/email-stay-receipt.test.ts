@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import type { StaffBooking } from "./booking-requests";
-import { sendGuestStayReceiptEmail } from "./email";
+import { sendGuestStayReceiptEmail } from "./staff-reservation-slip-send";
 import type { PropertySettings } from "./property-settings";
 import { buildWebsiteReservationSlip } from "./staff-reservation-slip";
 
