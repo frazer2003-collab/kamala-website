@@ -75,11 +75,11 @@ describe("staff finance module summaries", () => {
     });
   });
 
-  it("sums stored trip amounts and treats cash, QR, and Stripe as paid", () => {
+  it("sums stored trip amounts and uses unpaid or paid status", () => {
     const summary = summarizeTripsFinance([
-      { amountSatang: 120000, paymentStatus: "cash" },
-      { amountSatang: 50000, paymentStatus: "unpaid" },
-      { amountSatang: 30000, paymentStatus: "qr" },
+      { amountSatang: 120000, paymentStatus: "cash", paidStatus: "paid" },
+      { amountSatang: 50000, paymentStatus: "unpaid", paidStatus: "unpaid" },
+      { amountSatang: 30000, paymentStatus: "qr", paidStatus: "paid" },
     ]);
     assert.deepEqual(summary, {
       count: 3,
