@@ -3,6 +3,7 @@
 import { CalendarBlockPanel } from "@/components/calendar-block-panel";
 import { CalendarBookingDialog } from "@/components/calendar-booking-dialog";
 import { CalendarBookingPanel } from "@/components/calendar-booking-panel";
+import { StaffReservationSlipLink } from "@/components/staff-reservation-slip-link";
 import { StayOpenConversation } from "@/components/stay-open-conversation";
 import { useCalendarStaySelection } from "@/components/calendar-stay-selection";
 import { formatBedSetup, formatBedSetupCode } from "@/lib/bed-setup";
@@ -23,6 +24,7 @@ import {
 import type { RoomPromotionRate } from "@/lib/pricing";
 import {
   getStaffRoomBlockKey,
+  isChannelReservation,
   type StaffRoomBlock,
 } from "@/lib/room-blocks";
 import type { RoomUnit, UnitOccupancy } from "@/lib/room-units";
@@ -111,22 +113,31 @@ export function CalendarStayDialogs({
         >
           <div className="reservation-detail__top">
             <span>{selectedBooking.id}</span>
-            <div
-              className={`staff-status ${
-                selectedBooking.depositPaid
-                  ? "staff-status--confirmed"
-                  : "staff-status--awaiting"
-              }`}
-            >
-              <span aria-hidden="true" />
-              {formatStaffPaidLabel({
-                depositPaid: selectedBooking.depositPaid,
-                paidByCard: Boolean(selectedBooking.stripePaymentIntentId),
-                paidViaOta: isOtaBookingSource(
-                  selectedBooking.bookingSource ?? null,
-                ),
-                paymentCollectedVia: selectedBooking.paymentCollectedVia,
-              })}
+            <div className="reservation-detail__top-actions">
+              <StaffReservationSlipLink
+                className="button button--quiet"
+                id={selectedBooking.databaseId}
+                kind="website"
+              >
+                Preview
+              </StaffReservationSlipLink>
+              <div
+                className={`staff-status ${
+                  selectedBooking.depositPaid
+                    ? "staff-status--confirmed"
+                    : "staff-status--awaiting"
+                }`}
+              >
+                <span aria-hidden="true" />
+                {formatStaffPaidLabel({
+                  depositPaid: selectedBooking.depositPaid,
+                  paidByCard: Boolean(selectedBooking.stripePaymentIntentId),
+                  paidViaOta: isOtaBookingSource(
+                    selectedBooking.bookingSource ?? null,
+                  ),
+                  paymentCollectedVia: selectedBooking.paymentCollectedVia,
+                })}
+              </div>
             </div>
           </div>
           <dl className="detail-list detail-list--stay-meta">
@@ -288,6 +299,18 @@ export function CalendarStayDialogs({
               : (selectedBlock.reason ?? "Room closure")
           }
         >
+          {isChannelReservation(selectedBlock) ? (
+            <div className="reservation-detail__top">
+              <span>{selectedBlock.id}</span>
+              <StaffReservationSlipLink
+                className="button button--quiet"
+                id={selectedBlock.databaseId}
+                kind="channel"
+              >
+                Preview
+              </StaffReservationSlipLink>
+            </div>
+          ) : null}
           {selectedBlock.channelLabel ? (
             <p className="form-message form-message--setup" role="status">
               Leftover channel stay that could not be promoted. Remove it and

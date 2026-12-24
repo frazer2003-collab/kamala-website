@@ -49,6 +49,9 @@ const nextConfig = {
       bodySizeLimit: "20mb",
     },
   },
+  outputFileTracingIncludes: {
+    "/staff/reservations/slip/[kind]/[id]/pdf": ["./lib/fonts/**"],
+  },
   // Old Wix URLs that Google still shows in search results.
   async redirects() {
     return [
