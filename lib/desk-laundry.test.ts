@@ -2,10 +2,32 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   formatLaundryMeasure,
+  isUnpaidReceivedLaundry,
   validateLaundryRecord,
 } from "./desk-laundry";
 
 describe("desk laundry", () => {
+  it("offers Paid and delete only for unpaid received slips", () => {
+    assert.equal(
+      isUnpaidReceivedLaundry({
+        receivedAt: "2026-12-24T08:00:00.000Z",
+        status: "unpaid",
+      }),
+      true,
+    );
+    assert.equal(
+      isUnpaidReceivedLaundry({ receivedAt: null, status: "unpaid" }),
+      false,
+    );
+    assert.equal(
+      isUnpaidReceivedLaundry({
+        receivedAt: "2026-12-24T08:00:00.000Z",
+        status: "paid",
+      }),
+      false,
+    );
+  });
+
   it("formats grams and count measures", () => {
     assert.equal(formatLaundryMeasure({ grams: 1500, count: null }), "1.5 kg");
     assert.equal(formatLaundryMeasure({ grams: null, count: 3 }), "3 pieces");

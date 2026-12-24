@@ -436,6 +436,61 @@
   font-size: 0.85rem;
 }
 
+.staff-desk__laundry-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.staff-desk__laundry-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+  border-radius: 999px;
+  background: var(--color-danger-wash);
+  color: var(--color-danger);
+  cursor: pointer;
+}
+
+.staff-desk__laundry-delete svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.staff-desk__laundry-delete:hover {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+}
+
+.staff-desk__laundry-delete:focus-visible {
+  outline: 2px solid var(--color-maroon);
+  outline-offset: 2px;
+}
+
+.staff-desk__laundry-confirm {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 11rem;
+}
+
+.staff-desk__laundry-confirm-copy {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.staff-desk__laundry-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
 .staff-desk__row--attention td:first-child {
   box-shadow: inset 3px 0 0 var(--color-warning);
 }

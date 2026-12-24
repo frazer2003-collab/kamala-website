@@ -1083,6 +1083,20 @@ export async function markDeskLaundryReceived(id: string): Promise<void> {
   throwIfError(error);
 }
 
+export async function markDeskLaundryPaid(id: string): Promise<void> {
+  const { error } = await client()
+    .from("desk_laundry_records")
+    .update({
+      status: "paid",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("property_id", DESK_PROPERTY_ID)
+    .eq("id", id)
+    .eq("status", "unpaid")
+    .not("received_at", "is", null);
+  throwIfError(error);
+}
+
 export async function listDeskTourSalesInRange(
   fromIso: string,
   toIso: string,

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   createLaundryRecord,
   deleteLaundryRecord,
+  markLaundryPaid,
   receiveLaundryRecord,
   updateLaundryRecord,
 } from "@/app/desk-actions";
@@ -19,6 +20,7 @@ import {
   DESK_LAUNDRY_STATUSES,
   DESK_SHEET_ITEMS,
   formatLaundryMeasure,
+  isUnpaidReceivedLaundry,
   sheetItemLabel,
   type DeskLaundryCategory,
   type DeskLaundryStatus,
@@ -47,6 +49,19 @@ function laundryStatusLabel(
   t: (key: string) => string,
 ) {
   return status === "paid" ? t("laundry.paid") : t("laundry.unpaid");
+}
+
+function IconDeleteX() {
+  return (
+    <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
+      <path
+        d="M5 5l10 10M15 5 5 15"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
 }
 
 function LaundryCreateFields({
@@ -241,6 +256,9 @@ export function StaffDeskLaundry({
   );
   const [selectedId, setSelectedId] = useState<string | null>(initialOpenId);
   const [creating, setCreating] = useState(false);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(
+    null,
+  );
   const selected = useMemo(
     () => records.find((record) => record.id === selectedId) ?? null,
     [records, selectedId],
@@ -310,7 +328,7 @@ export function StaffDeskLaundry({
                   <th>{t("laundry.sent")}</th>
                   <th>{t("laundry.received")}</th>
                   <th>
-                    <span className="sr-only">{t("laundry.markReceived")}</span>
+                    <span className="sr-only">{t("common.actions")}</span>
                   </th>
                 </tr>
               </thead>
@@ -365,6 +383,98 @@ export function StaffDeskLaundry({
                             </>
                           )}
                         </DeskQuietForm>
+                      ) : isUnpaidReceivedLaundry(record) ? (
+                        confirmingDeleteId === record.id ? (
+                          <div
+                            className="staff-desk__laundry-confirm"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <p className="staff-desk__laundry-confirm-copy">
+                              {t("laundry.confirmDelete")}
+                            </p>
+                            <div className="staff-desk__laundry-confirm-actions">
+                              <DeskQuietForm
+                                action={deleteLaundryRecord}
+                                onSuccess={() => setConfirmingDeleteId(null)}
+                              >
+                                {(pending) => (
+                                  <>
+                                    <input
+                                      name="id"
+                                      type="hidden"
+                                      value={record.id}
+                                    />
+                                    <input
+                                      name="return-to"
+                                      type="hidden"
+                                      value={returnTo}
+                                    />
+                                    <button
+                                      className="button button--danger button--compact"
+                                      disabled={pending}
+                                      type="submit"
+                                    >
+                                      {deskPendingLabel(
+                                        pending,
+                                        t("common.delete"),
+                                        "…",
+                                      )}
+                                    </button>
+                                  </>
+                                )}
+                              </DeskQuietForm>
+                              <button
+                                className="button button--quiet button--compact"
+                                onClick={() => setConfirmingDeleteId(null)}
+                                type="button"
+                              >
+                                {t("common.cancel")}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="staff-desk__laundry-actions">
+                            <DeskQuietForm action={markLaundryPaid}>
+                              {(pending) => (
+                                <>
+                                  <input
+                                    name="id"
+                                    type="hidden"
+                                    value={record.id}
+                                  />
+                                  <input
+                                    name="return-to"
+                                    type="hidden"
+                                    value={returnTo}
+                                  />
+                                  <button
+                                    className="button button--secondary button--compact"
+                                    disabled={pending}
+                                    onClick={(event) => event.stopPropagation()}
+                                    type="submit"
+                                  >
+                                    {deskPendingLabel(
+                                      pending,
+                                      t("laundry.markPaid"),
+                                      "…",
+                                    )}
+                                  </button>
+                                </>
+                              )}
+                            </DeskQuietForm>
+                            <button
+                              aria-label={t("laundry.deleteSlip")}
+                              className="staff-desk__laundry-delete"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setConfirmingDeleteId(record.id);
+                              }}
+                              type="button"
+                            >
+                              <IconDeleteX />
+                            </button>
+                          </div>
+                        )
                       ) : (
                         "—"
                       )}

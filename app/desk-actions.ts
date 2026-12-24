@@ -12,6 +12,7 @@ import {
   deleteDeskLaundry,
   deleteDeskTourSale,
   deleteDeskSellable,
+  markDeskLaundryPaid,
   markDeskLaundryReceived,
   saveDeskTourSale,
   updateDeskTourSale,
@@ -270,6 +271,17 @@ export async function updateLaundryRecord(formData: FormData) {
 export async function receiveLaundryRecord(formData: FormData) {
   await requireDeskWriteAccess("laundry");
   await markDeskLaundryReceived(required(formData, "id", "Laundry record"));
+  revalidateDesk();
+  return finishDeskMutation(
+    formData,
+    safeDeskReturnTo(formData, "/staff/laundry"),
+    { ok: true },
+  );
+}
+
+export async function markLaundryPaid(formData: FormData) {
+  await requireDeskWriteAccess("laundry");
+  await markDeskLaundryPaid(required(formData, "id", "Laundry record"));
   revalidateDesk();
   return finishDeskMutation(
     formData,
