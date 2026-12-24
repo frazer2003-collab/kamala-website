@@ -159,17 +159,15 @@ function formatBookedLabel(bookedAt: string | null) {
   return bookedAt ? formatIsoDate(bookedAt) : null;
 }
 
-function calendarHrefForRange(options: {
-  fromIso: string;
-  toIso: string;
+function calendarHrefForStay(options: {
+  stayStartIso: string;
   booking?: string;
   block?: string;
 }) {
-  const monthKey = options.fromIso.slice(0, 7);
+  // Open the stay month, not the reservations list From/To. A Today list is a
+  // single day; copying that range leaves a one-column tape and clipped bars.
   return buildStaffCalendarHref({
-    month: monthKey,
-    from: options.fromIso,
-    to: options.toIso,
+    month: options.stayStartIso.slice(0, 7),
     booking: options.booking,
     block: options.block,
   });
@@ -401,9 +399,8 @@ export function buildReservationRows({
       sourceLabel: websiteSourceLabel(booking),
       moneyLabel: pay.moneyLabel,
       payLabel: pay.payLabel,
-      href: calendarHrefForRange({
-        fromIso,
-        toIso,
+      href: calendarHrefForStay({
+        stayStartIso: booking.arrivalDate,
         booking: key,
       }),
     });
@@ -476,9 +473,8 @@ export function buildReservationRows({
       sourceLabel,
       moneyLabel: null,
       payLabel: "No price",
-      href: calendarHrefForRange({
-        fromIso,
-        toIso,
+      href: calendarHrefForStay({
+        stayStartIso: block.startDate,
         block: key,
       }),
     });
