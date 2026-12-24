@@ -33,9 +33,6 @@ export function SiteFooter({
             <Link href="/location">{guestCopy(locale, "navLocation")}</Link>
             <Link href="/contact">{guestCopy(locale, "navContact")}</Link>
             <Link href="/cancellation">{guestCopy(locale, "navCancellation")}</Link>
-            <Link className="site-footer__staff" href="/staff/login">
-              {guestCopy(locale, "navStaff")}
-            </Link>
           </nav>
         </div>
       </div>

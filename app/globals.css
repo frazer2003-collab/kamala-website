@@ -4417,14 +4417,6 @@ textarea:focus {
   font-weight: 700;
 }
 
-.site-footer__staff {
-  color: var(--color-muted);
-}
-
-.site-footer__staff:hover {
-  color: var(--color-maroon-deep);
-}
-
 .legal-page {
   max-width: 42rem;
 }
@@ -5773,10 +5765,6 @@ textarea:focus {
 
 .guest-site .site-footer__nav a:hover {
   color: var(--color-maroon-deep);
-}
-
-.guest-site .site-footer__staff {
-  color: var(--color-soft);
 }
 
 .guest-site .guest-page__intro {

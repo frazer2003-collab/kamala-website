@@ -18,6 +18,21 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-24-guest-footer-no-staff",
+    date: "2026-12-24",
+    title: "Guest footer no longer links to Staff",
+    summary:
+      "The guest site footer no longer has a Staff button. Open /staff to sign in.",
+    image: {
+      src: "/staff/patch-notes/guest-footer.jpg",
+      alt: "Guest footer with Gallery, Rooms, Location, Contact, and Cancellation",
+    },
+    changes: [
+      "Removed the Staff link from the guest footer on English and Thai pages.",
+      "Staff still open the desk at /staff.",
+    ],
+  },
+  {
     id: "2026-11-19-no-hash-all-doors",
     date: "2026-11-19",
     title: "No # Room list shows every free door",
