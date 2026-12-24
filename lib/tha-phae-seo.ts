@@ -221,7 +221,7 @@ export function buildThaPhaeLocationDescription(propertyName: string): string {
 }
 
 export function buildThaPhaeHeroLede(): string {
-  return `A family-run Chiang Mai guesthouse in the Old City. Reserve directly on this website. We are in front of ${THAE_PHAE_GATE_NAME} — just across from the Sunday Walking Street.`;
+  return `In front of ${THAE_PHAE_GATE_NAME}, across from the Sunday Walking Street. A family runs this Chiang Mai guesthouse.`;
 }
 
 export function buildThaPhaeStayStoryLede(propertyName: string): string {

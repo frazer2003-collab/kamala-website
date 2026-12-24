@@ -202,7 +202,7 @@ export function buildAtmosphereLede(
     }
 
     if (isChiangMaiLocation(locationLabel) && isNearThaPhaeGate(addressLine)) {
-      return "เกสต์เฮาส์ครอบครัวในเมืองเก่าเชียงใหม่ จองตรงบนเว็บไซต์นี้ อยู่หน้าประตูท่าแพ ตรงข้ามถนนคนเดินวันอาทิตย์";
+      return "อยู่หน้าประตูท่าแพ ตรงข้ามถนนคนเดินวันอาทิตย์ ครอบครัวดูแลเกสต์เฮาส์เชียงใหม่แห่งนี้";
     }
 
     if (isChiangMaiLocation(locationLabel)) {

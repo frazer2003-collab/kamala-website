@@ -196,23 +196,18 @@
    ───────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: no-preference) {
-  .home-page .hero-atmosphere--elevate .hero-atmosphere__brand,
   .home-page .hero-atmosphere--elevate .hero-atmosphere__copy h1,
   .home-page .hero-atmosphere--elevate .hero-atmosphere__lede,
   .home-page .hero-atmosphere--elevate .hero-atmosphere__search {
     animation: home-hero-rise 420ms var(--ease-out-quint) backwards;
   }
 
-  .home-page .hero-atmosphere--elevate .hero-atmosphere__copy h1 {
-    animation-delay: 50ms;
-  }
-
   .home-page .hero-atmosphere--elevate .hero-atmosphere__lede {
-    animation-delay: 100ms;
+    animation-delay: 70ms;
   }
 
   .home-page .hero-atmosphere--elevate .hero-atmosphere__search {
-    animation-delay: 150ms;
+    animation-delay: 130ms;
   }
 
   .home-page .home-hero--atmosphere .home-hero__overlay {
@@ -263,7 +258,6 @@
     transform-origin: center 40%;
   }
 
-  .home-page .hero-atmosphere--elevate .hero-atmosphere__brand,
   .home-page .hero-atmosphere--elevate .hero-atmosphere__copy h1,
   .home-page .hero-atmosphere--elevate .hero-atmosphere__lede,
   .home-page .hero-atmosphere--elevate .hero-atmosphere__search {
@@ -271,20 +265,16 @@
     animation-duration: 600ms;
   }
 
-  .home-page .hero-atmosphere--elevate .hero-atmosphere__brand {
-    animation-delay: 60ms;
-  }
-
   .home-page .hero-atmosphere--elevate .hero-atmosphere__copy h1 {
-    animation-delay: 120ms;
+    animation-delay: 80ms;
   }
 
   .home-page .hero-atmosphere--elevate .hero-atmosphere__lede {
-    animation-delay: 180ms;
+    animation-delay: 150ms;
   }
 
   .home-page .hero-atmosphere--elevate .hero-atmosphere__search {
-    animation-delay: 240ms;
+    animation-delay: 220ms;
   }
 
   .home-page .home-hero--atmosphere .home-hero__overlay {
@@ -384,7 +374,6 @@
 
 /* Reduced motion: no travel, no scale, no blur. The veil still fades so the still arrives softly. */
 @media (prefers-reduced-motion: reduce) {
-  .home-page .hero-atmosphere--elevate .hero-atmosphere__brand,
   .home-page .hero-atmosphere--elevate .hero-atmosphere__copy h1,
   .home-page .hero-atmosphere--elevate .hero-atmosphere__lede,
   .home-page .hero-atmosphere--elevate .hero-atmosphere__search,

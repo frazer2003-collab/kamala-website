@@ -29,13 +29,15 @@ export function HomeDateSearchSection({
       className="hero-atmosphere hero-atmosphere--elevate"
       id="dates"
     >
-      <HomeHeroIntro addressLine={addressLine} locale={locale} propertyName={propertyName} />
-      <HomeHeroLede
-        addressLine={addressLine}
-        locale={locale}
-        propertyName={propertyName}
-        propertyTagline={propertyTagline}
-      />
+      <div className="hero-atmosphere__copy">
+        <HomeHeroIntro addressLine={addressLine} locale={locale} propertyName={propertyName} />
+        <HomeHeroLede
+          addressLine={addressLine}
+          locale={locale}
+          propertyName={propertyName}
+          propertyTagline={propertyTagline}
+        />
+      </div>
       <div className="hero-atmosphere__search">
         <p className="hero-atmosphere__search-label" id="home-dates-label">
           {guestCopy(locale, "checkDates")}
