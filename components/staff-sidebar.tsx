@@ -10,6 +10,7 @@ export type StaffNavCurrent =
   | "home"
   | "requests"
   | "calendar"
+  | "availability"
   | "reservations"
   | "messages"
   | "laundry"
@@ -78,6 +79,35 @@ function IconCalendar() {
         d="M3 8.5h14M7 3v3M13 3v3"
         stroke="currentColor"
         strokeLinecap="round"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+function IconAvailability() {
+  return (
+    <svg aria-hidden="true" className="staff-nav__icon" fill="none" viewBox="0 0 20 20">
+      <rect
+        height="12.5"
+        rx="1.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        width="14"
+        x="3"
+        y="4.5"
+      />
+      <path
+        d="M3 8.5h14M7 3v3M13 3v3"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.5"
+      />
+      <path
+        d="m7.2 12.4 1.7 1.7 3.9-4"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
         strokeWidth="1.5"
       />
     </svg>
@@ -247,6 +277,12 @@ export function StaffSidebar({ current }: StaffSidebarProps) {
             href: "/staff/calendar",
             label: t("nav.calendar"),
             icon: <IconCalendar />,
+          },
+          {
+            id: "availability" as const,
+            href: "/staff/availability",
+            label: t("nav.availability"),
+            icon: <IconAvailability />,
           },
           {
             id: "reservations" as const,
