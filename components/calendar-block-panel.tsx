@@ -22,6 +22,7 @@ type CalendarBlockPanelProps = {
   roomUnits: RoomUnit[];
   occupancies: UnitOccupancy[];
   formError?: string | null;
+  returnTo?: string;
 };
 
 function formatDateRange(startDate: string, endDate: string) {
@@ -46,6 +47,7 @@ export function CalendarBlockPanel({
   roomUnits,
   occupancies,
   formError,
+  returnTo,
 }: CalendarBlockPanelProps) {
   const removeAction = useMemo(
     () => removeRoomBlock.bind(null, block.databaseId ?? "", monthKey),
@@ -161,7 +163,12 @@ export function CalendarBlockPanel({
             </p>
           ) : null}
           <form action={saveChannelAction} className="calendar-manage-form">
-            <CalendarRangeFields fromIso={fromIso} monthKey={monthKey} toIso={toIso} />
+            <CalendarRangeFields
+              fromIso={fromIso}
+              monthKey={monthKey}
+              returnTo={returnTo}
+              toIso={toIso}
+            />
       <StaffFormBusyBridge />
             <div className="field-pair field-pair--wide">
               <label htmlFor={`channel-guest-name-${fieldPrefix}`}>Guest</label>
@@ -331,7 +338,12 @@ export function CalendarBlockPanel({
               </p>
               <div className="calendar-cancel-confirm__actions">
                 <form action={removeAction}>
-                  <CalendarRangeFields fromIso={fromIso} monthKey={monthKey} toIso={toIso} />
+                  <CalendarRangeFields
+              fromIso={fromIso}
+              monthKey={monthKey}
+              returnTo={returnTo}
+              toIso={toIso}
+            />
                   <StaffFormBusyBridge />
                   <button
                     className="button button--danger"
@@ -380,7 +392,12 @@ export function CalendarBlockPanel({
               </p>
               <div className="calendar-cancel-confirm__actions">
                 <form action={removeAction}>
-                  <CalendarRangeFields fromIso={fromIso} monthKey={monthKey} toIso={toIso} />
+                  <CalendarRangeFields
+              fromIso={fromIso}
+              monthKey={monthKey}
+              returnTo={returnTo}
+              toIso={toIso}
+            />
       <StaffFormBusyBridge />
                   <button
                     className="button button--primary"

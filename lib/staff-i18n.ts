@@ -301,6 +301,23 @@ const en: Dict = {
   "reservations.nights": "nights",
   "reservations.needsRoom": "Needs room #",
   "reservations.openCalendar": "Open on calendar",
+  "reservations.messages": "Messages",
+  "reservations.manageLoading": "Loading this reservation…",
+  "reservations.manageLoadError": "Could not load this reservation. Close and try again.",
+  "reservations.manageUnavailable":
+    "This reservation cannot be edited here because the booking record is missing.",
+  "reservations.manageReadOnly":
+    "You can read this reservation here. Saving needs a confirmed or paid stay.",
+  "reservations.managePending":
+    "This reservation is waiting on payment or confirmation. You can still read it here.",
+  "reservations.saved": "Reservation saved.",
+  "reservations.cancelled": "Reservation cancelled.",
+  "reservations.removed": "Unpaid stay deleted. You can book those dates again.",
+  "reservations.refundCard":
+    "Card refund started. The guest usually sees it in 5 to 10 business days.",
+  "reservations.refundCardAlready": "This card payment was already refunded. The stay is now off the list.",
+  "reservations.refundBank":
+    "Stay cancelled. Staff have been emailed to send the bank transfer.",
   "reservations.findPlaceholder": "Name, confirmation code, phone, or email",
   "reservations.allRooms": "All rooms",
   "reservations.allPayments": "All payments",
@@ -649,6 +666,23 @@ const th: Dict = {
   "reservations.nights": "คืน",
   "reservations.needsRoom": "ต้องใส่หมายเลขห้อง",
   "reservations.openCalendar": "เปิดในปฏิทิน",
+  "reservations.messages": "ข้อความ",
+  "reservations.manageLoading": "กำลังโหลดการจองนี้…",
+  "reservations.manageLoadError": "โหลดการจองนี้ไม่ได้ ปิดแล้วลองใหม่",
+  "reservations.manageUnavailable":
+    "แก้ไขการจองนี้ที่นี่ไม่ได้ เพราะไม่พบบันทึกการจอง",
+  "reservations.manageReadOnly":
+    "ดูการจองนี้ได้ที่นี่ การบันทึกใช้ได้เมื่อยืนยันหรือชำระแล้ว",
+  "reservations.managePending":
+    "การจองนี้รอชำระหรือรอยืนยัน ยังดูรายละเอียดได้ที่นี่",
+  "reservations.saved": "บันทึกการจองแล้ว",
+  "reservations.cancelled": "ยกเลิกการจองแล้ว",
+  "reservations.removed": "ลบการเข้าพักที่ยังไม่ชำระแล้ว สามารถจองวันเหล่านั้นใหม่ได้",
+  "reservations.refundCard":
+    "เริ่มคืนเงินบัตรแล้ว แขกมักเห็นเงินคืนใน 5–10 วันทำการ",
+  "reservations.refundCardAlready": "คืนเงินบัตรนี้ไปแล้ว การจองออกจากรายการแล้ว",
+  "reservations.refundBank":
+    "ยกเลิกการจองแล้ว ส่งอีเมลให้พนักงานโอนเงินคืนแล้ว",
   "reservations.findPlaceholder": "ชื่อ รหัสยืนยัน โทร หรืออีเมล",
   "reservations.allRooms": "ทุกห้อง",
   "reservations.allPayments": "ทุกการชำระ",

@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { loadStaffReservationManage } from "@/app/reservation-manage-actions";
 import { StaffDialog } from "@/components/staff-dialog";
+import { StaffReservationManage } from "@/components/staff-reservation-manage";
 import { useStaffLocale } from "@/components/staff-locale";
+import type { StaffReservationManageDetail } from "@/lib/staff-reservation-manage-types";
 import {
   BOOKING_SOURCE_LABELS,
   BOOKING_SOURCES,
@@ -117,6 +120,9 @@ export function StaffDeskReservations({
   initialOpenId = null,
   searchAllDates = false,
   warnings = [],
+  formError = null,
+  notice = null,
+  openReturnTo,
 }: {
   rows: ReservationRow[];
   matchedCount: number;
@@ -124,9 +130,12 @@ export function StaffDeskReservations({
   filterBase: FilterBase;
   roomOptions: string[];
   returnTo: string;
+  openReturnTo?: string;
   initialOpenId?: string | null;
   searchAllDates?: boolean;
   warnings?: string[];
+  formError?: string | null;
+  notice?: string | null;
 }) {
   const { t } = useStaffLocale();
   const [selectedId, setSelectedId] = useState<string | null>(initialOpenId);
@@ -134,6 +143,13 @@ export function StaffDeskReservations({
     () => rows.find((row) => row.id === selectedId) ?? null,
     [rows, selectedId],
   );
+  const detailCache = useRef(new Map<string, StaffReservationManageDetail>());
+  const [detail, setDetail] = useState<StaffReservationManageDetail | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailLoading, setDetailLoading] = useState(Boolean(initialOpenId));
+  const manageReturnTo = selected
+    ? reservationsListHref({ ...filterBase, open: selected.id })
+    : (openReturnTo ?? returnTo);
   const filtersActive = Boolean(
     filterBase.query ||
       filterBase.room ||
@@ -145,8 +161,42 @@ export function StaffDeskReservations({
   );
 
   useEffect(() => {
-    setSelectedId(initialOpenId);
-  }, [initialOpenId]);
+    if (!selected) {
+      return;
+    }
+
+    const cacheKey = `${selected.kind}:${selected.databaseId ?? selected.id}`;
+    const cached = detailCache.current.get(cacheKey);
+    let cancelled = false;
+    const request = cached
+      ? Promise.resolve(cached)
+      : loadStaffReservationManage({
+          kind: selected.kind,
+          id: selected.databaseId ?? selected.id,
+        });
+
+    request
+      .then((next) => {
+        if (cancelled) {
+          return;
+        }
+        detailCache.current.set(cacheKey, next);
+        setDetail(next);
+        setDetailError(null);
+        setDetailLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) {
+          return;
+        }
+        setDetailError(t("reservations.manageLoadError"));
+        setDetailLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selected, t]);
 
   function softUrl(next: string) {
     window.history.replaceState(null, "", next);
@@ -154,11 +204,17 @@ export function StaffDeskReservations({
 
   function closeRow() {
     setSelectedId(null);
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(false);
     softUrl(returnTo);
   }
 
   function openRow(id: string) {
     setSelectedId(id);
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(true);
     softUrl(reservationsListHref({ ...filterBase, open: id }));
   }
 
@@ -287,6 +343,12 @@ export function StaffDeskReservations({
               : t("reservations.empty")}
         </span>
       </div>
+
+      {notice ? (
+        <p className="form-message form-message--success" role="status">
+          {notice}
+        </p>
+      ) : null}
 
       {warnings.map((message) => (
         <p
@@ -564,10 +626,11 @@ export function StaffDeskReservations({
         onClose={closeRow}
         open={Boolean(selected)}
         title={selected?.label ?? t("reservations.title")}
+        wide
         footer={
           selected ? (
             <Link
-              className="button button--primary"
+              className="button button--quiet"
               href={selected.href}
               prefetch={false}
             >
@@ -577,76 +640,41 @@ export function StaffDeskReservations({
         }
       >
         {selected ? (
-          <dl className="staff-desk__detail-list">
-            <div>
-              <dt>{t("reservations.code")}</dt>
-              <dd>{selected.code}</dd>
-            </div>
-            <div>
-              <dt>{t("reservations.bed")}</dt>
-              <dd>{selected.bedCode ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>{t("reservations.stay")}</dt>
-              <dd>
-                {selected.checkInLabel} → {selected.checkOutLabel}
-                {" · "}
-                {selected.nights}{" "}
-                {selected.nights === 1
-                  ? t("reservations.night")
-                  : t("reservations.nights")}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("reservations.booked")}</dt>
-              <dd>{selected.bookedLabel ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>{t("common.room")}</dt>
-              <dd>
-                {selected.sublabel}
-                {selected.doorLabel
-                  ? ` · ${selected.doorLabel}`
-                  : selected.needsRoom
-                    ? ` · ${t("reservations.needsRoom")}`
+          <>
+            <dl className="staff-desk__detail-list">
+              <div>
+                <dt>{t("reservations.code")}</dt>
+                <dd>{selected.code}</dd>
+              </div>
+              <div>
+                <dt>{t("common.status")}</dt>
+                <dd>
+                  {ledgerStatusLabel(selected.ledgerStatus)}
+                  {selected.statusLabel !==
+                  ledgerStatusLabel(selected.ledgerStatus)
+                    ? ` · ${selected.statusLabel}`
                     : ""}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("reservations.source")}</dt>
-              <dd>{selected.sourceLabel}</dd>
-            </div>
-            <div>
-              <dt>{t("reservations.payment")}</dt>
-              <dd>
-                {[selected.moneyLabel, selected.payLabel]
-                  .filter(Boolean)
-                  .join(" · ") || "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("common.status")}</dt>
-              <dd>
-                {ledgerStatusLabel(selected.ledgerStatus)}
-                {selected.statusLabel !==
-                ledgerStatusLabel(selected.ledgerStatus)
-                  ? ` · ${selected.statusLabel}`
-                  : ""}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("reservations.arrival")}</dt>
-              <dd>{STAY_STATUS_LABELS[selected.stayStatus]}</dd>
-            </div>
-            <div>
-              <dt>{t("reservations.phone")}</dt>
-              <dd>{selected.phone ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>{t("reservations.email")}</dt>
-              <dd>{selected.email ?? "—"}</dd>
-            </div>
-          </dl>
+                </dd>
+              </div>
+            </dl>
+            {detailLoading ? (
+              <p className="staff-desk__hint" role="status">
+                {t("reservations.manageLoading")}
+              </p>
+            ) : null}
+            {detailError ? (
+              <p className="form-message form-message--error" role="alert">
+                {detailError}
+              </p>
+            ) : null}
+            {detail ? (
+              <StaffReservationManage
+                detail={detail}
+                formError={formError}
+                returnTo={manageReturnTo}
+              />
+            ) : null}
+          </>
         ) : null}
       </StaffDialog>
     </div>

@@ -10,6 +10,7 @@ type StaffDialogProps = {
   footer?: ReactNode;
   /** Accessible + visible close control label. */
   closeLabel?: string;
+  wide?: boolean;
 };
 
 function getFocusableElements(container: HTMLElement) {
@@ -27,6 +28,7 @@ export function StaffDialog({
   children,
   footer,
   closeLabel = "Close",
+  wide = false,
 }: StaffDialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -105,7 +107,7 @@ export function StaffDialog({
       <div
         aria-labelledby={titleId}
         aria-modal="true"
-        className="staff-dialog__panel"
+        className={wide ? "staff-dialog__panel staff-dialog__panel--wide" : "staff-dialog__panel"}
         ref={panelRef}
         role="dialog"
       >

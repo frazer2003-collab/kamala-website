@@ -1328,10 +1328,31 @@
   font-size: 1.15rem;
 }
 
+.staff-dialog__panel--wide {
+  width: min(46rem, 100%);
+  max-height: min(92vh, 58rem);
+}
+
 .staff-dialog__body {
   flex: 1;
   overflow: auto;
   padding: var(--space-4);
+}
+
+.staff-desk__manage {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.staff-desk__messages {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.staff-desk__messages h3 {
+  margin: 0;
+  font-size: 0.92rem;
 }
 
 .staff-desk__clear-confirm {

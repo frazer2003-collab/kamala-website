@@ -19,7 +19,8 @@ import {
   getKnownUnitIdSet,
   getStaffRoomUnits,
 } from "@/lib/room-units";
-import { requireStaffSession } from "@/lib/staff-auth";
+import { requireStaffSessionDetails } from "@/lib/staff-auth";
+import { staffStayFormErrorMessage } from "@/lib/staff-stay-form-error";
 import { staffT } from "@/lib/staff-i18n";
 import { getStaffLocale } from "@/lib/staff-locale-server";
 import {
@@ -66,9 +67,16 @@ export default async function StaffReservationsPage({
     sort?: string;
     dir?: string;
     open?: string;
+    saved?: string;
+    cancelled?: string;
+    removed?: string;
+    refund?: string;
+    error?: string;
+    detail?: string;
+    overlap?: string;
   }>;
 }) {
-  await requireStaffSession();
+  await requireStaffSessionDetails();
   const locale = await getStaffLocale();
   const params = await searchParams;
   const { fromIso, toIso, monthKey, todayIso } = parseDeskListRange(params);
@@ -163,6 +171,27 @@ export default async function StaffReservationsPage({
     dir,
   };
   const returnTo = reservationsListHref(filterBase);
+  const openReturnTo = params.open
+    ? reservationsListHref({ ...filterBase, open: params.open })
+    : returnTo;
+  const formError = staffStayFormErrorMessage({
+    error: params.error,
+    detail: params.detail,
+    overlap: params.overlap,
+  });
+  const notice = params.saved === "1"
+    ? staffT(locale, "reservations.saved")
+    : params.removed === "1"
+      ? staffT(locale, "reservations.removed")
+      : params.cancelled === "1"
+        ? staffT(locale, "reservations.cancelled")
+        : params.refund === "card"
+          ? staffT(locale, "reservations.refundCard")
+          : params.refund === "card-already"
+            ? staffT(locale, "reservations.refundCardAlready")
+            : params.refund === "bank"
+              ? staffT(locale, "reservations.refundBank")
+              : null;
   const rangeExtra = {
     ...(dateMode === "booked" ? { by: "booked" } : {}),
     ...(ledger !== "all" ? { ledger } : {}),
@@ -241,10 +270,14 @@ export default async function StaffReservationsPage({
           </p>
         ) : (
           <StaffDeskReservations
+            key={params.open ?? "reservations-list"}
             counts={counts}
             filterBase={filterBase}
+            formError={formError}
             initialOpenId={params.open ?? null}
+            notice={notice}
             matchedCount={matchedRows.length}
+            openReturnTo={openReturnTo}
             returnTo={returnTo}
             roomOptions={roomOptions}
             rows={visibleRows}

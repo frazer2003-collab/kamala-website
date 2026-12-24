@@ -18,6 +18,23 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2026-12-24-reservations-manage",
+    date: "2026-12-24",
+    title: "Edit a reservation from the list",
+    summary:
+      "Open a reservation to change guest details, dates, room, and payment. Messages show when that stay already has them.",
+    image: {
+      src: "/staff/patch-notes/reservations-manage.jpg",
+      alt: "Reservation dialog with stay fields and messages",
+    },
+    changes: [
+      "Open a reservation on this page to edit it. The calendar is no longer required.",
+      "Guest name, phone, email, dates, room, door, bed, source, total, payment, and notes can be saved here.",
+      "Messages appear in the same dialog when that reservation already has a thread.",
+      "The list still loads first. Details and messages load only for the reservation you open.",
+    ],
+  },
+  {
     id: "2026-12-24-reservations-find",
     date: "2026-12-24",
     title: "Find reservations by name, code, or dates",
