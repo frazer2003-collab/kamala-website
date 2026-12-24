@@ -29,6 +29,8 @@ import {
   resolveHomeStayDates,
 } from "@/lib/stay-dates";
 import { getPropertyTodayIso } from "@/lib/calendar";
+import { getGuestClosedBookingMonths } from "@/lib/guest-booking-months-store";
+import { stayUsesOnlyOpenGuestBookingMonths } from "@/lib/guest-booking-months";
 import {
   getGuestNightAvailability,
   guestNightAvailabilityLatestIso,
@@ -77,17 +79,27 @@ export default async function Home({
     );
   }
 
-  const [rooms, promotions, settings] = await Promise.all([
+  const [rooms, promotions, settings, closedMonths] = await Promise.all([
     getPublicRooms(),
     getPublicRoomPromotions(),
     getPropertySettings(),
+    getGuestClosedBookingMonths(),
   ]);
   const {
     stayDates: resolvedStayDates,
-    dateError,
+    dateError: resolvedDateError,
+    usedDefault,
   } = resolveHomeStayDates(arrival, departure);
 
-  let stayDates = resolvedStayDates;
+  const closedMonthStay =
+    Boolean(resolvedStayDates) &&
+    !stayUsesOnlyOpenGuestBookingMonths(
+      resolvedStayDates!.arrival,
+      resolvedStayDates!.departure,
+      closedMonths,
+    );
+  const dateError = resolvedDateError || (closedMonthStay && !usedDefault);
+  let stayDates = closedMonthStay ? null : resolvedStayDates;
   let stayAvailability: Awaited<ReturnType<typeof getRoomsStayAvailability>> | null =
     null;
 
@@ -187,6 +199,7 @@ export default async function Home({
           <HomeDateSearchSection
             addressLine={settings.addressLine}
             arrival={stayDates?.arrival ?? arrival}
+            closedMonths={closedMonths}
             dateError={dateError}
             departure={stayDates?.departure ?? departure}
             locale={locale}
