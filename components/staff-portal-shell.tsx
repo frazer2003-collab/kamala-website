@@ -19,8 +19,7 @@ export function StaffPortalShell({
   children: ReactNode;
 }) {
   const { t } = useStaffLocale();
-  const brandKind =
-    kind === "laundry" ? t("portal.brandSheets") : t("portal.brandBills");
+  const brandKind = t("portal.brandSheets");
 
   return (
     <main className="staff-shell staff-shell--portal">
