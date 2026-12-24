@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n";
 import {
   THA_PHAE_ABOUT_HEADING,
   THA_PHAE_BOOKING_HEADING,
@@ -83,7 +84,20 @@ export function buildRoomsSectionHeading(
   hasStayDates: boolean,
   stayDateLabel: string | null,
   addressLine: string | null,
+  locale: Locale = "en",
 ): string {
+  if (locale === "th") {
+    if (hasStayDates && stayDateLabel) {
+      return `ห้องพักสำหรับ ${stayDateLabel}`;
+    }
+
+    if (isNearThaPhaeGate(addressLine)) {
+      return "ห้องพักใกล้ประตูท่าแพ";
+    }
+
+    return "เลือกห้องพัก";
+  }
+
   if (hasStayDates && stayDateLabel) {
     return `Rooms for ${stayDateLabel}`;
   }
@@ -95,7 +109,16 @@ export function buildRoomsSectionHeading(
   return "Choose your room";
 }
 
-export function buildBookingSectionHeading(addressLine: string | null): string {
+export function buildBookingSectionHeading(
+  addressLine: string | null,
+  locale: Locale = "en",
+): string {
+  if (locale === "th") {
+    return isNearThaPhaeGate(addressLine)
+      ? "จองที่พักใกล้ประตูท่าแพ"
+      : "จองห้องพัก";
+  }
+
   if (isNearThaPhaeGate(addressLine)) {
     return THA_PHAE_BOOKING_HEADING;
   }
@@ -107,11 +130,24 @@ export function buildAtmosphereHeadline(
   locationLabel: string,
   propertyName: string,
   addressLine: string | null = null,
+  locale: Locale = "en",
 ): string {
   const place =
     locationLabel.toLowerCase() === propertyName.toLowerCase()
       ? propertyName
       : locationLabel;
+
+  if (locale === "th") {
+    if (isCoastalLocation(locationLabel)) {
+      return `พักใต้ร่มมะพร้าวที่ ${place}`;
+    }
+
+    if (isChiangMaiLocation(locationLabel)) {
+      return "เกสต์เฮาส์สวนในเมืองเก่าเชียงใหม่";
+    }
+
+    return `ที่พักเงียบสงบใน ${place}`;
+  }
 
   if (isCoastalLocation(locationLabel)) {
     return `Sleep under the palms in ${place}.`;
@@ -124,6 +160,25 @@ export function buildAtmosphereHeadline(
   return `A calm stay in ${place}.`;
 }
 
+function thaiStayType(typeLabel: string): string {
+  if (/guest\s*house|guesthouse/i.test(typeLabel)) {
+    return "เกสต์เฮาส์";
+  }
+  if (/\bhotel\b/i.test(typeLabel)) {
+    return "โรงแรม";
+  }
+  if (/\bresort\b/i.test(typeLabel)) {
+    return "รีสอร์ต";
+  }
+  if (/\bhostel\b/i.test(typeLabel)) {
+    return "โฮสเทล";
+  }
+  if (/\bvilla\b/i.test(typeLabel)) {
+    return "วิลลา";
+  }
+  return "เกสต์เฮาส์";
+}
+
 function isPropertyTypeTagline(tagline: string): boolean {
   return /\b(guest\s*house|guesthouse|boutique|hotel|hostel|resort|villa)\b/i.test(
     tagline,
@@ -134,10 +189,28 @@ export function buildAtmosphereLede(
   locationLabel: string,
   propertyTagline: string,
   addressLine: string | null = null,
+  locale: Locale = "en",
 ): string {
   const tagline = propertyTagline.trim();
   const typeLabel =
     tagline && isPropertyTypeTagline(tagline) ? tagline.toLowerCase() : "guesthouse";
+
+  if (locale === "th") {
+    const thaiType = thaiStayType(typeLabel);
+    if (isCoastalLocation(locationLabel)) {
+      return `${thaiType}ที่ดูแลโดยครอบครัวใน ${locationLabel} ห้องพักสวน เดินไปชายหาดได้สบาย จองบนเว็บไซต์นี้`;
+    }
+
+    if (isChiangMaiLocation(locationLabel) && isNearThaPhaeGate(addressLine)) {
+      return "อยู่หน้าประตูท่าแพ ตรงข้ามถนนคนเดินวันอาทิตย์ ครอบครัวดูแลเกสต์เฮาส์เชียงใหม่แห่งนี้";
+    }
+
+    if (isChiangMaiLocation(locationLabel)) {
+      return "เกสต์เฮาส์ครอบครัวในเมืองเก่าเชียงใหม่ จองตรงบนเว็บไซต์นี้";
+    }
+
+    return `${thaiType}ที่ดูแลโดยครอบครัวใน ${locationLabel} ห้องพักสวน จองบนเว็บไซต์นี้`;
+  }
 
   if (isCoastalLocation(locationLabel)) {
     return `A family-run ${typeLabel} in ${locationLabel}. Garden rooms and an easy walk to the beach — reserve on this website.`;
@@ -157,7 +230,20 @@ export function buildAtmosphereLede(
 export function buildStayStoryHeading(
   locationLabel: string,
   addressLine: string | null = null,
+  locale: Locale = "en",
 ): string {
+  if (locale === "th") {
+    if (isChiangMaiLocation(locationLabel) && isNearThaPhaeGate(addressLine)) {
+      return "บ้านหลังนี้ดูแลอย่างไร";
+    }
+
+    if (isChiangMaiLocation(locationLabel)) {
+      return "เกสต์เฮาส์ครอบครัวในเมืองเก่าเชียงใหม่";
+    }
+
+    return `โรงแรมและเกสต์เฮาส์สวนใน ${locationLabel}`;
+  }
+
   if (isChiangMaiLocation(locationLabel) && isNearThaPhaeGate(addressLine)) {
     return THA_PHAE_ABOUT_HEADING;
   }
@@ -173,7 +259,25 @@ export function buildStayStoryLede(
   propertyName: string,
   locationLabel: string,
   addressLine: string | null,
+  locale: Locale = "en",
 ): string {
+  if (locale === "th") {
+    const atmosphereLine = buildStayStoryAtmosphereLine(locationLabel, locale);
+    if (isChiangMaiLocation(locationLabel) && isNearThaPhaeGate(addressLine)) {
+      return `${propertyName} เป็นเกสต์เฮาส์สไตล์ไทยดั้งเดิมที่ดูแลโดยครอบครัว ห้องไม้ล้อมรอบสวนในเมืองเก่าเชียงใหม่ อยู่ตรงข้ามถนนคนเดินวันอาทิตย์ ประตูท่าแพอยู่ห่างประมาณ 100 เมตร เดินประมาณ 2 นาที เซเว่น อีเลฟเว่น ตู้เอทีเอ็ม บู๊ทส์ แมคโดนัลด์ และสตาร์บัคส์อยู่ไม่กี่ก้าวจากประตู สะพานนวรัฐและตลาดกลางคืนอยู่ห่างประมาณ 6 นาที`;
+    }
+
+    if (isChiangMaiLocation(locationLabel)) {
+      return `${propertyName} ดูแลโดยครอบครัว ห้องไม้ล้อมรอบสวนในเมืองเก่าเชียงใหม่ ${atmosphereLine}`;
+    }
+
+    if (isCoastalLocation(locationLabel)) {
+      return `${propertyName} ดูแลโดยครอบครัว ห้องไม้ล้อมรอบสวนเขตร้อนใน ${locationLabel} ไม่ใช่บล็อกรีสอร์ต ${atmosphereLine}`;
+    }
+
+    return `${propertyName} ดูแลโดยครอบครัว ห้องไม้ล้อมรอบสวนใน ${locationLabel} ไม่ใช่บล็อกรีสอร์ต ${atmosphereLine}`;
+  }
+
   if (isChiangMaiLocation(locationLabel) && isNearThaPhaeGate(addressLine)) {
     return buildThaPhaeStayStoryLede(propertyName);
   }
@@ -213,7 +317,24 @@ export function buildRoomsSectionSubhead(
   roomCount: number,
   addressLine: string | null = null,
   hasStayDates = false,
+  locale: Locale = "en",
 ): string {
+  if (locale === "th") {
+    const types = roomCount === 1 ? "1 ประเภทห้อง" : `${roomCount} ประเภทห้อง`;
+    let location = types;
+    if (addressLine && isNearThaPhaeGate(addressLine)) {
+      location = `${types}ใกล้ประตูท่าแพ`;
+    } else if (addressLine && /chiang\s*mai/i.test(addressLine)) {
+      location = `${types}ในเมืองเก่าเชียงใหม่`;
+    }
+
+    if (hasStayDates) {
+      return `${location} เลือกห้องได้เลย แบบฟอร์มจองอยู่ด้านล่าง`;
+    }
+
+    return location;
+  }
+
   const types = roomCount === 1 ? "1 room type" : `${roomCount} room types`;
   let location = types;
 
@@ -234,7 +355,12 @@ export function buildStayStoryCheckInDetails(
   houseRules: string[],
   checkInFrom: string,
   checkInUntil: string,
+  locale: Locale = "en",
 ): string {
+  if (locale === "th") {
+    return `เช็คอินตั้งแต่ ${checkInFrom} ถึง ${checkInUntil} หลังจองห้อง เราจะส่งรายละเอียดการเข้าพักให้`;
+  }
+
   const checkInRule = houseRules.find((rule) => /^check[\s-]?in/i.test(rule.trim()));
 
   const checkInLine = checkInRule
@@ -244,7 +370,22 @@ export function buildStayStoryCheckInDetails(
   return `${checkInLine}. After you reserve a room, we send arrival details.`;
 }
 
-export function buildStayStoryAtmosphereLine(locationLabel: string): string {
+export function buildStayStoryAtmosphereLine(
+  locationLabel: string,
+  locale: Locale = "en",
+): string {
+  if (locale === "th") {
+    if (isCoastalLocation(locationLabel)) {
+      return "แขกมาเพราะความเงียบ แสงเช้าลอดมะพร้าว และพนักงานที่อยู่ใกล้บ้านจริงๆ";
+    }
+
+    if (isChiangMaiLocation(locationLabel)) {
+      return "แขกมาเพราะลานสวนร่มรื่น จังหวะช้าของเมืองเก่า และพนักงานที่อยู่ใกล้บ้านจริงๆ";
+    }
+
+    return "แขกมาเพราะสวนเงียบ เช้าที่ไม่เร่งรีบ และพนักงานที่อยู่ใกล้บ้านจริงๆ";
+  }
+
   if (isCoastalLocation(locationLabel)) {
     return "Guests come for the quiet, the morning light through the palms, and staff who actually live nearby.";
   }

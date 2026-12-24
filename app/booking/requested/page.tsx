@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
 import { resolveGuestConversationUrl } from "@/lib/booking-chat";
 import { getPropertySettings } from "@/lib/property-settings";
 import { createStaffSupabaseClient } from "@/lib/supabase";
-import { isLocale, t, tReplace } from "@/lib/i18n";
+import { readGuestLanguage } from "@/lib/guest-locale";
+import { t, tReplace } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +16,8 @@ export default async function BookingRequestedPage({
   searchParams: Promise<{ booking?: string; lang?: string; payment?: string }>;
 }) {
   const { booking: bookingId, lang, payment } = await searchParams;
-  const locale = isLocale(lang) ? lang : "en";
+  const { locale, explicit } = await readGuestLanguage(lang);
+  const search = lang ? `lang=${lang}` : "";
   const isBankTransfer = payment === "bank-transfer";
   const settings = await getPropertySettings();
   let chatUrl: string | null = null;
@@ -41,8 +44,20 @@ export default async function BookingRequestedPage({
   }
 
   return (
-    <main className="guest-site site-shell">
-      <GuestTopbar settings={settings} />
+    <main className="guest-site site-shell" lang={locale}>
+      <GuestPageFrame
+        explicit={explicit}
+        locale={locale}
+        path="/booking/requested"
+        propertyName={settings.propertyName}
+        search={search}
+      >
+      <GuestTopbar
+        locale={locale}
+        path="/booking/requested"
+        search={search}
+        settings={settings}
+      />
       <section className="section booking-result">
         <h1>
           {isBankTransfer
@@ -70,7 +85,8 @@ export default async function BookingRequestedPage({
           {t(locale, "backToHome")}
         </Link>
       </section>
-      <SiteFooter settings={settings} />
+      <SiteFooter locale={locale} settings={settings} />
+      </GuestPageFrame>
     </main>
   );
 }

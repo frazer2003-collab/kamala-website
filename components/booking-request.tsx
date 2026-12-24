@@ -19,7 +19,7 @@ import {
 } from "@/components/book-room-link";
 import type { Room } from "@/lib/content";
 import { formatMoney, type PropertyCurrency } from "@/lib/currency";
-import { GUEST_LOCALE_COOKIE } from "@/lib/guest-locale-cookie";
+import { guestRoomDisplay } from "@/lib/guest-room-copy";
 import {
   FOUND_VIA_DETAIL_MAX,
   FOUND_VIA_OPTIONS,
@@ -57,14 +57,6 @@ const BookingPaymentElement = dynamic(
     ),
   },
 );
-
-function persistGuestLocale(nextLocale: Locale) {
-  try {
-    document.cookie = `${GUEST_LOCALE_COOKIE}=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
-  } catch {
-    // Ignore cookie errors in restricted contexts.
-  }
-}
 
 function formatStayDate(value: string, locale: Locale) {
   const date = new Date(`${value}T12:00:00`);
@@ -231,8 +223,10 @@ export function BookingRequest({
   );
 
   useEffect(() => {
-    persistGuestLocale(locale);
-  }, [locale]);
+    if (isLocale(initialLocale)) {
+      setLocale(initialLocale);
+    }
+  }, [initialLocale]);
   const [fields, setFields] = useState<BookingFormValues>(() =>
     emptyFormFields(initialRoom, initialArrival ?? "", initialDeparture ?? ""),
   );
@@ -502,24 +496,7 @@ export function BookingRequest({
       id="booking"
     >
       <div className="booking-panel__intro">
-        <div className="booking-panel__intro-top">
-          <BookingProgress locale={locale} step={progressStep} />
-          <label className="language-toggle" htmlFor="booking-locale">
-            <span className="sr-only">{t(locale, "language")}</span>
-            <select
-              id="booking-locale"
-              onChange={(event) => {
-                if (isLocale(event.target.value)) {
-                  setLocale(event.target.value);
-                }
-              }}
-              value={locale}
-            >
-              <option value="en">English</option>
-              <option value="th">ไทย</option>
-            </select>
-          </label>
-        </div>
+        <BookingProgress locale={locale} step={progressStep} />
         <h2 id="booking-title">
           {paymentStep
             ? t(locale, "completeReservation")
@@ -676,10 +653,11 @@ export function BookingRequest({
             {rooms.map((room) => {
               const availableCount = getRoomAvailableCount(room, availabilityByRoomId);
               const isSelected = room.id === fields.roomId;
+              const roomName = guestRoomDisplay(room, locale).name;
               const roomLabel =
                 isSelected && showPromoPricing && displayQuote.effectiveNightlyRate
-                  ? `${room.name} · ${formatMoney(displayQuote.effectiveNightlyRate, currency)}/night promo (was ${formatMoney(room.rate, currency)})`
-                  : `${room.name} · ${formatMoney(room.rate, currency)}/night`;
+                  ? `${roomName} · ${formatMoney(displayQuote.effectiveNightlyRate, currency)}${tReplace(locale, "promoPerNight", { price: formatMoney(room.rate, currency) })}`
+                  : `${roomName} · ${formatMoney(room.rate, currency)}${t(locale, "perNight")}`;
 
               return (
               <option
@@ -963,9 +941,10 @@ export function BookingRequest({
             {fields.guestName.trim()
               ? `${fields.guestName.trim()}. `
               : null}
-            {selectedRoom.name} · {selectedRoom.sleeps} ·{" "}
+            {guestRoomDisplay(selectedRoom, locale).name} · {guestRoomDisplay(selectedRoom, locale).sleeps} ·{" "}
             {getRoomAvailabilityLabel(
               getRoomAvailableCount(selectedRoom, availabilityByRoomId),
+              locale,
             )}
             {roomOffersBedSetupChoice(fields.roomId) &&
             (fields.bedSetup === "double" || fields.bedSetup === "twin")

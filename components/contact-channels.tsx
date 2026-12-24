@@ -1,17 +1,20 @@
+import type { Locale } from "@/lib/i18n";
+import { guestCopy } from "@/lib/guest-site-copy";
 import type { PropertySettings } from "@/lib/property-settings";
 import { normalizeTelHref } from "@/lib/tha-phae-seo";
 
 type ContactChannelsProps = {
   settings: PropertySettings;
+  locale?: Locale;
 };
 
-export function ContactChannels({ settings }: ContactChannelsProps) {
+export function ContactChannels({ settings, locale = "en" }: ContactChannelsProps) {
   const channels = [
     settings.lineUrl
       ? {
           id: "line",
           label: "LINE",
-          detail: "Open chat",
+          detail: guestCopy(locale, "openChat"),
           href: settings.lineUrl,
           external: true,
         }
@@ -20,7 +23,7 @@ export function ContactChannels({ settings }: ContactChannelsProps) {
       ? {
           id: "whatsapp",
           label: "WhatsApp",
-          detail: "Message us",
+          detail: guestCopy(locale, "messageUs"),
           href: settings.whatsappUrl,
           external: true,
         }
@@ -28,7 +31,7 @@ export function ContactChannels({ settings }: ContactChannelsProps) {
     settings.contactPhone
       ? {
           id: "phone",
-          label: "Telephone",
+          label: guestCopy(locale, "telephone"),
           detail: settings.contactPhone,
           href: normalizeTelHref(settings.contactPhone),
           external: false,
@@ -48,7 +51,7 @@ export function ContactChannels({ settings }: ContactChannelsProps) {
 
   return (
     <aside aria-labelledby="contact-channels-title" className="contact-channels">
-      <h2 id="contact-channels-title">Reach us also</h2>
+      <h2 id="contact-channels-title">{guestCopy(locale, "reachAlso")}</h2>
       <ul className="contact-channels__list">
         {channels.map((channel) => (
           <li key={channel.id}>

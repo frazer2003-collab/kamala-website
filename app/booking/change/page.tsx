@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestStayChange } from "@/components/guest-stay-change";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
+import { readGuestLanguage } from "@/lib/guest-locale";
+import { guestCopy } from "@/lib/guest-site-copy";
 import { isBankTransferAvailable } from "@/lib/bank-transfer";
 import { getGuestChatPath } from "@/lib/booking-chat";
 import { getBookingStayTotal, loadStayForChange } from "@/lib/guest-stay-change-server";
@@ -16,27 +19,48 @@ export const dynamic = "force-dynamic";
 export default async function BookingChangePage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string; payment_intent?: string }>;
+  searchParams: Promise<{ token?: string; payment_intent?: string; lang?: string }>;
 }) {
-  const { token, payment_intent: returnedPaymentIntent } = await searchParams;
+  const { token, payment_intent: returnedPaymentIntent, lang } = await searchParams;
+  const { locale, explicit } = await readGuestLanguage(lang);
+  const guestQuery = new URLSearchParams();
+  if (token) guestQuery.set("token", token);
+  if (returnedPaymentIntent) guestQuery.set("payment_intent", returnedPaymentIntent);
+  if (lang) guestQuery.set("lang", lang);
+  const search = guestQuery.toString();
   const settings = await getPropertySettings();
   const stay = token ? await loadStayForChange(token) : null;
 
   if (!token || !stay || stay.status !== "ok") {
     return (
-      <main className="guest-site site-shell">
-        <GuestTopbar settings={settings} />
+      <main className="guest-site site-shell" lang={locale}>
+        <GuestPageFrame
+          explicit={explicit}
+          locale={locale}
+          path="/booking/change"
+          propertyName={settings.propertyName}
+          search={search}
+        >
+        <GuestTopbar
+          locale={locale}
+          path="/booking/change"
+          search={search}
+          settings={settings}
+        />
         <section className="section booking-result">
-          <h1>This link is not valid.</h1>
+          <h1>{guestCopy(locale, "linkInvalid")}</h1>
           <p>
             Open the Change your stay link from your confirmation email, or
             contact the guesthouse for help.
           </p>
           <Link className="button button--primary" href="/">
-            Back to {settings.propertyName}
+            {locale === "th"
+              ? `กลับไปที่ ${settings.propertyName}`
+              : `Back to ${settings.propertyName}`}
           </Link>
         </section>
-        <SiteFooter settings={settings} />
+        <SiteFooter locale={locale} settings={settings} />
+        </GuestPageFrame>
       </main>
     );
   }
@@ -67,8 +91,20 @@ export default async function BookingChangePage({
     }
 
     return (
-      <main className="guest-site site-shell">
-        <GuestTopbar settings={settings} />
+      <main className="guest-site site-shell" lang={locale}>
+        <GuestPageFrame
+          explicit={explicit}
+          locale={locale}
+          path="/booking/change"
+          propertyName={settings.propertyName}
+          search={search}
+        >
+        <GuestTopbar
+          locale={locale}
+          path="/booking/change"
+          search={search}
+          settings={settings}
+        />
         <section className="section booking-result stay-change">
           <h1>{heading}</h1>
           <p className="stay-change__now">{currentStay}</p>
@@ -77,7 +113,8 @@ export default async function BookingChangePage({
             Message us
           </Link>
         </section>
-        <SiteFooter settings={settings} />
+        <SiteFooter locale={locale} settings={settings} />
+        </GuestPageFrame>
       </main>
     );
   }
@@ -91,8 +128,20 @@ export default async function BookingChangePage({
   };
 
   return (
-    <main className="guest-site site-shell">
-      <GuestTopbar settings={settings} />
+    <main className="guest-site site-shell" lang={locale}>
+      <GuestPageFrame
+        explicit={explicit}
+        locale={locale}
+        path="/booking/change"
+        propertyName={settings.propertyName}
+        search={search}
+      >
+      <GuestTopbar
+        locale={locale}
+        path="/booking/change"
+        search={search}
+        settings={settings}
+      />
       <section className="section stay-change">
         <GuestStayChange
           bankTransfer={
@@ -120,7 +169,8 @@ export default async function BookingChangePage({
           token={token}
         />
       </section>
-      <SiteFooter settings={settings} />
+      <SiteFooter locale={locale} settings={settings} />
+      </GuestPageFrame>
     </main>
   );
 }

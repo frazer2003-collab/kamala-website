@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { GuestPageClosingActions } from "@/components/guest-page-closing-actions";
+import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { PropertyGallery } from "@/components/property-gallery";
 import { SiteFooter } from "@/components/site-footer";
 import { getGuestGallerySections } from "@/lib/gallery-sections";
+import { readGuestLanguage } from "@/lib/guest-locale";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 import { getPropertySettings } from "@/lib/property-settings";
 import { buildGuestPageMetadata } from "@/lib/site-metadata";
 
@@ -23,7 +26,13 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function GalleryPage() {
+export default async function GalleryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}) {
+  const { lang } = await searchParams;
+  const { locale, explicit } = await readGuestLanguage(lang);
   const [settings, sections] = await Promise.all([
     getPropertySettings(),
     getGuestGallerySections(),
@@ -31,24 +40,39 @@ export default async function GalleryPage() {
   const showRooms = settings.showRoomPhotosOnGallery && sections.some((section) => section.id === "rooms");
 
   return (
-    <main className="guest-site site-shell guest-page gallery-page">
-      <GuestTopbar current="gallery" settings={settings} tone="on-dark" />
+    <main className="guest-site site-shell guest-page gallery-page" lang={locale}>
+      <GuestPageFrame
+        explicit={explicit}
+        locale={locale}
+        path="/gallery"
+        propertyName={settings.propertyName}
+        search={lang ? `lang=${lang}` : ""}
+      >
+      <GuestTopbar
+        current="gallery"
+        locale={locale}
+        path="/gallery"
+        search={lang ? `lang=${lang}` : ""}
+        settings={settings}
+        tone="on-dark"
+      />
 
       <div className="guest-page__intro gallery-page__intro">
-        <p className="section-note">Gallery</p>
-        <h1>A look around {settings.propertyName}.</h1>
+        <p className="section-note">{guestCopy(locale, "galleryNote")}</p>
+        <h1>{guestCopyReplace(locale, "galleryTitle", { property: settings.propertyName })}</h1>
         <p>
           {showRooms
-            ? "Room photos first, then the guesthouse, garden, and common areas near Tha Pae Gate, Chiang Mai."
-            : "The guesthouse, garden, and common areas near Tha Pae Gate, Chiang Mai."}
+            ? guestCopy(locale, "galleryBodyRooms")
+            : guestCopy(locale, "galleryBodyPlace")}
         </p>
       </div>
 
       <PropertyGallery propertyName={settings.propertyName} sections={sections} />
 
-      <GuestPageClosingActions />
+      <GuestPageClosingActions locale={locale} />
 
-      <SiteFooter settings={settings} />
+      <SiteFooter locale={locale} settings={settings} />
+      </GuestPageFrame>
     </main>
   );
 }

@@ -3531,6 +3531,7 @@ html.guest-dates-busy .home-sticky-dates {
   min-width: 0;
   display: grid;
   gap: var(--space-4);
+  container-type: inline-size;
 }
 
 .booking-form {
@@ -3542,6 +3543,22 @@ html.guest-dates-busy .home-sticky-dates {
 .field-pair {
   display: grid;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+.field-pair input,
+.field-pair select,
+.field-pair textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Two date controls side by side overflow once a column is narrower than the native picker. */
+@container (max-width: 36rem) {
+  .booking-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .field-pair--wide,
