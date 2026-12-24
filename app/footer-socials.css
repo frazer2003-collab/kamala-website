@@ -180,16 +180,6 @@
   color: var(--color-maroon-deep);
 }
 
-.site-footer__staff {
-  color: var(--color-soft);
-  font-weight: 650;
-}
-
-.site-footer__staff:hover,
-.site-footer__staff:focus-visible {
-  color: var(--color-muted);
-}
-
 .guest-site .site-footer--elevate {
   margin-top: clamp(var(--space-10), 5vw, var(--space-14));
   border-top-color: var(--color-border);
@@ -217,10 +207,6 @@
 .guest-site .site-footer__nav a:hover,
 .guest-site .site-footer__nav a:focus-visible {
   color: var(--color-maroon-deep);
-}
-
-.guest-site .site-footer__staff {
-  color: var(--color-soft);
 }
 
 @media (max-width: 920px) {
