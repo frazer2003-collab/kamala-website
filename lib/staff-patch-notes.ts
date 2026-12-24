@@ -35,6 +35,22 @@ export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
     ],
   },
   {
+    id: "2026-12-24-expenses-under-desk",
+    date: "2026-12-24",
+    title: "Expenses is under Desk",
+    summary:
+      "Expenses now sits under Desk with Laundry and Trips & Tours. Money keeps Finance and Discounts.",
+    image: {
+      src: "/staff/patch-notes/expenses-under-desk.jpg",
+      alt: "Staff Home sidebar with Expenses under Desk and Money listing Finance and Discounts",
+    },
+    changes: [
+      "Sidebar Desk lists Laundry, Expenses, and Trips & Tours.",
+      "Money now lists Finance and Discounts.",
+      "The Expenses page stays at /staff/expenses. Recording and totals are unchanged.",
+    ],
+  },
+  {
     id: "2026-12-24-laundry-paid-delete",
     date: "2026-12-24",
     title: "Mark received laundry paid or delete it",
