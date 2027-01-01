@@ -346,8 +346,12 @@ export function GuestStayCalendar({
     let selectable = inCurrentMonth && !past && !pending && !beyondHorizon;
     if (picking === "arrival") {
       selectable = selectable && !full;
+      if (isArrival) {
+        // Keep the chosen check-in tappable so a second tap can confirm it.
+        selectable = true;
+      }
     } else if (isArrival) {
-      // Keep check-in tappable (and fully visible) while choosing check-out.
+      // Keep check-in tappable so it can be changed while choosing check-out.
       selectable = true;
     } else if (iso < draftArrival) {
       // Allow restarting the range from an earlier open night.
@@ -426,8 +430,14 @@ export function GuestStayCalendar({
                 statusNote,
                 loadStatus: displayLoadStatus,
                 picking,
-                fullHint: resolvedFullHint,
-                departureHint: guestCopy(locale, "departureFullHint"),
+                fullHint:
+                  draftArrival && !draftDeparture
+                    ? guestCopy(locale, "changeCheckInHint")
+                    : resolvedFullHint,
+                departureHint:
+                  draftArrival && !draftDeparture
+                    ? guestCopy(locale, "changeConfirmedCheckInHint")
+                    : guestCopy(locale, "departureFullHint"),
                 loadingHint: guestCopy(locale, "checkingNights"),
                 unavailableHint: guestCopy(locale, "nightsUnavailable"),
                 monthHint: guestCopy(locale, "chooseMonthHint"),
@@ -601,7 +611,9 @@ export function GuestStayCalendar({
           <p>
             {draftArrival && draftDeparture
               ? `${new Intl.DateTimeFormat(locale === "th" ? "th" : "en", { month: "short", day: "numeric" }).format(new Date(`${draftArrival}T00:00:00`))} → ${new Intl.DateTimeFormat(locale === "th" ? "th" : "en", { month: "short", day: "numeric" }).format(new Date(`${draftDeparture}T00:00:00`))}`
-              : guestCopy(locale, "chooseStayDates")}
+              : draftArrival
+                ? `${new Intl.DateTimeFormat(locale === "th" ? "th" : "en", { month: "short", day: "numeric" }).format(new Date(`${draftArrival}T00:00:00`))} → —`
+                : guestCopy(locale, "chooseStayDates")}
           </p>
           <button
             className="button button--primary guest-stay-cal__done"

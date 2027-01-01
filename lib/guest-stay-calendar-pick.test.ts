@@ -12,7 +12,7 @@ describe("applyGuestStayDayClick", () => {
         { arrival: "2027-01-10", departure: "2027-01-11", picking: "arrival" },
         "2027-01-15",
       ),
-      { arrival: "2027-01-15", departure: "", picking: "departure" },
+      { arrival: "2027-01-15", departure: "", picking: "arrival" },
     );
   });
 
@@ -23,9 +23,30 @@ describe("applyGuestStayDayClick", () => {
     );
     assert.equal(next.arrival, "2027-02-03");
     assert.equal(next.departure, "");
+    assert.equal(next.picking, "arrival");
   });
 
-  it("sets check-out on a later click after check-in", () => {
+  it("moves check-in when another date is pressed before check-out", () => {
+    assert.deepEqual(
+      applyGuestStayDayClick(
+        { arrival: "2027-02-03", departure: "", picking: "arrival" },
+        "2027-02-08",
+      ),
+      { arrival: "2027-02-08", departure: "", picking: "arrival" },
+    );
+  });
+
+  it("confirms check-in when the selected date is tapped again", () => {
+    assert.deepEqual(
+      applyGuestStayDayClick(
+        { arrival: "2027-02-03", departure: "", picking: "arrival" },
+        "2027-02-03",
+      ),
+      { arrival: "2027-02-03", departure: "", picking: "departure" },
+    );
+  });
+
+  it("sets check-out on a later click after check-in is confirmed", () => {
     assert.deepEqual(
       applyGuestStayDayClick(
         { arrival: "2027-02-03", departure: "", picking: "departure" },
@@ -35,13 +56,13 @@ describe("applyGuestStayDayClick", () => {
     );
   });
 
-  it("keeps check-out after check-in when the same day is tapped again", () => {
+  it("returns to changing check-in when the selected check-in is tapped", () => {
     assert.deepEqual(
       applyGuestStayDayClick(
         { arrival: "2027-02-03", departure: "", picking: "departure" },
         "2027-02-03",
       ),
-      { arrival: "2027-02-03", departure: "", picking: "departure" },
+      { arrival: "2027-02-03", departure: "", picking: "arrival" },
     );
   });
 
@@ -51,7 +72,7 @@ describe("applyGuestStayDayClick", () => {
         { arrival: "2027-02-10", departure: "", picking: "departure" },
         "2027-02-08",
       ),
-      { arrival: "2027-02-08", departure: "", picking: "departure" },
+      { arrival: "2027-02-08", departure: "", picking: "arrival" },
     );
   });
 });

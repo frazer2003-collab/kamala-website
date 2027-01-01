@@ -40,6 +40,9 @@ const copy = {
     guestBenefits: "Guest benefits",
     selectCheckIn: "Select check-in",
     selectCheckOut: "Select check-out",
+    changeCheckInHint:
+      "Tap another date to change check-in. Tap the selected date to choose check-out.",
+    changeConfirmedCheckInHint: "Tap check-in to change it.",
     chooseMonth: "Choose a month",
     chooseMonthHint: "Pick a month to see which nights are open.",
     thisMonth: "This month",
@@ -194,6 +197,9 @@ const copy = {
     guestBenefits: "สิ่งที่แขกได้รับ",
     selectCheckIn: "เลือกวันเช็คอิน",
     selectCheckOut: "เลือกวันเช็คเอาท์",
+    changeCheckInHint:
+      "แตะวันอื่นเพื่อเปลี่ยนวันเช็คอิน แตะวันที่เลือกไว้เพื่อเลือกวันเช็คเอาท์",
+    changeConfirmedCheckInHint: "แตะวันเช็คอินเพื่อเปลี่ยน",
     chooseMonth: "เลือกเดือน",
     chooseMonthHint: "เลือกเดือนก่อน แล้วดูว่าคืนไหนว่าง",
     thisMonth: "เดือนนี้",
