@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { markStayHousekeepingCleaned } from "@/app/staff/home-actions";
 import { StaffDialog } from "@/components/staff-dialog";
+import { useStaffLocale } from "@/components/staff-locale";
 import { StaffRequestDecisionPanel } from "@/components/staff-request-decision-panel";
 import type { StaffBooking } from "@/lib/booking-requests";
 import { getStaffBookingKey } from "@/lib/booking-requests";
@@ -83,6 +84,7 @@ export function StaffHomeBoard({
   currency: PropertyCurrency;
 }) {
   const router = useRouter();
+  const { t } = useStaffLocale();
   const [openBankId, setOpenBankId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const selectedBank =
@@ -103,8 +105,8 @@ export function StaffHomeBoard({
     <div className="staff-home-board">
       <Section
         count={bankHolds.length}
-        empty="No Thai bank website payments waiting."
-        title="Bank to confirm"
+        empty={t("home.bankEmpty")}
+        title={t("home.bankToConfirm")}
       >
         {bankHolds.map((booking) => {
           const id = booking.databaseId || getStaffBookingKey(booking);
@@ -119,7 +121,7 @@ export function StaffHomeBoard({
                 <span>
                   {booking.room} · {booking.dates}
                 </span>
-                <span className="staff-home-board__cta">Confirm or reject</span>
+                <span className="staff-home-board__cta">{t("home.confirmOrReject")}</span>
               </button>
             </li>
           );
@@ -127,13 +129,13 @@ export function StaffHomeBoard({
       </Section>
 
       <div className="staff-home-board__split">
-        <Section count={arriving.length} empty="No arrivals today." title="Check-in today">
+        <Section count={arriving.length} empty={t("home.checkInEmpty")} title={t("home.checkInToday")}>
           <GuestRows rows={arriving} />
         </Section>
         <Section
           count={departing.length}
-          empty="No departures today."
-          title="Check-out today"
+          empty={t("home.checkOutEmpty")}
+          title={t("home.checkOutToday")}
         >
           <GuestRows rows={departing} />
         </Section>
@@ -141,8 +143,8 @@ export function StaffHomeBoard({
 
       <Section
         count={tours.length}
-        empty="No pickups in the next 24 hours."
-        title="Tours · pickup soon"
+        empty={t("home.toursEmpty")}
+        title={t("home.toursSoon")}
       >
         {tours.map((tour) => (
           <li key={tour.id}>
@@ -159,9 +161,9 @@ export function StaffHomeBoard({
 
       <Section
         count={cleanDue.filter((row) => !row.cleaned).length}
-        empty="No rooms due for a 3-night clean."
+        empty={t("home.deepCleanEmpty")}
         hasItems={cleanDue.length > 0}
-        title="Deep clean due"
+        title={t("home.deepClean")}
       >
         {cleanDue.map((row) => (
           <li
@@ -187,11 +189,11 @@ export function StaffHomeBoard({
               <span>
                 {row.room}
                 {row.doorLabel ? ` · ${row.doorLabel}` : ""} · {row.nightsSinceClean}n
-                {row.cleaned ? " · cleaned" : ""}
+                {row.cleaned ? ` · ${t("home.cleaned")}` : ""}
               </span>
             </Link>
             {row.cleaned ? (
-              <span className="staff-home-board__done-label">Cleaned</span>
+              <span className="staff-home-board__done-label">{t("home.cleaned")}</span>
             ) : (
               <button
                 className="button button--secondary button--compact"
@@ -199,7 +201,7 @@ export function StaffHomeBoard({
                 onClick={() => markCleaned(row.id)}
                 type="button"
               >
-                Cleaned
+                {t("home.cleaned")}
               </button>
             )}
           </li>
@@ -208,8 +210,8 @@ export function StaffHomeBoard({
 
       <Section
         count={messages.length}
-        empty="No unanswered guest messages."
-        title="Needs reply"
+        empty={t("home.needsReplyEmpty")}
+        title={t("home.needsReply")}
       >
         {messages.map((thread) => (
           <li key={thread.bookingId}>
@@ -228,10 +230,10 @@ export function StaffHomeBoard({
       </Section>
 
       <StaffDialog
-        closeLabel="Close"
+        closeLabel={t("common.close")}
         onClose={() => setOpenBankId(null)}
         open={Boolean(selectedBank)}
-        title={selectedBank?.guest ?? "Bank transfer"}
+        title={selectedBank?.guest ?? t("home.bankTransfer")}
       >
         {selectedBank?.databaseId ? (
           <StaffRequestDecisionPanel

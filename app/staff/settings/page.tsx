@@ -5,6 +5,8 @@ import { StaffSettingsNav } from "@/components/staff-settings-nav";
 import { StaffShell } from "@/components/staff-shell";
 import { getPropertySettings } from "@/lib/property-settings";
 import { requireStaffSensitiveAccess } from "@/lib/staff-auth";
+import { staffT } from "@/lib/staff-i18n";
+import { getStaffLocale } from "@/lib/staff-locale-server";
 import { hasStaffSupabaseConfig } from "@/lib/supabase";
 import "@/app/staff-passcode.css";
 
@@ -13,6 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function StaffSettingsPage() {
   await requireStaffSensitiveAccess("/staff/settings");
 
+  const locale = await getStaffLocale();
   const [settings, supabaseReady] = await Promise.all([
     getPropertySettings(),
     Promise.resolve(hasStaffSupabaseConfig()),
@@ -23,15 +26,12 @@ export default async function StaffSettingsPage() {
       <section className="staff-main" aria-labelledby="staff-settings-title">
         <div className="staff-header">
           <div>
-            <p className="section-note">Staff settings</p>
-            <h1 id="staff-settings-title">Property settings.</h1>
-            <p>
-              Set your guesthouse name, policies, and currency. Manage room
-              types and tours from the tabs below.
-            </p>
+            <p className="section-note">{staffT(locale, "settings.note")}</p>
+            <h1 id="staff-settings-title">{staffT(locale, "settings.heading")}</h1>
+            <p>{staffT(locale, "settings.lede")}</p>
           </div>
           <Link className="button button--secondary" href="/staff/home">
-            Back to requests
+            {staffT(locale, "settings.backRequests")}
           </Link>
         </div>
 
@@ -39,20 +39,20 @@ export default async function StaffSettingsPage() {
 
         {!supabaseReady ? (
           <p className="form-message form-message--setup" role="status">
-            Add Supabase environment variables before managing settings here.
+            {staffT(locale, "settings.needSupabase")}
           </p>
         ) : null}
 
         <section className="staff-settings-card" aria-labelledby="hero-image-title">
-          <h2 id="hero-image-title">Homepage background</h2>
+          <h2 id="hero-image-title">{staffT(locale, "settings.heroTitle")}</h2>
           <p className="staff-settings-calendar-colors__hint">
-            A wide photo of the guesthouse shown behind the date search on the home page.
+            {staffT(locale, "settings.heroHint")}
           </p>
           <StaffHeroImageField disabled={!supabaseReady} heroImageUrl={settings.heroImageUrl} />
         </section>
 
         <section className="staff-settings-card" aria-labelledby="property-settings-title">
-          <h2 id="property-settings-title">Property details</h2>
+          <h2 id="property-settings-title">{staffT(locale, "settings.propertyDetails")}</h2>
           <StaffPropertySettingsForm disabled={!supabaseReady} settings={settings} />
         </section>
       </section>

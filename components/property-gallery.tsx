@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useGuestLocale } from "@/components/guest-locale-provider";
 import { OptimizedImage } from "@/components/optimized-image";
 import type { GuestGallerySection } from "@/lib/gallery-sections";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 import type { PropertyGalleryPhoto } from "@/lib/property-gallery";
 
 type PropertyGalleryProps = {
@@ -50,6 +52,7 @@ function getFocusableElements(container: HTMLElement) {
 }
 
 export function PropertyGallery({ sections, propertyName }: PropertyGalleryProps) {
+  const locale = useGuestLocale();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -150,7 +153,7 @@ export function PropertyGallery({ sections, propertyName }: PropertyGalleryProps
   if (flatPhotos.length === 0) {
     return (
       <div className="property-gallery__empty">
-        <p>Gallery photos are being prepared. Check back soon for images of the guesthouse.</p>
+        <p>{guestCopy(locale, "galleryEmpty")}</p>
       </div>
     );
   }
@@ -188,7 +191,11 @@ export function PropertyGallery({ sections, propertyName }: PropertyGalleryProps
                         <OptimizedImage
                           alt={
                             photo.caption ??
-                            `${section.title} photo ${index + 1} of ${propertyName}`
+                            guestCopyReplace(locale, "galleryPhotoAlt", {
+                              section: section.title,
+                              current: String(index + 1),
+                              property: propertyName,
+                            })
                           }
                           className="property-gallery__image"
                           fill
@@ -209,7 +216,7 @@ export function PropertyGallery({ sections, propertyName }: PropertyGalleryProps
       {activePhoto ? (
         <div className="property-gallery-lightbox" ref={dialogRef}>
           <button
-            aria-label="Close gallery"
+            aria-label={guestCopy(locale, "closeGallery")}
             className="property-gallery-lightbox__backdrop"
             onClick={() => setActiveIndex(null)}
             type="button"
@@ -234,13 +241,16 @@ export function PropertyGallery({ sections, propertyName }: PropertyGalleryProps
                 onClick={() => setActiveIndex(null)}
                 type="button"
               >
-                Close
+                {guestCopy(locale, "close")}
               </button>
             </div>
             <OptimizedImage
               alt={
                 activePhoto.caption ??
-                `Photo ${activeIndex! + 1} of ${propertyName}`
+                guestCopyReplace(locale, "galleryLightboxAlt", {
+                  current: String(activeIndex! + 1),
+                  property: propertyName,
+                })
               }
               className="property-gallery-lightbox__image"
               height={900}
@@ -261,7 +271,7 @@ export function PropertyGallery({ sections, propertyName }: PropertyGalleryProps
                 }
                 type="button"
               >
-                Previous
+                {guestCopy(locale, "previous")}
               </button>
               <button
                 className="button button--secondary"
@@ -272,7 +282,7 @@ export function PropertyGallery({ sections, propertyName }: PropertyGalleryProps
                 }
                 type="button"
               >
-                Next
+                {guestCopy(locale, "next")}
               </button>
             </div>
           </section>

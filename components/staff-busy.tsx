@@ -13,9 +13,9 @@ import {
 } from "react";
 import { useFormStatus } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useStaffLocale } from "@/components/staff-locale";
 import { formatCalendarMonthLabel, parseCalendarMonth } from "@/lib/calendar";
-
-const DEFAULT_BUSY_MESSAGE = "Working…";
+import type { StaffLocale } from "@/lib/staff-i18n";
 /** Full-screen cover after a short wait — bar shows immediately. */
 const COVER_AFTER_MS = 280;
 const NAV_SAFETY_MS = 12_000;
@@ -43,73 +43,78 @@ export function useOptionalStaffBusy() {
   return useContext(StaffBusyContext);
 }
 
-function messageForStaffUrl(url: URL) {
+function messageForStaffUrl(url: URL, t: (key: string) => string, locale: StaffLocale) {
   const path = url.pathname;
   if (path.startsWith("/staff/calendar")) {
     const month = url.searchParams.get("month");
     if (month && /^\d{4}-\d{2}$/.test(month)) {
       const { year, month: monthNum } = parseCalendarMonth(month);
-      return `Opening ${formatCalendarMonthLabel(year, monthNum)}…`;
+      return t("busy.openingMonth").replace(
+        "{month}",
+        formatCalendarMonthLabel(year, monthNum, locale),
+      );
     }
-    return "Opening calendar…";
+    return t("busy.openingCalendar");
   }
   if (path.startsWith("/staff/reservations")) {
-    return "Opening reservations…";
+    return t("busy.openingReservations");
   }
   if (path.startsWith("/staff/sold")) {
-    return "Opening Finance…";
+    return t("busy.openingFinance");
   }
   if (path.startsWith("/staff/expenses")) {
-    return "Opening Expenses…";
+    return t("busy.openingExpenses");
   }
   if (path.startsWith("/staff/settings/rooms")) {
-    return "Opening rooms…";
+    return t("busy.openingRooms");
   }
   if (path.startsWith("/staff/settings/tours")) {
-    return "Opening tours…";
+    return t("busy.openingTours");
   }
   if (path.startsWith("/staff/settings/users")) {
-    return "Opening users…";
+    return t("busy.openingUsers");
   }
   if (path.startsWith("/staff/settings")) {
-    return "Opening settings…";
+    return t("busy.openingSettings");
   }
   if (path.startsWith("/staff/promotions")) {
-    return "Opening discounts…";
+    return t("busy.openingDiscounts");
   }
   if (path.startsWith("/staff/gallery")) {
-    return "Opening gallery…";
+    return t("busy.openingGallery");
   }
   if (path === "/staff" || path === "/staff/" || path.startsWith("/staff/home")) {
-    return "Opening home…";
+    return t("busy.openingHome");
   }
   if (path.startsWith("/staff/transfers")) {
-    return "Opening transfers…";
+    return t("busy.openingTransfers");
   }
-  return "Opening page…";
+  return t("busy.openingPage");
 }
 
 export function StaffBusyProvider({ children }: { children: ReactNode }) {
+  const { t } = useStaffLocale();
+  const defaultMessage = t("busy.working");
   const stackRef = useRef<string[]>([]);
   const [count, setCount] = useState(0);
-  const [message, setMessage] = useState(DEFAULT_BUSY_MESSAGE);
+  const [message, setMessage] = useState(defaultMessage);
 
   const syncFromStack = useCallback(() => {
     const nextCount = stackRef.current.length;
     setCount(nextCount);
     setMessage(
       nextCount > 0
-        ? (stackRef.current[nextCount - 1] ?? DEFAULT_BUSY_MESSAGE)
-        : DEFAULT_BUSY_MESSAGE,
+        ? (stackRef.current[nextCount - 1] ?? defaultMessage)
+        : defaultMessage,
     );
-  }, []);
+  }, [defaultMessage]);
 
   const startBusy = useCallback(
-    (nextMessage = DEFAULT_BUSY_MESSAGE) => {
-      stackRef.current.push(nextMessage.trim() || DEFAULT_BUSY_MESSAGE);
+    (nextMessage = defaultMessage) => {
+      stackRef.current.push(nextMessage.trim() || defaultMessage);
       syncFromStack();
     },
-    [syncFromStack],
+    [defaultMessage, syncFromStack],
   );
 
   const endBusy = useCallback(() => {
@@ -242,6 +247,7 @@ function isStaffPageNavigation(anchor: HTMLAnchorElement) {
 /** Soft progress while Next.js navigates between staff pages / query changes. */
 function StaffNavBusyListener() {
   const { startBusy, endBusy } = useStaffBusy();
+  const { t, locale } = useStaffLocale();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const search = searchParams.toString();
@@ -303,7 +309,7 @@ function StaffNavBusyListener() {
         return;
       }
 
-      beginNavBusy(messageForStaffUrl(new URL(anchor.href)));
+      beginNavBusy(messageForStaffUrl(new URL(anchor.href), t, locale));
     }
 
     document.addEventListener("click", onClick, true);
@@ -317,7 +323,7 @@ function StaffNavBusyListener() {
         endBusy();
       }
     };
-  }, [beginNavBusy, endBusy]);
+  }, [beginNavBusy, endBusy, locale, t]);
 
   return null;
 }
@@ -328,6 +334,7 @@ function StaffNavBusyListener() {
  */
 function StaffFormSubmitListener() {
   const { startBusy, endBusy } = useStaffBusy();
+  const { t } = useStaffLocale();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const search = searchParams.toString();
@@ -371,7 +378,7 @@ function StaffFormSubmitListener() {
       }
       holdingRef.current = true;
       const custom = form.dataset.busyMessage?.trim();
-      startBusy(custom || "Saving…");
+      startBusy(custom || t("common.saving"));
       if (safetyTimerRef.current) {
         clearTimeout(safetyTimerRef.current);
       }
@@ -397,7 +404,7 @@ function StaffFormSubmitListener() {
         endBusy();
       }
     };
-  }, [endBusy, release, startBusy]);
+  }, [endBusy, release, startBusy, t]);
 
   return null;
 }
@@ -408,10 +415,12 @@ function StaffFormSubmitListener() {
  * When pending clears without a navigation, notifies the submit listener.
  */
 export function StaffFormBusyBridge({
-  message = "Saving…",
+  message,
 }: {
   message?: string;
 }) {
+  const { t } = useStaffLocale();
+  const busyMessage = message ?? t("common.saving");
   const { pending } = useFormStatus();
   const busy = useOptionalStaffBusy();
   const wasPending = useRef(false);
@@ -425,7 +434,7 @@ export function StaffFormBusyBridge({
     if (pending && !wasPending.current) {
       wasPending.current = true;
       if (!document.documentElement.classList.contains("staff-busy")) {
-        busy.startBusy(message);
+        busy.startBusy(busyMessage);
         startedLocally.current = true;
       }
     } else if (!pending && wasPending.current) {
@@ -437,7 +446,7 @@ export function StaffFormBusyBridge({
         document.dispatchEvent(new Event("staff-form-settled"));
       }
     }
-  }, [busy, message, pending]);
+  }, [busy, busyMessage, pending]);
 
   useEffect(() => {
     return () => {
@@ -454,11 +463,13 @@ export function StaffFormBusyBridge({
 /** Drive progress from `useActionState` pending or local upload flags. */
 export function StaffBusyEffect({
   active,
-  message = "Working…",
+  message,
 }: {
   active: boolean;
   message?: string;
 }) {
+  const { t } = useStaffLocale();
+  const busyMessage = message ?? t("busy.working");
   const busy = useOptionalStaffBusy();
   const wasActive = useRef(false);
 
@@ -468,13 +479,13 @@ export function StaffBusyEffect({
     }
 
     if (active && !wasActive.current) {
-      busy.startBusy(message);
+      busy.startBusy(busyMessage);
       wasActive.current = true;
     } else if (!active && wasActive.current) {
       busy.endBusy();
       wasActive.current = false;
     }
-  }, [active, busy, message]);
+  }, [active, busy, busyMessage]);
 
   useEffect(() => {
     return () => {

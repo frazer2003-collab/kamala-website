@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useId, useState } from "react";
 import { sendContactMessage } from "@/app/contact-actions";
 import { useGuestLocale } from "@/components/guest-locale-provider";
-import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
+import { guestCopy, guestCopyReplace, localizeGuestVisibleMessage } from "@/lib/guest-site-copy";
 import { ContactTurnstile } from "@/components/contact-turnstile";
 import {
   CONTACT_MESSAGE_MAX_LENGTH,
@@ -55,7 +55,7 @@ export function ContactForm({
     return (
       <div className="contact-form contact-form--success" aria-live="polite">
         <p className="form-message form-message--success" role="status">
-          {state.message}
+          {state.message ? localizeGuestVisibleMessage(state.message, locale) : state.message}
         </p>
         <p className="contact-form__success-note">
           {guestCopy(locale, "contactSuccessNote")}
@@ -71,7 +71,7 @@ export function ContactForm({
     <form action={formAction} className="contact-form booking-form" noValidate>
       {state.status === "error" && state.message ? (
         <p className="form-message form-message--error" id={formErrorId} role="alert">
-          {state.message}
+          {localizeGuestVisibleMessage(state.message, locale)}
         </p>
       ) : null}
 
@@ -109,7 +109,7 @@ export function ContactForm({
         />
         {state.fieldErrors?.guestName ? (
           <p className="field-error" id={nameErrorId}>
-            {state.fieldErrors.guestName}
+            {localizeGuestVisibleMessage(state.fieldErrors.guestName, locale)}
           </p>
         ) : null}
       </div>
@@ -132,7 +132,7 @@ export function ContactForm({
         />
         {state.fieldErrors?.guestEmail ? (
           <p className="field-error" id={emailErrorId}>
-            {state.fieldErrors.guestEmail}
+            {localizeGuestVisibleMessage(state.fieldErrors.guestEmail, locale)}
           </p>
         ) : null}
       </div>
@@ -151,7 +151,7 @@ export function ContactForm({
         />
         {state.fieldErrors?.guestPhone ? (
           <p className="field-error" id={phoneErrorId}>
-            {state.fieldErrors.guestPhone}
+            {localizeGuestVisibleMessage(state.fieldErrors.guestPhone, locale)}
           </p>
         ) : null}
       </div>
@@ -173,7 +173,7 @@ export function ContactForm({
         />
         {state.fieldErrors?.message ? (
           <p className="field-error" id={messageErrorId}>
-            {state.fieldErrors.message}
+            {localizeGuestVisibleMessage(state.fieldErrors.message, locale)}
           </p>
         ) : null}
       </div>

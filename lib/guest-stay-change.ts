@@ -1,4 +1,6 @@
 import { calculateStripeChargeAmount } from "@/lib/payment-pricing";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
+import type { Locale } from "@/lib/i18n";
 import { guestBankRefundSentence, guestCardRefundSentence } from "@/lib/refund-notice";
 
 /** How the guest paid for the stay they are changing. */
@@ -191,37 +193,60 @@ export function describeStayChangeOutcome(
   outcome: StayChangeOutcome,
   formatAmount: (amount: number) => string,
   method?: StayChangePayMethod,
+  locale: Locale = "en",
 ): { sentence: string; action: string } {
+  const update = guestCopy(locale, "stayChangeUpdate");
   switch (outcome.kind) {
     case "same":
-      return { sentence: "No extra to pay.", action: "Update stay" };
+      return { sentence: guestCopy(locale, "stayChangeNoExtra"), action: update };
     case "unpaid":
       return {
-        sentence: `Your new total is ${formatAmount(outcome.newTotal)}.`,
-        action: "Update stay",
+        sentence: guestCopyReplace(locale, "stayChangeNewTotal", {
+          amount: formatAmount(outcome.newTotal),
+        }),
+        action: update,
       };
     case "pay-more": {
       const payBy = method ?? outcome.preferred;
       if (payBy === "card" && outcome.card) {
         return {
-          sentence: `Pay ${formatAmount(outcome.difference)} more, plus a ${formatAmount(outcome.card.surcharge)} card fee.`,
-          action: `Pay ${formatAmount(outcome.card.totalDue)}`,
+          sentence: guestCopyReplace(locale, "stayChangePayMoreCard", {
+            amount: formatAmount(outcome.difference),
+            fee: formatAmount(outcome.card.surcharge),
+          }),
+          action: guestCopyReplace(locale, "stayChangePayAmount", {
+            amount: formatAmount(outcome.card.totalDue),
+          }),
         };
       }
       return {
-        sentence: `Transfer ${formatAmount(outcome.difference)} more. Your dates change once we see it.`,
-        action: `I've sent ${formatAmount(outcome.difference)}`,
+        sentence: guestCopyReplace(locale, "stayChangeTransferMore", {
+          amount: formatAmount(outcome.difference),
+        }),
+        action: guestCopyReplace(locale, "stayChangeSentAmount", {
+          amount: formatAmount(outcome.difference),
+        }),
       };
     }
     case "refund-card":
       return {
-        sentence: guestCardRefundSentence(formatAmount(outcome.difference)),
-        action: "Update stay",
+        sentence:
+          locale === "th"
+            ? guestCopyReplace(locale, "stayChangeCardRefund", {
+                amount: formatAmount(outcome.difference),
+              })
+            : guestCardRefundSentence(formatAmount(outcome.difference)),
+        action: update,
       };
     case "refund-bank":
       return {
-        sentence: guestBankRefundSentence(formatAmount(outcome.difference)),
-        action: "Update stay",
+        sentence:
+          locale === "th"
+            ? guestCopyReplace(locale, "stayChangeBankRefund", {
+                amount: formatAmount(outcome.difference),
+              })
+            : guestBankRefundSentence(formatAmount(outcome.difference)),
+        action: update,
       };
   }
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StaffBusyRoot } from "@/components/staff-busy";
+import { StaffLocaleProvider } from "@/components/staff-locale";
 import { StaffPasscodeForm } from "@/components/staff-passcode-form";
 import { StaffSessionIdleGuard } from "@/components/staff-session-idle";
 import {
@@ -7,6 +8,8 @@ import {
   requireStaffCalendarWrite,
   staffSensitiveScopeForPath,
 } from "@/lib/staff-auth";
+import { staffT } from "@/lib/staff-i18n";
+import { getStaffLocale } from "@/lib/staff-locale-server";
 import { redirect } from "next/navigation";
 import "@/app/staff-passcode.css";
 
@@ -32,6 +35,7 @@ export default async function StaffPasscodePage({
   await requireStaffCalendarWrite();
 
   const { next } = await searchParams;
+  const locale = await getStaffLocale();
   const nextPath = safeNextPath(next);
   const scope = staffSensitiveScopeForPath(nextPath);
 
@@ -40,35 +44,36 @@ export default async function StaffPasscodePage({
   }
 
   const areaLabel =
-    scope === "settings" ? "Settings" : "Finance";
+    scope === "settings" ? staffT(locale, "settings.title") : staffT(locale, "passcode.finance");
 
   return (
-    <StaffBusyRoot>
-      <main className="staff-login-shell">
-        <section
-          className="staff-login-panel"
-          aria-labelledby="staff-passcode-title"
-        >
-          <Link className="brand brand--compact" href="/staff/home">
-            <span className="brand__mark" aria-hidden="true">
-              K
-            </span>
-            <span>
-              <strong>Kamala</strong>
-              <small>Staff</small>
-            </span>
-          </Link>
+    <StaffLocaleProvider locale={locale}>
+      <StaffBusyRoot>
+        <main className="staff-login-shell">
+          <section
+            className="staff-login-panel"
+            aria-labelledby="staff-passcode-title"
+          >
+            <Link className="brand brand--compact" href="/staff/home">
+              <span className="brand__mark" aria-hidden="true">
+                K
+              </span>
+              <span>
+                <strong>Kamala</strong>
+                <small>{staffT(locale, "nav.staff")}</small>
+              </span>
+            </Link>
 
-          <h1 id="staff-passcode-title">Enter passcode</h1>
-          <p className="staff-passcode-lead">
-            {areaLabel} needs the staff passcode each time you open it — including
-            for read and write accounts.
-          </p>
+            <h1 id="staff-passcode-title">{staffT(locale, "passcode.title")}</h1>
+            <p className="staff-passcode-lead">
+              {staffT(locale, "passcode.lead").replace("{area}", areaLabel)}
+            </p>
 
-          <StaffPasscodeForm nextPath={nextPath} />
-        </section>
-      </main>
-      <StaffSessionIdleGuard />
-    </StaffBusyRoot>
+            <StaffPasscodeForm nextPath={nextPath} />
+          </section>
+        </main>
+        <StaffSessionIdleGuard />
+      </StaffBusyRoot>
+    </StaffLocaleProvider>
   );
 }

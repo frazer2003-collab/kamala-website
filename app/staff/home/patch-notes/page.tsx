@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { StaffShell } from "@/components/staff-shell";
 import { requireStaffSessionDetails } from "@/lib/staff-auth";
+import { staffT } from "@/lib/staff-i18n";
+import { getStaffLocale } from "@/lib/staff-locale-server";
 import {
   formatStaffPatchDate,
   STAFF_PATCH_NOTES,
@@ -11,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StaffPatchNotesPage() {
   await requireStaffSessionDetails();
+  const locale = await getStaffLocale();
 
   return (
     <StaffShell current="home">
@@ -18,12 +21,10 @@ export default async function StaffPatchNotesPage() {
         <div className="staff-header staff-header--compact">
           <div>
             <p className="staff-home__back">
-              <Link href="/staff/home">← Home</Link>
+              <Link href="/staff/home">{staffT(locale, "patch.backHome")}</Link>
             </p>
-            <h1 id="patch-notes-title">Patch notes</h1>
-            <p className="staff-home__lede">
-              What changed in staff tools, newest first.
-            </p>
+            <h1 id="patch-notes-title">{staffT(locale, "patch.title")}</h1>
+            <p className="staff-home__lede">{staffT(locale, "patch.lede")}</p>
           </div>
         </div>
 
@@ -31,9 +32,9 @@ export default async function StaffPatchNotesPage() {
           {STAFF_PATCH_NOTES.map((note) => (
             <li className="staff-patch-entry" key={note.id}>
               <header className="staff-patch-entry__header">
-                <time dateTime={note.date}>{formatStaffPatchDate(note.date)}</time>
-                <h2>{note.title}</h2>
-                <p>{note.summary}</p>
+                <time dateTime={note.date}>{formatStaffPatchDate(note.date, locale)}</time>
+                <h2 data-staff-no-translate="">{note.title}</h2>
+                <p data-staff-no-translate="">{note.summary}</p>
               </header>
               <figure className="staff-patch-entry__figure">
                 <Image
@@ -47,7 +48,9 @@ export default async function StaffPatchNotesPage() {
               </figure>
               <ul>
                 {note.changes.map((change) => (
-                  <li key={change}>{change}</li>
+                  <li data-staff-no-translate="" key={change}>
+                    {change}
+                  </li>
                 ))}
               </ul>
             </li>

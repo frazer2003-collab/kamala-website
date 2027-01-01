@@ -30,5 +30,6 @@ describe("guest language choice", () => {
     assert.ok(room);
     assert.notEqual(guestRoomDisplay(room, "th").name, room.name);
     assert.equal(guestRoomDisplay(room, "en").name, room.name);
+    assert.notEqual(guestRoomDisplay(room, "th").summary, room.summary);
   });
 });

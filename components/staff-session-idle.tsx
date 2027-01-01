@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { logoutStaff } from "@/app/staff/auth-actions";
+import { useStaffLocale } from "@/components/staff-locale";
 import {
   STAFF_IDLE_STORAGE_KEY,
   STAFF_IDLE_TIMEOUT_MS,
@@ -62,8 +63,10 @@ export function StaffSessionIdleGuard({
   storageKey = STAFF_IDLE_STORAGE_KEY,
   timeoutMs = STAFF_IDLE_TIMEOUT_MS,
   onLogout = logoutStaff,
-  surfaceLabel = "staff page",
+  surfaceLabel,
 }: StaffSessionIdleGuardProps = {}) {
+  const { t } = useStaffLocale();
+  const surface = surfaceLabel ?? t("idle.staffPage");
   const titleId = useId();
   const stayButtonRef = useRef<HTMLButtonElement>(null);
   const lastActivityRef = useRef(Date.now());
@@ -185,13 +188,14 @@ export function StaffSessionIdleGuard({
       role="dialog"
     >
       <div className="staff-session-idle__panel">
-        <h2 id={titleId}>Still there?</h2>
+        <h2 id={titleId}>{t("idle.title")}</h2>
         <p>
-          This {surfaceLabel} has been idle. For safety we sign out after{" "}
-          {minutes} minutes without use, so a forgotten tab does not stay open.
+          {t("idle.body")
+            .replace("{surface}", surface)
+            .replace("{minutes}", String(minutes))}
         </p>
         <p className="staff-session-idle__countdown" aria-live="polite">
-          Signing out in {formatStaffIdleCountdown(msRemaining)}
+          {t("idle.countdown").replace("{time}", formatStaffIdleCountdown(msRemaining))}
         </p>
         <div className="staff-session-idle__actions">
           <button
@@ -208,7 +212,7 @@ export function StaffSessionIdleGuard({
             ref={stayButtonRef}
             type="button"
           >
-            Stay signed in
+            {t("idle.stay")}
           </button>
           <button
             className="button button--secondary"
@@ -225,7 +229,7 @@ export function StaffSessionIdleGuard({
             }}
             type="button"
           >
-            {pending ? "Signing out…" : "Sign out now"}
+            {pending ? t("idle.signingOut") : t("idle.signOut")}
           </button>
         </div>
       </div>

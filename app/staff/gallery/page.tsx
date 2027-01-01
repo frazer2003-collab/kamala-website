@@ -8,6 +8,8 @@ import { getStaffPropertyGalleryPhotos } from "@/lib/property-gallery";
 import { getPropertySettings } from "@/lib/property-settings";
 import { getStaffRooms } from "@/lib/rooms";
 import { requireStaffCalendarWrite } from "@/lib/staff-auth";
+import { staffT } from "@/lib/staff-i18n";
+import { getStaffLocale } from "@/lib/staff-locale-server";
 import { hasStaffSupabaseConfig } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -15,13 +17,14 @@ export const dynamic = "force-dynamic";
 export default async function StaffGalleryPage() {
   await requireStaffCalendarWrite();
 
+  const locale = await getStaffLocale();
   const [photos, rooms, settings, supabaseReady] = await Promise.all([
     getStaffPropertyGalleryPhotos(),
     getStaffRooms(),
     getPropertySettings(),
     Promise.resolve(hasStaffSupabaseConfig()),
   ]);
-  const roomPhotos = collectRoomGalleryPhotos(rooms);
+  const roomPhotos = collectRoomGalleryPhotos(rooms, locale);
   const showRoomPhotos = settings.showRoomPhotosOnGallery;
 
   return (
@@ -29,31 +32,31 @@ export default async function StaffGalleryPage() {
       <section className="staff-main staff-main--gallery" aria-labelledby="staff-gallery-title">
         <div className="staff-header staff-header--compact">
           <div>
-            <h1 id="staff-gallery-title">Gallery</h1>
+            <h1 id="staff-gallery-title">{staffT(locale, "gallery.title")}</h1>
             <p>
               {showRoomPhotos
-                ? "Guests see room photos first, then guesthouse photos on the "
-                : "Guests see guesthouse photos on the "}
-              <Link href="/gallery">gallery page</Link>.
+                ? staffT(locale, "gallery.ledeRooms")
+                : staffT(locale, "gallery.ledePlace")}
+              <Link href="/gallery">{staffT(locale, "gallery.page")}</Link>.
             </p>
           </div>
           <Link className="button button--secondary" href="/gallery">
-            View gallery page
+            {staffT(locale, "gallery.view")}
           </Link>
         </div>
 
         {!supabaseReady ? (
           <p className="form-message form-message--setup" role="status">
-            Add Supabase environment variables before managing gallery photos here.
+            {staffT(locale, "gallery.needSupabase")}
           </p>
         ) : null}
 
         <section className="staff-settings-card" aria-labelledby="gallery-rooms-title">
-          <h2 id="gallery-rooms-title">Rooms</h2>
+          <h2 id="gallery-rooms-title">{staffT(locale, "gallery.rooms")}</h2>
           <p className="staff-gallery-manager__hint">
-            Edit room photos in{" "}
-            <Link href="/staff/settings/rooms">Settings → Rooms</Link>. Toggle whether they appear
-            on the guest gallery.
+            {staffT(locale, "gallery.roomsHint")}
+            <Link href="/staff/settings/rooms">{staffT(locale, "gallery.settingsRooms")}</Link>
+            {staffT(locale, "gallery.roomsHintEnd")}
           </p>
           <StaffGalleryRoomPhotosToggle
             disabled={!supabaseReady}
@@ -63,13 +66,13 @@ export default async function StaffGalleryPage() {
             roomPhotos.length > 0 ? (
               <ul
                 className="staff-gallery-manager__preview-grid"
-                aria-label="Room photos on the guest gallery"
+                aria-label={staffT(locale, "gallery.roomPhotosAria")}
               >
                 {roomPhotos.slice(0, 8).map((photo, index) => (
                   <li key={photo.id}>
                     <div className="staff-gallery-manager__thumb">
                       <OptimizedImage
-                        alt={photo.caption ?? "Room photo"}
+                        alt={photo.caption ?? staffT(locale, "gallery.rooms")}
                         className="staff-gallery-manager__thumb-image"
                         fill
                         loading={index < 4 ? "eager" : "lazy"}
@@ -85,25 +88,26 @@ export default async function StaffGalleryPage() {
                 ))}
               </ul>
             ) : (
-              <p className="staff-gallery-manager__hint">No room photos yet.</p>
+              <p className="staff-gallery-manager__hint">{staffT(locale, "gallery.noRoomPhotos")}</p>
             )
           ) : (
-            <p className="staff-gallery-manager__hint">
-              Room photos are hidden from the guest gallery.
-            </p>
+            <p className="staff-gallery-manager__hint">{staffT(locale, "gallery.roomsHidden")}</p>
           )}
           {showRoomPhotos && roomPhotos.length > 8 ? (
             <p className="staff-gallery-manager__hint">
-              +{roomPhotos.length - 8} more on the guest gallery.
+              {staffT(locale, "gallery.moreOnGuest").replace(
+                "{count}",
+                String(roomPhotos.length - 8),
+              )}
             </p>
           ) : null}
         </section>
 
         <section className="staff-settings-card" aria-labelledby="gallery-property-title">
-          <h2 id="gallery-property-title">Around the guesthouse</h2>
+          <h2 id="gallery-property-title">{staffT(locale, "gallery.around")}</h2>
           <p className="staff-gallery-manager__hint">
-            Common areas, garden, and views
-            {showRoomPhotos ? " — shown after rooms for guests" : ""}.
+            {staffT(locale, "gallery.aroundHint")}
+            {showRoomPhotos ? staffT(locale, "gallery.afterRooms") : ""}.
           </p>
           <StaffPropertyGalleryManager
             disabled={!supabaseReady}

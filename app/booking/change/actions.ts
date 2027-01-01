@@ -1,6 +1,8 @@
 "use server";
 
 import { formatMoney } from "@/lib/currency";
+import { getRequestGuestLocale } from "@/lib/guest-locale";
+import { localizeStayChangeMessage } from "@/lib/guest-site-copy";
 import {
   describeStayChangeOutcome,
   type StayChangeOutcome,
@@ -47,19 +49,29 @@ export async function quoteGuestStayChange(
   token: string,
   target: StayChangeTarget,
 ): Promise<GuestStayChangeQuote> {
+  const locale = await getRequestGuestLocale();
   const booking = await loadEligibleStay(token);
   if (!booking) {
-    return { ok: false, message: "This stay can’t be changed online. Message us instead." };
+    return {
+      ok: false,
+      message: localizeStayChangeMessage(
+        "This stay can’t be changed online. Message us instead.",
+        locale,
+      ),
+    };
   }
 
   const quote = await quoteStayChange(booking, target);
   if (!quote.ok) {
-    return quote;
+    return { ok: false, message: localizeStayChangeMessage(quote.message, locale) };
   }
 
   const settings = await getPropertySettings();
-  const copy = describeStayChangeOutcome(quote.outcome, (amount) =>
-    formatMoney(amount, settings.currency),
+  const copy = describeStayChangeOutcome(
+    quote.outcome,
+    (amount) => formatMoney(amount, settings.currency),
+    undefined,
+    locale,
   );
   return {
     ok: true,
@@ -86,23 +98,37 @@ export async function submitGuestStayChange(
   expectedTotal: number,
   method?: StayChangePayMethod,
 ): Promise<ApplyStayChangeResult> {
+  const locale = await getRequestGuestLocale();
   const booking = await loadEligibleStay(token);
   if (!booking) {
-    return { ok: false, message: "This stay can’t be changed online. Message us instead." };
+    return {
+      ok: false,
+      message: localizeStayChangeMessage(
+        "This stay can’t be changed online. Message us instead.",
+        locale,
+      ),
+    };
   }
 
   const quote = await quoteStayChange(booking, target);
   if (!quote.ok) {
-    return quote;
+    return { ok: false, message: localizeStayChangeMessage(quote.message, locale) };
   }
   if (quote.newTotal !== expectedTotal) {
     return {
       ok: false,
-      message: "The price for these dates just changed. Check the new amount and try again.",
+      message: localizeStayChangeMessage(
+        "The price for these dates just changed. Check the new amount and try again.",
+        locale,
+      ),
     };
   }
 
-  return applyStayChange(booking, quote, method);
+  const result = await applyStayChange(booking, quote, method);
+  if (!result.ok) {
+    return { ok: false, message: localizeStayChangeMessage(result.message, locale) };
+  }
+  return result;
 }
 
 /** Runs after the card form succeeds (or Stripe redirects back) so the guest sees the result at once. */
@@ -112,7 +138,13 @@ export async function cancelGuestBooking(
   const { cancelGuestStayByToken } = await import(
     "@/lib/guest-stay-cancel-server"
   );
-  return cancelGuestStayByToken(token);
+  const locale = await getRequestGuestLocale();
+  const result = await cancelGuestStayByToken(token);
+  if (!result.ok) {
+    const { localizeGuestVisibleMessage } = await import("@/lib/guest-site-copy");
+    return { ok: false, message: localizeGuestVisibleMessage(result.message, locale) };
+  }
+  return result;
 }
 
 export async function finishGuestCardStayChange(
@@ -120,23 +152,48 @@ export async function finishGuestCardStayChange(
   paymentIntentId: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const stay = await loadStayForChange(token);
+  const locale = await getRequestGuestLocale();
   if (stay.status !== "ok" || !paymentIntentId || !hasStripeServerConfig()) {
-    return { ok: false, message: "We couldn’t confirm the payment. Message us and we’ll check." };
+    return {
+      ok: false,
+      message: localizeStayChangeMessage(
+        "We couldn’t confirm the payment. Message us and we’ll check.",
+        locale,
+      ),
+    };
   }
 
   let intent;
   try {
     intent = await getStripe().paymentIntents.retrieve(paymentIntentId);
   } catch {
-    return { ok: false, message: "We couldn’t confirm the payment. Message us and we’ll check." };
+    return {
+      ok: false,
+      message: localizeStayChangeMessage(
+        "We couldn’t confirm the payment. Message us and we’ll check.",
+        locale,
+      ),
+    };
   }
 
   if (intent.metadata?.stay_change_booking_id !== stay.booking.id) {
-    return { ok: false, message: "We couldn’t confirm the payment. Message us and we’ll check." };
+    return {
+      ok: false,
+      message: localizeStayChangeMessage(
+        "We couldn’t confirm the payment. Message us and we’ll check.",
+        locale,
+      ),
+    };
   }
 
   if (intent.status === "processing") {
-    return { ok: false, message: "Your payment is still processing. We’ll update your stay as soon as it clears." };
+    return {
+      ok: false,
+      message: localizeStayChangeMessage(
+        "Your payment is still processing. We’ll update your stay as soon as it clears.",
+        locale,
+      ),
+    };
   }
 
   const result = await applyPaidStayChange(intent);
@@ -146,9 +203,17 @@ export async function finishGuestCardStayChange(
   if (result.status === "refunded") {
     return {
       ok: false,
-      message:
+      message: localizeStayChangeMessage(
         "Someone booked those nights while you were paying, so your stay is unchanged and we refunded the payment to your card.",
+        locale,
+      ),
     };
   }
-  return { ok: false, message: "The payment didn’t go through. Your stay is unchanged." };
+  return {
+    ok: false,
+    message: localizeStayChangeMessage(
+      "The payment didn’t go through. Your stay is unchanged.",
+      locale,
+    ),
+  };
 }

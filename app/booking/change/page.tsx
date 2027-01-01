@@ -4,11 +4,12 @@ import { GuestStayChange } from "@/components/guest-stay-change";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
 import { readGuestLanguage } from "@/lib/guest-locale";
-import { guestCopy } from "@/lib/guest-site-copy";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 import { isBankTransferAvailable } from "@/lib/bank-transfer";
 import { getGuestChatPath } from "@/lib/booking-chat";
 import { getBookingStayTotal, loadStayForChange } from "@/lib/guest-stay-change-server";
 import { getPropertySettings } from "@/lib/property-settings";
+import { guestRoomDisplay } from "@/lib/guest-room-copy";
 import { getPublicRooms, getRoomForBooking } from "@/lib/rooms";
 import { formatStayDateRange } from "@/lib/stay-dates";
 import { getStripePublishableKey, hasStripeClientConfig } from "@/lib/stripe";
@@ -49,14 +50,9 @@ export default async function BookingChangePage({
         />
         <section className="section booking-result">
           <h1>{guestCopy(locale, "linkInvalid")}</h1>
-          <p>
-            Open the Change your stay link from your confirmation email, or
-            contact the guesthouse for help.
-          </p>
+          <p>{guestCopy(locale, "stayChangeInvalidBody")}</p>
           <Link className="button button--primary" href="/">
-            {locale === "th"
-              ? `กลับไปที่ ${settings.propertyName}`
-              : `Back to ${settings.propertyName}`}
+            {guestCopyReplace(locale, "backToProperty", { property: settings.propertyName })}
           </Link>
         </section>
         <SiteFooter locale={locale} settings={settings} />
@@ -70,24 +66,31 @@ export default async function BookingChangePage({
   const currentStay = `${booking.room_name} · ${formatStayDateRange(booking.arrival_date, booking.departure_date)}`;
 
   if (!eligibility.ok && !returnedPaymentIntent) {
-    let heading = "This stay can’t be changed online.";
-    let body = "Message us and we’ll help.";
+    let heading = guestCopy(locale, "stayChangeCannotHeading");
+    let body = guestCopy(locale, "stayChangeCannotBody");
 
     if (eligibility.reason === "not-confirmed") {
-      heading = "Your booking isn’t confirmed yet.";
-      body = "You can change your stay once we confirm it. Message us if you need something sooner.";
+      heading = guestCopy(locale, "stayChangeUnconfirmedHeading");
+      body = guestCopy(locale, "stayChangeUnconfirmedBody");
     } else if (eligibility.reason === "stay-started") {
-      heading = "Your stay has started.";
-      body = "Changes on or after check-in day go through the front desk. Message us and we’ll help.";
+      heading = guestCopy(locale, "stayChangeStartedHeading");
+      body = guestCopy(locale, "stayChangeStartedBody");
     } else if (eligibility.reason === "change-pending") {
-      const pendingRoom = booking.pending_room_id
-        ? (await getRoomForBooking(booking.pending_room_id))?.name ?? booking.room_name
+      const pendingRoomRecord = booking.pending_room_id
+        ? await getRoomForBooking(booking.pending_room_id)
+        : null;
+      const pendingRoom = pendingRoomRecord
+        ? guestRoomDisplay(pendingRoomRecord, locale).name
         : booking.room_name;
-      heading = "We’re checking your transfer.";
-      body = `Once we see it, your stay moves to ${pendingRoom}, ${formatStayDateRange(
-        booking.pending_arrival_date ?? booking.arrival_date,
-        booking.pending_departure_date ?? booking.departure_date,
-      )}. We’ll email you.`;
+      heading = guestCopy(locale, "stayChangeCheckingHeading");
+      body = guestCopyReplace(locale, "stayChangeCheckingBody", {
+        room: pendingRoom,
+        dates: formatStayDateRange(
+          booking.pending_arrival_date ?? booking.arrival_date,
+          booking.pending_departure_date ?? booking.departure_date,
+          locale,
+        ),
+      });
     }
 
     return (
@@ -110,7 +113,7 @@ export default async function BookingChangePage({
           <p className="stay-change__now">{currentStay}</p>
           <p>{body}</p>
           <Link className="button button--primary" href={chatPath}>
-            Message us
+            {guestCopy(locale, "messageUs")}
           </Link>
         </section>
         <SiteFooter locale={locale} settings={settings} />
@@ -151,7 +154,13 @@ export default async function BookingChangePage({
           currency={settings.currency}
           current={{
             roomId: booking.room_id,
-            roomName: booking.room_name,
+            roomName:
+              rooms.find((room) => room.id === booking.room_id)
+                ? guestRoomDisplay(
+                    rooms.find((room) => room.id === booking.room_id)!,
+                    locale,
+                  ).name
+                : booking.room_name,
             arrivalDate: booking.arrival_date,
             departureDate: booking.departure_date,
             nights: booking.nights,
@@ -160,11 +169,14 @@ export default async function BookingChangePage({
           guestName={booking.guest_name}
           publishableKey={hasStripeClientConfig() ? getStripePublishableKey() : null}
           returnedPaymentIntent={returnedPaymentIntent ?? null}
-          rooms={rooms.map((room) => ({
-            id: room.id,
-            name: room.name,
-            sleeps: room.sleeps,
-          }))}
+          rooms={rooms.map((room) => {
+            const display = guestRoomDisplay(room, locale);
+            return {
+              id: room.id,
+              name: display.name,
+              sleeps: display.sleeps,
+            };
+          })}
           todayIso={todayIso}
           token={token}
         />

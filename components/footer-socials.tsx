@@ -1,8 +1,11 @@
 import type { JSX } from "react";
+import type { Locale } from "@/lib/i18n";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 import type { PropertySettings } from "@/lib/property-settings";
 import { normalizeTelHref } from "@/lib/tha-phae-seo";
 
 type FooterSocialsProps = {
+  locale?: Locale;
   settings: PropertySettings;
 };
 
@@ -90,7 +93,7 @@ function TikTokIcon() {
   );
 }
 
-export function FooterSocials({ settings }: FooterSocialsProps) {
+export function FooterSocials({ locale = "en", settings }: FooterSocialsProps) {
   const contacts = [
     settings.lineUrl
       ? {
@@ -157,7 +160,7 @@ export function FooterSocials({ settings }: FooterSocialsProps) {
   return (
     <div className="site-footer__socials">
       {contacts.length > 0 ? (
-        <nav aria-label="Reach us" className="site-footer__contacts">
+        <nav aria-label={guestCopy(locale, "reachUsAria")} className="site-footer__contacts">
           <ul className="site-footer__contact-list">
             {contacts.map(({ id, label, href, external, Icon }) => (
               <li key={id}>
@@ -179,7 +182,7 @@ export function FooterSocials({ settings }: FooterSocialsProps) {
       {follows.length > 0 ? (
         <div className="site-footer__follow">
           <span className="site-footer__follow-heading" id="site-footer-follow-heading">
-            Follow
+            {guestCopy(locale, "follow")}
           </span>
           <ul aria-labelledby="site-footer-follow-heading" className="site-footer__follow-list">
             {follows.map(({ id, label, href, Icon }) => (
@@ -193,7 +196,7 @@ export function FooterSocials({ settings }: FooterSocialsProps) {
                   <span className="site-footer__follow-icon">
                     <Icon />
                   </span>
-                  <span className="sr-only">Follow on {label}</span>
+                  <span className="sr-only">{guestCopyReplace(locale, "followOn", { network: label })}</span>
                 </a>
               </li>
             ))}

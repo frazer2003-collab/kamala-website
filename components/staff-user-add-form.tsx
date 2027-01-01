@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { addStaffUser, type StaffSettingsState } from "@/app/staff/auth-actions";
 import { StaffFormBusyBridge } from "@/components/staff-busy";
+import { useStaffLocale } from "@/components/staff-locale";
 
 const initialState: StaffSettingsState = {};
 
@@ -11,6 +12,7 @@ type StaffUserAddFormProps = {
 };
 
 export function StaffUserAddForm({ disabled = false }: StaffUserAddFormProps) {
+  const { t } = useStaffLocale();
   const [state, formAction] = useActionState(addStaffUser, initialState);
 
   return (
@@ -28,7 +30,7 @@ export function StaffUserAddForm({ disabled = false }: StaffUserAddFormProps) {
       ) : null}
 
       <div className="field-pair">
-        <label htmlFor="staff-user-email">Email address</label>
+        <label htmlFor="staff-user-email">{t("users.email")}</label>
         <input
           disabled={disabled}
           id="staff-user-email"
@@ -41,7 +43,7 @@ export function StaffUserAddForm({ disabled = false }: StaffUserAddFormProps) {
 
       <div className="field-pair">
         <label htmlFor="staff-user-label">
-          Name <span className="field-required">Optional</span>
+          {t("common.name")} <span className="field-required">{t("users.optional")}</span>
         </label>
         <input
           disabled={disabled}
@@ -53,7 +55,7 @@ export function StaffUserAddForm({ disabled = false }: StaffUserAddFormProps) {
       </div>
 
       <div className="field-pair">
-        <label htmlFor="staff-user-password">Password</label>
+        <label htmlFor="staff-user-password">{t("users.password")}</label>
         <input
           autoComplete="new-password"
           disabled={disabled}
@@ -66,26 +68,26 @@ export function StaffUserAddForm({ disabled = false }: StaffUserAddFormProps) {
       </div>
 
       <fieldset className="staff-settings-access" disabled={disabled}>
-        <legend>Role</legend>
+        <legend>{t("users.role")}</legend>
         <label className="staff-settings-access__option">
           <input name="role" type="radio" value="admin" />
           <span>
-            <strong>Admin</strong>
-            <span>Full staff access, including Users.</span>
+            <strong>{t("users.admin")}</strong>
+            <span>{t("users.adminHint")}</span>
           </span>
         </label>
         <label className="staff-settings-access__option">
           <input defaultChecked name="role" type="radio" value="desk" />
           <span>
-            <strong>Desk</strong>
-            <span>Calendar, desk work, and Settings except Users.</span>
+            <strong>{t("users.desk")}</strong>
+            <span>{t("users.deskHint")}</span>
           </span>
         </label>
         <label className="staff-settings-access__option">
           <input name="role" type="radio" value="housekeeping" />
           <span>
-            <strong>Housekeeping</strong>
-            <span>View the calendar. Cannot edit stays or open Settings.</span>
+            <strong>{t("users.housekeeping")}</strong>
+            <span>{t("users.housekeepingHint")}</span>
           </span>
         </label>
       </fieldset>
@@ -97,16 +99,13 @@ export function StaffUserAddForm({ disabled = false }: StaffUserAddFormProps) {
           type="checkbox"
           value="1"
         />
-        <span>Email notifications</span>
+        <span>{t("users.notify")}</span>
       </label>
 
-      <p className="field-help">
-        Each user has their own password (at least 8 characters). Booking emails
-        go only to users with Email notifications ticked.
-      </p>
+      <p className="field-help">{t("users.passwordHelp")}</p>
 
       <button className="button button--primary" disabled={disabled} type="submit">
-        Add user
+        {t("users.add")}
       </button>
     </form>
   );

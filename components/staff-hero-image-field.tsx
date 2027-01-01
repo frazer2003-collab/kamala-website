@@ -4,6 +4,7 @@ import { StaffBusyEffect, StaffFormBusyBridge } from "@/components/staff-busy";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { removeHeroImage, type StaffSettingsState } from "@/app/staff/auth-actions";
+import { useStaffLocale } from "@/components/staff-locale";
 import { prepareRoomPhotoFile } from "@/lib/prepare-room-photo";
 
 type StaffHeroImageFieldProps = {
@@ -32,6 +33,7 @@ async function uploadHeroImageFile(file: File) {
 }
 
 export function StaffHeroImageField({ heroImageUrl, disabled }: StaffHeroImageFieldProps) {
+  const { t } = useStaffLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [previewUrl, setPreviewUrl] = useState(heroImageUrl);
@@ -64,7 +66,7 @@ export function StaffHeroImageField({ heroImageUrl, disabled }: StaffHeroImageFi
       setPreviewUrl(url);
       router.refresh();
     } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "Could not upload this photo.");
+      setUploadError(error instanceof Error ? error.message : t("photos.uploadFailed"));
     } finally {
       setIsUploading(false);
       if (inputRef.current) {
@@ -75,7 +77,7 @@ export function StaffHeroImageField({ heroImageUrl, disabled }: StaffHeroImageFi
 
   return (
     <div className="staff-hero-image">
-      <StaffBusyEffect active={isUploading || removing} message="Uploading photo…" />
+      <StaffBusyEffect active={isUploading || removing} message={t("photos.uploading")} />
       <div className="staff-hero-image__preview-shell">
         {previewUrl ? (
           <div
@@ -84,20 +86,19 @@ export function StaffHeroImageField({ heroImageUrl, disabled }: StaffHeroImageFi
           >
             <div className="staff-hero-image__preview-overlay" aria-hidden="true" />
             <p className="staff-hero-image__preview-copy">
-              <span className="section-note">Preview</span>
-              <strong>Homepage hero background</strong>
+              <span className="section-note">{t("settings.preview")}</span>
+              <strong>{t("settings.heroTitle")}</strong>
             </p>
           </div>
         ) : (
           <div className="staff-hero-image__preview staff-hero-image__preview--empty">
-            <p>No homepage background photo yet.</p>
+            <p>{t("settings.heroEmpty")}</p>
           </div>
         )}
       </div>
 
       <p className="staff-hero-image__hint">
-        Wide landscape photos work best. JPEG, PNG, WebP, or GIF · up to 4 MB. The
-        image is resized before upload and shown behind the date search on the home page.
+        {t("settings.heroUploadHint")}
       </p>
 
       <div className="staff-hero-image__actions">
@@ -114,7 +115,7 @@ export function StaffHeroImageField({ heroImageUrl, disabled }: StaffHeroImageFi
           className={`button button--primary${disabled || isUploading || removing ? " button--disabled" : ""}`}
           htmlFor="staff-hero-image-upload"
         >
-          {isUploading ? "Uploading..." : previewUrl ? "Replace photo" : "Upload photo"}
+          {isUploading ? t("settings.uploading") : previewUrl ? t("settings.replacePhoto") : t("settings.uploadPhoto")}
         </label>
         {previewUrl ? (
           <form action={removeAction}>
@@ -124,7 +125,7 @@ export function StaffHeroImageField({ heroImageUrl, disabled }: StaffHeroImageFi
               disabled={disabled || isUploading || removing}
               type="submit"
             >
-              {removing ? "Removing..." : "Remove photo"}
+              {removing ? t("settings.removing") : t("settings.removePhoto")}
             </button>
           </form>
         ) : null}
@@ -132,7 +133,7 @@ export function StaffHeroImageField({ heroImageUrl, disabled }: StaffHeroImageFi
 
       {isUploading ? (
         <p className="staff-hero-image__status" role="status">
-          Uploading homepage photo...
+          {t("settings.heroUploading")}
         </p>
       ) : null}
       {uploadError ? (

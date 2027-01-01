@@ -3,6 +3,7 @@ import { StaffFormBusyBridge } from "@/components/staff-busy";
 
 import { useActionState } from "react";
 import { removeTour, updateTour, type StaffTourState } from "@/app/staff/auth-actions";
+import { useStaffLocale } from "@/components/staff-locale";
 import { StaffTourPhotoFields } from "@/components/staff-tour-photo-fields";
 import type { StaffTour } from "@/lib/tours";
 
@@ -15,6 +16,7 @@ export function StaffTourEditForm({
   tour: StaffTour;
   disabled: boolean;
 }) {
+  const { t } = useStaffLocale();
   const [state, formAction, pending] = useActionState(updateTour, initialState);
 
   return (
@@ -42,7 +44,7 @@ export function StaffTourEditForm({
 
         <div className="staff-tour-form__grid">
           <div className="field-pair field-pair--wide">
-            <label htmlFor={`${tour.id}-title`}>Tour title</label>
+            <label htmlFor={`${tour.id}-title`}>{t("tours.title")}</label>
             <input
               defaultValue={tour.title}
               disabled={disabled}
@@ -54,32 +56,32 @@ export function StaffTourEditForm({
           </div>
           <div className="field-pair">
             <label htmlFor={`${tour.id}-duration`}>
-              Duration <span className="field-required">Optional</span>
+              {t("tours.duration")} <span className="field-required">{t("tours.optional")}</span>
             </label>
             <input
               defaultValue={tour.durationLabel ?? ""}
               disabled={disabled}
               id={`${tour.id}-duration`}
               name="duration-label"
-              placeholder="Full day"
+              placeholder={t("tours.durationFullDay")}
               type="text"
             />
           </div>
           <div className="field-pair">
             <label htmlFor={`${tour.id}-price`}>
-              Price label <span className="field-required">Optional</span>
+              {t("tours.price")} <span className="field-required">{t("tours.optional")}</span>
             </label>
             <input
               defaultValue={tour.priceLabel ?? ""}
               disabled={disabled}
               id={`${tour.id}-price`}
               name="price-label"
-              placeholder="From ฿1,200"
+              placeholder={t("tours.pricePlaceholder")}
               type="text"
             />
           </div>
           <div className="field-pair field-pair--wide">
-            <label htmlFor={`${tour.id}-summary`}>Summary</label>
+            <label htmlFor={`${tour.id}-summary`}>{t("tours.summary")}</label>
             <textarea
               defaultValue={tour.summary}
               disabled={disabled}
@@ -90,7 +92,7 @@ export function StaffTourEditForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor={`${tour.id}-link-label`}>Button label</label>
+            <label htmlFor={`${tour.id}-link-label`}>{t("tours.buttonLabel")}</label>
             <input
               defaultValue={tour.linkLabel ?? "Enquire"}
               disabled={disabled}
@@ -102,7 +104,7 @@ export function StaffTourEditForm({
           </div>
           <div className="field-pair">
             <label htmlFor={`${tour.id}-link-url`}>
-              Button link <span className="field-required">Optional</span>
+              {t("tours.buttonLink")} <span className="field-required">{t("tours.optional")}</span>
             </label>
             <input
               defaultValue={tour.linkUrl ?? ""}
@@ -117,7 +119,7 @@ export function StaffTourEditForm({
 
         <div className="staff-tour-form__actions">
           <button className="button button--primary" disabled={disabled || pending} type="submit">
-            {pending ? "Saving..." : "Save tour"}
+            {pending ? t("rooms.saving") : t("tours.save")}
           </button>
           <button
             className="button button--quiet"
@@ -125,7 +127,7 @@ export function StaffTourEditForm({
             formAction={removeTour}
             type="submit"
           >
-            Remove
+            {t("common.remove")}
           </button>
         </div>
       </form>

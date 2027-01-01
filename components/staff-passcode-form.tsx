@@ -6,6 +6,7 @@ import {
   type StaffPasscodeState,
 } from "@/app/staff/auth-actions";
 import { StaffFormBusyBridge } from "@/components/staff-busy";
+import { useStaffLocale } from "@/components/staff-locale";
 
 const initialState: StaffPasscodeState = {};
 
@@ -14,15 +15,16 @@ type StaffPasscodeFormProps = {
 };
 
 export function StaffPasscodeForm({ nextPath }: StaffPasscodeFormProps) {
+  const { t } = useStaffLocale();
   const [state, formAction] = useActionState(unlockStaffSensitive, initialState);
 
   return (
     <form
       action={formAction}
       className="staff-login-form"
-      data-busy-message="Checking passcode…"
+      data-busy-message={t("passcode.checking")}
     >
-      <StaffFormBusyBridge message="Checking passcode…" />
+      <StaffFormBusyBridge message={t("passcode.checking")} />
       <input name="next" type="hidden" value={nextPath} />
 
       {state.error ? (
@@ -32,7 +34,7 @@ export function StaffPasscodeForm({ nextPath }: StaffPasscodeFormProps) {
       ) : null}
 
       <div className="field-pair">
-        <label htmlFor="staff-passcode">Passcode</label>
+        <label htmlFor="staff-passcode">{t("portal.passcode")}</label>
         <input
           autoComplete="one-time-code"
           autoFocus
@@ -46,7 +48,7 @@ export function StaffPasscodeForm({ nextPath }: StaffPasscodeFormProps) {
       </div>
 
       <button className="button button--primary" type="submit">
-        Continue
+        {t("passcode.continue")}
       </button>
     </form>
   );
