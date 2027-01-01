@@ -15,6 +15,7 @@ import {
   requireStaffSession,
 } from "@/lib/staff-auth";
 import { createStaffSupabaseClient } from "@/lib/supabase";
+import { guestRateLimitOrNull } from "@/lib/enforce-request-rate-limit";
 import { revalidatePath } from "next/cache";
 
 export type ChatActionState = {
@@ -64,6 +65,11 @@ export async function loadGuestBookingMessages(
   readOnly?: boolean;
   error?: string;
 }> {
+  const limited = await guestRateLimitOrNull("chatPoll");
+  if (limited) {
+    return { messages: [], error: limited };
+  }
+
   const booking = await getBookingByConversationToken(token);
 
   if (!booking) {
@@ -152,6 +158,11 @@ export async function sendGuestChatMessage(
   _prevState: ChatActionState,
   formData: FormData,
 ): Promise<ChatActionState> {
+  const limited = await guestRateLimitOrNull("chatSend");
+  if (limited) {
+    return { error: limited };
+  }
+
   const token = String(formData.get("token") ?? "").trim();
   const body = String(formData.get("message") ?? "").trim();
 

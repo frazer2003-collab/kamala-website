@@ -64,6 +64,11 @@ export default async function DeskPortalLoginPage({
                     {staffT(locale, "portal.passcodeMismatch")}
                   </p>
                 ) : null}
+                {params.error === "rate-limit" ? (
+                  <p className="form-message form-message--error" role="alert">
+                    {staffT(locale, "portal.rateLimited")}
+                  </p>
+                ) : null}
                 <button className="button button--primary" type="submit">
                   {staffT(locale, "portal.openLaundry")}
                 </button>

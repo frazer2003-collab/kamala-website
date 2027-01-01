@@ -19,6 +19,7 @@ Run once in the SQL editor when upgrading an older database that still has iCal 
 - `migrate-staff-user-roles.sql` — adds staff `role` (`admin` / `desk` / `housekeeping`) and `email_notifications` on `staff_notification_emails` for Settings → Users
 - `migrate-desk-record-edit-requests.sql` — desk Laundry / Trips / Expenses edit requests awaiting admin confirm or reject
 - `migrate-desk-edit-request-previous-cancel.sql` — stores old values on those requests and allows desk to cancel a pending request
+- `migrate-request-rate-limits.sql` — shared counters so request limits hold across serverless instances
 
 ## Diagnostics
 

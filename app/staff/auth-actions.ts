@@ -60,6 +60,7 @@ import {
   revalidatePublicCache,
 } from "@/lib/public-cache";
 import { ALL_ROOMS_PROMOTION_ID } from "@/lib/room-promotion-constants";
+import { staffRateLimitOrNull } from "@/lib/enforce-request-rate-limit";
 
 export type StaffLoginState = {
   error?: string;
@@ -129,6 +130,11 @@ export async function loginStaff(
   _prevState: StaffLoginState,
   formData: FormData,
 ): Promise<StaffLoginState> {
+  const limited = await staffRateLimitOrNull("login");
+  if (limited) {
+    return { error: limited };
+  }
+
   if (!hasStaffAuthConfig()) {
     return {
       error:
@@ -183,6 +189,11 @@ export async function unlockStaffSensitive(
   formData: FormData,
 ): Promise<StaffPasscodeState> {
   await requireStaffCalendarWrite();
+
+  const limited = await staffRateLimitOrNull("passcode");
+  if (limited) {
+    return { error: limited };
+  }
 
   const passcode = getValue(formData, "passcode");
   if (!passcode) {

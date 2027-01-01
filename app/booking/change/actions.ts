@@ -1,6 +1,7 @@
 "use server";
 
 import { formatMoney } from "@/lib/currency";
+import { guestRateLimitOrNull } from "@/lib/enforce-request-rate-limit";
 import {
   describeStayChangeOutcome,
   type StayChangeOutcome,
@@ -47,6 +48,11 @@ export async function quoteGuestStayChange(
   token: string,
   target: StayChangeTarget,
 ): Promise<GuestStayChangeQuote> {
+  const limited = await guestRateLimitOrNull("stayChange");
+  if (limited) {
+    return { ok: false, message: limited };
+  }
+
   const booking = await loadEligibleStay(token);
   if (!booking) {
     return { ok: false, message: "This stay can’t be changed online. Message us instead." };
@@ -86,6 +92,11 @@ export async function submitGuestStayChange(
   expectedTotal: number,
   method?: StayChangePayMethod,
 ): Promise<ApplyStayChangeResult> {
+  const limited = await guestRateLimitOrNull("stayChange");
+  if (limited) {
+    return { ok: false, message: limited };
+  }
+
   const booking = await loadEligibleStay(token);
   if (!booking) {
     return { ok: false, message: "This stay can’t be changed online. Message us instead." };
@@ -109,6 +120,11 @@ export async function submitGuestStayChange(
 export async function cancelGuestBooking(
   token: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+  const limited = await guestRateLimitOrNull("stayChange");
+  if (limited) {
+    return { ok: false, message: limited };
+  }
+
   const { cancelGuestStayByToken } = await import(
     "@/lib/guest-stay-cancel-server"
   );
@@ -119,6 +135,11 @@ export async function finishGuestCardStayChange(
   token: string,
   paymentIntentId: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+  const limited = await guestRateLimitOrNull("stayChange");
+  if (limited) {
+    return { ok: false, message: limited };
+  }
+
   const stay = await loadStayForChange(token);
   if (stay.status !== "ok" || !paymentIntentId || !hasStripeServerConfig()) {
     return { ok: false, message: "We couldn’t confirm the payment. Message us and we’ll check." };

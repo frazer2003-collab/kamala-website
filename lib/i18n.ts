@@ -111,6 +111,8 @@ const messages = {
       "Your card payment is still processing. Wait for card confirmation before choosing bank transfer.",
     cardPaymentStartFailed:
       "We could not start card payment. Please try again in a moment.",
+    requestRateLimited:
+      "Too many requests from this connection. Please wait a few minutes and try again.",
     tryCardAgain: "Try card again",
     confirmingQuote: "Confirming stay total…",
     quoteUnavailable:
@@ -250,6 +252,8 @@ const messages = {
       "การชำระด้วยบัตรกำลังดำเนินการ กรุณารอการยืนยันก่อนเลือกโอนเงินผ่านธนาคาร",
     cardPaymentStartFailed:
       "ไม่สามารถเริ่มการชำระด้วยบัตรได้ กรุณาลองอีกครั้งในอีกสักครู่",
+    requestRateLimited:
+      "มีการส่งคำขอจากเครือข่ายนี้มากเกินไป กรุณารอสักครู่แล้วลองอีกครั้ง",
     tryCardAgain: "ลองชำระด้วยบัตรอีกครั้ง",
     confirmingQuote: "กำลังยืนยันยอดที่พัก…",
     quoteUnavailable:

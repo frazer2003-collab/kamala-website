@@ -2,10 +2,8 @@
 
 import { headers } from "next/headers";
 import { sendStaffContactMessageEmail } from "@/lib/email";
-import {
-  checkContactRateLimit,
-  clientIpFromHeaders,
-} from "@/lib/contact-rate-limit";
+import { guestRateLimitOrNull } from "@/lib/enforce-request-rate-limit";
+import { clientIpFromHeaders } from "@/lib/contact-rate-limit";
 import {
   emptyContactMessageValues,
   normalizeContactMessageValues,
@@ -69,12 +67,15 @@ export async function sendContactMessage(
 
   const headerList = await headers();
   const ip = clientIpFromHeaders(headerList);
-  const rate = checkContactRateLimit(`contact:${ip}`);
-  if (!rate.ok) {
+  const rateLimitMessage = await guestRateLimitOrNull(
+    "contact",
+    "contact",
+    headerList,
+  );
+  if (rateLimitMessage) {
     return {
       status: "error",
-      message:
-        "Too many messages from this connection. Please wait a few minutes and try again, or use LINE / WhatsApp / telephone.",
+      message: rateLimitMessage,
       values: raw,
     };
   }

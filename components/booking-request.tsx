@@ -338,6 +338,7 @@ export function BookingRequest({
   const [serverQuote, setServerQuote] = useState<BookingQuoteResult | null>(null);
   const [quotePending, setQuotePending] = useState(false);
   const [quoteFailed, setQuoteFailed] = useState(false);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
   const [discountCodeDraft, setDiscountCodeDraft] = useState("");
   const [appliedDiscountCode, setAppliedDiscountCode] = useState("");
   const [discountCodeNotice, setDiscountCodeNotice] = useState<string | null>(null);
@@ -365,6 +366,7 @@ export function BookingRequest({
     let cancelled = false;
     setQuotePending(true);
     setQuoteFailed(false);
+    setQuoteError(null);
 
     void getBookingQuote(
       selectedRoom.id,
@@ -374,9 +376,17 @@ export function BookingRequest({
     )
       .then((quote) => {
         if (!cancelled) {
+          if (quote.rateLimitMessage) {
+            setServerQuote(null);
+            setQuotePending(false);
+            setQuoteFailed(true);
+            setQuoteError(quote.rateLimitMessage);
+            return;
+          }
           setServerQuote(quote);
           setQuotePending(false);
           setQuoteFailed(false);
+          setQuoteError(null);
         }
       })
       .catch(() => {
@@ -384,6 +394,7 @@ export function BookingRequest({
           setServerQuote(null);
           setQuotePending(false);
           setQuoteFailed(true);
+          setQuoteError(null);
         }
       });
 
@@ -803,7 +814,7 @@ export function BookingRequest({
           ) : null}
           {quoteFailed && hasDates && !quotePending ? (
             <p className="form-message form-message--error" role="status">
-              {t(locale, "quoteUnavailable")}
+              {quoteError || t(locale, "quoteUnavailable")}
             </p>
           ) : null}
           {hasDates ? (
