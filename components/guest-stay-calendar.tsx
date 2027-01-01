@@ -25,6 +25,10 @@ import {
   guestCalendarMonthWindow,
   type GuestCalendarMonth,
 } from "@/lib/guest-calendar-month";
+import {
+  applyGuestStayDayClick,
+  guestStayPickIsComplete,
+} from "@/lib/guest-stay-calendar-pick";
 import type { GuestNightStatus } from "@/lib/guest-night-availability-shared";
 import { guestNightAvailabilityLatestIso } from "@/lib/guest-night-availability-shared";
 import { GuestStayMonthList } from "@/components/guest-stay-month-list";
@@ -270,6 +274,7 @@ export function GuestStayCalendar({
     [blockFullRanges, displayLoadStatus, nights],
   );
   const firstFullAfterArrival = firstFullNightFrom(draftArrival);
+  const stayComplete = guestStayPickIsComplete(draftArrival, draftDeparture);
 
   function commit(nextArrival: string, nextDeparture: string) {
     setDraftArrival(nextArrival);
@@ -307,32 +312,16 @@ export function GuestStayCalendar({
 
     setStatusNote(null);
 
-    if (picking === "arrival") {
-      const fullAhead = firstFullNightFrom(iso);
-      const nextDeparture =
-        draftDeparture > addIsoDays(iso, 1) &&
-        draftDeparture <= addIsoDays(iso, MAX_STAY_NIGHTS) &&
-        (!fullAhead || draftDeparture <= fullAhead)
-          ? draftDeparture
-          : addIsoDays(iso, 1);
-      commit(iso, nextDeparture);
-      setPicking("departure");
-      return;
-    }
-
-    // Tapping check-in again while choosing check-out restarts the range.
-    if (iso === draftArrival) {
-      setPicking("departure");
-      return;
-    }
-
-    if (iso < draftArrival) {
-      commit(iso, addIsoDays(iso, 1));
-      setPicking("departure");
-      return;
-    }
-
-    commit(draftArrival, iso);
+    const next = applyGuestStayDayClick(
+      {
+        arrival: draftArrival,
+        departure: draftDeparture,
+        picking,
+      },
+      iso,
+    );
+    commit(next.arrival, next.departure);
+    setPicking(next.picking);
   }
 
   function dayState(iso: string, inCurrentMonth: boolean) {
@@ -616,7 +605,11 @@ export function GuestStayCalendar({
           </p>
           <button
             className="button button--primary guest-stay-cal__done"
+            disabled={!stayComplete}
             onClick={() => {
+              if (!stayComplete) {
+                return;
+              }
               if (onConfirm) {
                 onConfirm({ arrival: draftArrival, departure: draftDeparture });
                 return;
