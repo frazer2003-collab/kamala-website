@@ -58,6 +58,9 @@ type Phase =
   | { step: "finishing" };
 
 function formatDay(iso: string) {
+  if (!iso) {
+    return "—";
+  }
   return new Intl.DateTimeFormat("en", {
     weekday: "short",
     month: "short",
@@ -498,7 +501,9 @@ export function GuestStayChange({
   const selectionKey = `${roomId}|${arrival}|${departure}`;
   const quote = !unchanged && quoted?.key === selectionKey ? quoted.quote : null;
   const isQuoting = !unchanged && !quote;
-  const shouldQuote = !unchanged && phase.step === "choose" && !calendarFocus;
+  const datesReady = Boolean(arrival && departure && departure > arrival);
+  const shouldQuote =
+    !unchanged && datesReady && phase.step === "choose" && !calendarFocus;
   const selectedRoom = rooms.find((room) => room.id === roomId);
   const selectedRoomName = selectedRoom?.name ?? current.roomName;
   const availabilityUrl = `/api/guest/change-availability?token=${encodeURIComponent(token)}&room=${encodeURIComponent(roomId)}`;
@@ -741,6 +746,8 @@ export function GuestStayChange({
       <div aria-live="polite" className="stay-change__result">
         {unchanged ? (
           <p className="stay-change__hint">Pick a new room or new dates to see the price.</p>
+        ) : !datesReady ? (
+          <p className="stay-change__hint">Pick check-out to see the price.</p>
         ) : isQuoting || !quote ? (
           <p className="stay-change__hint">Checking {selectedRoomName}…</p>
         ) : !quote.ok ? (

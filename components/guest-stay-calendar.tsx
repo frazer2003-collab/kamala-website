@@ -25,6 +25,10 @@ import {
   guestCalendarMonthWindow,
   type GuestCalendarMonth,
 } from "@/lib/guest-calendar-month";
+import {
+  applyGuestStayDayClick,
+  guestStayPickIsComplete,
+} from "@/lib/guest-stay-calendar-pick";
 import type { GuestNightStatus } from "@/lib/guest-night-availability-shared";
 import { guestNightAvailabilityLatestIso } from "@/lib/guest-night-availability-shared";
 import { GuestStayMonthList } from "@/components/guest-stay-month-list";
@@ -270,6 +274,7 @@ export function GuestStayCalendar({
     [blockFullRanges, displayLoadStatus, nights],
   );
   const firstFullAfterArrival = firstFullNightFrom(draftArrival);
+  const stayComplete = guestStayPickIsComplete(draftArrival, draftDeparture);
 
   function commit(nextArrival: string, nextDeparture: string) {
     setDraftArrival(nextArrival);
@@ -307,32 +312,16 @@ export function GuestStayCalendar({
 
     setStatusNote(null);
 
-    if (picking === "arrival") {
-      const fullAhead = firstFullNightFrom(iso);
-      const nextDeparture =
-        draftDeparture > addIsoDays(iso, 1) &&
-        draftDeparture <= addIsoDays(iso, MAX_STAY_NIGHTS) &&
-        (!fullAhead || draftDeparture <= fullAhead)
-          ? draftDeparture
-          : addIsoDays(iso, 1);
-      commit(iso, nextDeparture);
-      setPicking("departure");
-      return;
-    }
-
-    // Tapping check-in again while choosing check-out restarts the range.
-    if (iso === draftArrival) {
-      setPicking("departure");
-      return;
-    }
-
-    if (iso < draftArrival) {
-      commit(iso, addIsoDays(iso, 1));
-      setPicking("departure");
-      return;
-    }
-
-    commit(draftArrival, iso);
+    const next = applyGuestStayDayClick(
+      {
+        arrival: draftArrival,
+        departure: draftDeparture,
+        picking,
+      },
+      iso,
+    );
+    commit(next.arrival, next.departure);
+    setPicking(next.picking);
   }
 
   function dayState(iso: string, inCurrentMonth: boolean) {
@@ -357,8 +346,12 @@ export function GuestStayCalendar({
     let selectable = inCurrentMonth && !past && !pending && !beyondHorizon;
     if (picking === "arrival") {
       selectable = selectable && !full;
+      if (isArrival) {
+        // Keep the chosen check-in tappable so a second tap can confirm it.
+        selectable = true;
+      }
     } else if (isArrival) {
-      // Keep check-in tappable (and fully visible) while choosing check-out.
+      // Keep check-in tappable so it can be changed while choosing check-out.
       selectable = true;
     } else if (iso < draftArrival) {
       // Allow restarting the range from an earlier open night.
@@ -437,8 +430,14 @@ export function GuestStayCalendar({
                 statusNote,
                 loadStatus: displayLoadStatus,
                 picking,
-                fullHint: resolvedFullHint,
-                departureHint: guestCopy(locale, "departureFullHint"),
+                fullHint:
+                  draftArrival && !draftDeparture
+                    ? guestCopy(locale, "changeCheckInHint")
+                    : resolvedFullHint,
+                departureHint:
+                  draftArrival && !draftDeparture
+                    ? guestCopy(locale, "changeConfirmedCheckInHint")
+                    : guestCopy(locale, "departureFullHint"),
                 loadingHint: guestCopy(locale, "checkingNights"),
                 unavailableHint: guestCopy(locale, "nightsUnavailable"),
                 monthHint: guestCopy(locale, "chooseMonthHint"),
@@ -612,11 +611,17 @@ export function GuestStayCalendar({
           <p>
             {draftArrival && draftDeparture
               ? `${new Intl.DateTimeFormat(locale === "th" ? "th" : "en", { month: "short", day: "numeric" }).format(new Date(`${draftArrival}T00:00:00`))} → ${new Intl.DateTimeFormat(locale === "th" ? "th" : "en", { month: "short", day: "numeric" }).format(new Date(`${draftDeparture}T00:00:00`))}`
-              : guestCopy(locale, "chooseStayDates")}
+              : draftArrival
+                ? `${new Intl.DateTimeFormat(locale === "th" ? "th" : "en", { month: "short", day: "numeric" }).format(new Date(`${draftArrival}T00:00:00`))} → —`
+                : guestCopy(locale, "chooseStayDates")}
           </p>
           <button
             className="button button--primary guest-stay-cal__done"
+            disabled={!stayComplete}
             onClick={() => {
+              if (!stayComplete) {
+                return;
+              }
               if (onConfirm) {
                 onConfirm({ arrival: draftArrival, departure: draftDeparture });
                 return;
