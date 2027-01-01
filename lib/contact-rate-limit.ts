@@ -1,6 +1,6 @@
 /**
- * Best-effort in-memory rate limit for contact form posts.
- * Uses the shared request limiter so contact stays on the same helper.
+ * Contact form rate limit.
+ * Production posts go through the shared request limiter before mail is sent.
  */
 
 import {

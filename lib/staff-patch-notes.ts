@@ -22,13 +22,14 @@ export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
     date: "2027-01-01",
     title: "Sign-in tries are limited",
     summary:
-      "Too many sign-in or passcode tries from one connection are stopped before they slow the site.",
+      "Too many sign-in or passcode tries from one connection are stopped before they slow the site, even when the site is running on more than one server.",
     image: {
       src: "/staff/patch-notes/request-rate-limits.jpg",
       alt: "Staff sign-in showing too many attempts from this connection",
     },
     changes: [
       "Staff sign-in stops after 20 tries in 15 minutes from the same connection.",
+      "The count is kept in the shared database, so a new server start does not reset it.",
       "The Finance and Settings passcode, and the laundry portal passcode, use the same limit.",
       "The message is shown in the staff language you have selected.",
     ],

@@ -469,9 +469,40 @@ export type Database = {
         Update: Partial<Omit<TourRow, "id" | "created_at">>;
         Relationships: [];
       };
+      request_rate_limits: {
+        Row: {
+          limit_key: string;
+          window_started_at: string;
+          hit_count: number;
+          updated_at: string;
+        };
+        Insert: {
+          limit_key: string;
+          window_started_at: string;
+          hit_count: number;
+          updated_at?: string;
+        };
+        Update: Partial<{
+          window_started_at: string;
+          hit_count: number;
+          updated_at: string;
+        }>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
+      check_request_rate_limit: {
+        Args: {
+          p_key: string;
+          p_window_ms: number;
+          p_max: number;
+        };
+        Returns: {
+          ok: boolean;
+          retry_after_sec: number;
+        }[];
+      };
       create_guest_booking_if_capacity: {
         Args: {
           p_guest_name: string;

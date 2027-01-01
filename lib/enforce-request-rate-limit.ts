@@ -5,8 +5,8 @@ import {
   guestRateLimitMessage,
   staffRateLimitMessage,
 } from "@/lib/request-rate-limit-copy";
+import { checkNamedRateLimitShared } from "@/lib/request-rate-limit-shared";
 import {
-  checkNamedRateLimit,
   clientIpFromHeaders,
   type RateLimitResult,
   type RequestRateLimitBucket,
@@ -23,7 +23,7 @@ export async function enforceNamedRateLimit(
   headerList?: Headers,
 ): Promise<RateLimitResult> {
   const ip = await requestClientIp(headerList);
-  return checkNamedRateLimit(bucket, ip);
+  return checkNamedRateLimitShared(bucket, ip);
 }
 
 export async function guestRateLimitOrNull(
