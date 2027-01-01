@@ -4,7 +4,12 @@ import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
 import { readGuestLanguage } from "@/lib/guest-locale";
-import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
+import {
+  guestCopy,
+  guestCopyReplace,
+  localizeGuestClock,
+  localizeGuestPolicy,
+} from "@/lib/guest-site-copy";
 import { getPropertySettings } from "@/lib/property-settings";
 import { buildGuestPageMetadata } from "@/lib/site-metadata";
 
@@ -45,12 +50,12 @@ export default async function TermsPage({
       <section className="section legal-page">
         <p className="section-note">{guestCopy(locale, "termsNote")}</p>
         <h1>{guestCopy(locale, "termsTitle")}</h1>
-        <p>{settings.termsSummary}</p>
+        <p>{localizeGuestPolicy(settings.termsSummary, locale)}</p>
         <p>
           {guestCopyReplace(locale, "termsTimes", {
-            from: settings.checkInFrom,
-            until: settings.checkInUntil,
-            quiet: settings.quietHours,
+            from: localizeGuestClock(settings.checkInFrom, locale),
+            until: localizeGuestClock(settings.checkInUntil, locale),
+            quiet: localizeGuestClock(settings.quietHours, locale),
           })}
         </p>
         <Link className="button button--secondary" href="/">

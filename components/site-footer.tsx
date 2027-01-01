@@ -18,7 +18,7 @@ export function SiteFooter({
   return (
     <footer className="site-footer site-footer--elevate">
       <div className="site-shell site-footer__shell">
-        <FooterSocials settings={settings} />
+        <FooterSocials locale={locale} settings={settings} />
         <div className="site-footer__inner">
           <div className="site-footer__place">
             <p className="site-footer__brand">{settings.propertyName}</p>

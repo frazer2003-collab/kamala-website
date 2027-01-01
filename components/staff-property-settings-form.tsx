@@ -3,6 +3,7 @@ import { StaffFormBusyBridge } from "@/components/staff-busy";
 
 import { useActionState } from "react";
 import { updatePropertySettings, type StaffSettingsState } from "@/app/staff/auth-actions";
+import { useStaffLocale } from "@/components/staff-locale";
 import type { PropertySettings } from "@/lib/property-settings";
 
 const initialState: StaffSettingsState = {};
@@ -14,13 +15,14 @@ export function StaffPropertySettingsForm({
   settings: PropertySettings;
   disabled: boolean;
 }) {
+  const { t } = useStaffLocale();
   const [state, formAction, pending] = useActionState(updatePropertySettings, initialState);
 
   return (
     <form action={formAction} className="staff-settings-form">
       <StaffFormBusyBridge />
       <div className="field-pair">
-        <label htmlFor="property-name">Property name</label>
+        <label htmlFor="property-name">{t("settings.propertyName")}</label>
         <input
           defaultValue={settings.propertyName}
           disabled={disabled}
@@ -31,7 +33,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair">
-        <label htmlFor="property-tagline">Tagline</label>
+        <label htmlFor="property-tagline">{t("settings.tagline")}</label>
         <input
           defaultValue={settings.propertyTagline}
           disabled={disabled}
@@ -41,7 +43,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair field-pair--wide">
-        <label htmlFor="address-line">Address</label>
+        <label htmlFor="address-line">{t("settings.address")}</label>
         <input
           defaultValue={settings.addressLine ?? ""}
           disabled={disabled}
@@ -51,7 +53,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair">
-        <label htmlFor="contact-email">Contact email</label>
+        <label htmlFor="contact-email">{t("settings.contactEmail")}</label>
         <input
           defaultValue={settings.contactEmail ?? ""}
           disabled={disabled}
@@ -61,7 +63,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair">
-        <label htmlFor="contact-phone">Contact phone</label>
+        <label htmlFor="contact-phone">{t("settings.contactPhone")}</label>
         <input
           defaultValue={settings.contactPhone ?? ""}
           disabled={disabled}
@@ -71,14 +73,11 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair field-pair--wide staff-settings-calendar-colors">
-        <h3 className="staff-settings-subheading">Bank transfer / PromptPay</h3>
-        <p className="staff-settings-calendar-colors__hint">
-          Guests see these when paying by bank transfer. Card payments still use Stripe (+6% bank
-          charge).
-        </p>
+        <h3 className="staff-settings-subheading">{t("settings.bank")}</h3>
+        <p className="staff-settings-calendar-colors__hint">{t("settings.bankHint")}</p>
         <div className="staff-settings-calendar-colors__grid">
           <div className="field-pair">
-            <label htmlFor="promptpay-id">PromptPay ID</label>
+            <label htmlFor="promptpay-id">{t("settings.promptpay")}</label>
             <input
               aria-describedby="promptpay-id-hint"
               defaultValue={settings.promptPayId ?? ""}
@@ -88,11 +87,11 @@ export function StaffPropertySettingsForm({
               type="text"
             />
             <span className="staff-settings-calendar-colors__hint" id="promptpay-id-hint">
-              Phone, National ID, or tax ID
+              {t("settings.promptpayHint")}
             </span>
           </div>
           <div className="field-pair">
-            <label htmlFor="bank-name">Bank name</label>
+            <label htmlFor="bank-name">{t("settings.bankName")}</label>
             <input
               defaultValue={settings.bankName ?? ""}
               disabled={disabled}
@@ -102,7 +101,7 @@ export function StaffPropertySettingsForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor="account-name">Account name</label>
+            <label htmlFor="account-name">{t("settings.accountName")}</label>
             <input
               defaultValue={settings.accountName ?? ""}
               disabled={disabled}
@@ -112,7 +111,7 @@ export function StaffPropertySettingsForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor="account-number">Account number</label>
+            <label htmlFor="account-number">{t("settings.accountNumber")}</label>
             <input
               defaultValue={settings.accountNumber ?? ""}
               disabled={disabled}
@@ -125,7 +124,7 @@ export function StaffPropertySettingsForm({
         </div>
       </div>
       <div className="field-pair">
-        <label htmlFor="check-in-from">Check-in from</label>
+        <label htmlFor="check-in-from">{t("settings.checkInFrom")}</label>
         <input
           defaultValue={settings.checkInFrom}
           disabled={disabled}
@@ -135,7 +134,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair">
-        <label htmlFor="check-in-until">Check-in until</label>
+        <label htmlFor="check-in-until">{t("settings.checkInUntil")}</label>
         <input
           defaultValue={settings.checkInUntil}
           disabled={disabled}
@@ -145,7 +144,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair">
-        <label htmlFor="quiet-hours">Quiet hours</label>
+        <label htmlFor="quiet-hours">{t("settings.quietHours")}</label>
         <input
           defaultValue={settings.quietHours}
           disabled={disabled}
@@ -155,14 +154,14 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair">
-        <label htmlFor="currency">Currency</label>
+        <label htmlFor="currency">{t("settings.currency")}</label>
         <select defaultValue={settings.currency} disabled={disabled} id="currency" name="currency">
           <option value="thb">THB (฿)</option>
           <option value="usd">USD ($)</option>
         </select>
       </div>
       <div className="field-pair field-pair--wide">
-        <label htmlFor="line-url">LINE link (optional)</label>
+        <label htmlFor="line-url">{t("settings.lineLink")}</label>
         <input
           defaultValue={settings.lineUrl ?? ""}
           disabled={disabled}
@@ -173,7 +172,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair field-pair--wide">
-        <label htmlFor="whatsapp-url">WhatsApp link (optional)</label>
+        <label htmlFor="whatsapp-url">{t("settings.whatsappLink")}</label>
         <input
           defaultValue={settings.whatsappUrl ?? ""}
           disabled={disabled}
@@ -184,13 +183,11 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair field-pair--wide staff-settings-subsection">
-        <h3 className="staff-settings-subheading">Social profiles (optional)</h3>
-        <p className="staff-settings-calendar-colors__hint">
-          Shown at the bottom of the guest site footer. Leave blank to hide each link.
-        </p>
+        <h3 className="staff-settings-subheading">{t("settings.social")}</h3>
+        <p className="staff-settings-calendar-colors__hint">{t("settings.socialHint")}</p>
       </div>
       <div className="field-pair field-pair--wide">
-        <label htmlFor="facebook-url">Facebook page</label>
+        <label htmlFor="facebook-url">{t("settings.facebook")}</label>
         <input
           defaultValue={settings.facebookUrl ?? ""}
           disabled={disabled}
@@ -201,7 +198,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair field-pair--wide">
-        <label htmlFor="tiktok-url">TikTok profile</label>
+        <label htmlFor="tiktok-url">{t("settings.tiktok")}</label>
         <input
           defaultValue={settings.tiktokUrl ?? ""}
           disabled={disabled}
@@ -212,13 +209,11 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair field-pair--wide staff-settings-calendar-colors">
-        <h3 className="staff-settings-subheading">Staff calendar colors</h3>
-        <p className="staff-settings-calendar-colors__hint">
-          Available, closed, sold out, and reservation colors on the staff calendar.
-        </p>
+        <h3 className="staff-settings-subheading">{t("settings.calendarColors")}</h3>
+        <p className="staff-settings-calendar-colors__hint">{t("settings.calendarHint")}</p>
         <div className="staff-settings-calendar-colors__grid">
           <div className="field-pair">
-            <label htmlFor="calendar-color-available">Available dates</label>
+            <label htmlFor="calendar-color-available">{t("settings.colorAvailable")}</label>
             <input
               defaultValue={settings.calendarColors.available}
               disabled={disabled}
@@ -228,7 +223,7 @@ export function StaffPropertySettingsForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor="calendar-color-closed">Closed dates</label>
+            <label htmlFor="calendar-color-closed">{t("settings.colorClosed")}</label>
             <input
               defaultValue={settings.calendarColors.closed}
               disabled={disabled}
@@ -238,7 +233,7 @@ export function StaffPropertySettingsForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor="calendar-color-sold-out">Sold out</label>
+            <label htmlFor="calendar-color-sold-out">{t("settings.soldOut")}</label>
             <input
               defaultValue={settings.calendarColors.soldOut}
               disabled={disabled}
@@ -248,7 +243,7 @@ export function StaffPropertySettingsForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor="calendar-color-booking">Reservations</label>
+            <label htmlFor="calendar-color-booking">{t("settings.reservations")}</label>
             <input
               defaultValue={settings.calendarColors.booking}
               disabled={disabled}
@@ -263,26 +258,26 @@ export function StaffPropertySettingsForm({
             className="calendar-color-legend__swatch calendar-color-legend__swatch--available"
             style={{ background: settings.calendarColors.available }}
           />
-          Available
+          {t("settings.available")}
           <span
             className="calendar-color-legend__swatch calendar-color-legend__swatch--closed"
             style={{ background: settings.calendarColors.closed }}
           />
-          Closed
+          {t("settings.closed")}
           <span
             className="calendar-color-legend__swatch"
             style={{ background: settings.calendarColors.soldOut }}
           />
-          Sold out
+          {t("settings.soldOut")}
           <span
             className="calendar-color-legend__swatch calendar-color-legend__swatch--booking"
             style={{ background: settings.calendarColors.booking }}
           />
-          Reservations
+          {t("settings.reservations")}
         </div>
       </div>
       <div className="field-pair field-pair--wide">
-        <label htmlFor="house-rules">House rules (one per line)</label>
+        <label htmlFor="house-rules">{t("settings.houseRules")}</label>
         <textarea
           defaultValue={settings.houseRules.join("\n")}
           disabled={disabled}
@@ -292,7 +287,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair field-pair--wide">
-        <label htmlFor="cancellation-policy">Cancellation policy</label>
+        <label htmlFor="cancellation-policy">{t("settings.cancellation")}</label>
         <textarea
           defaultValue={settings.cancellationPolicy}
           disabled={disabled}
@@ -302,7 +297,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair field-pair--wide">
-        <label htmlFor="privacy-policy">Privacy policy</label>
+        <label htmlFor="privacy-policy">{t("settings.privacy")}</label>
         <textarea
           defaultValue={settings.privacyPolicy}
           disabled={disabled}
@@ -312,7 +307,7 @@ export function StaffPropertySettingsForm({
         />
       </div>
       <div className="field-pair field-pair--wide">
-        <label htmlFor="terms-summary">Booking terms summary</label>
+        <label htmlFor="terms-summary">{t("settings.terms")}</label>
         <textarea
           defaultValue={settings.termsSummary}
           disabled={disabled}
@@ -332,7 +327,7 @@ export function StaffPropertySettingsForm({
         </p>
       ) : null}
       <button className="button button--primary" disabled={disabled || pending} type="submit">
-        {pending ? "Saving..." : "Save property settings"}
+        {pending ? t("common.saving") : t("settings.saveProperty")}
       </button>
     </form>
   );

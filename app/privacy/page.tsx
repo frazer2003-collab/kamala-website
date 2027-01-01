@@ -4,7 +4,7 @@ import { GuestPageFrame } from "@/components/guest-page-frame";
 import { GuestTopbar } from "@/components/guest-topbar";
 import { SiteFooter } from "@/components/site-footer";
 import { readGuestLanguage } from "@/lib/guest-locale";
-import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
+import { guestCopy, guestCopyReplace, localizeGuestPolicy } from "@/lib/guest-site-copy";
 import { getPropertySettings } from "@/lib/property-settings";
 import { buildGuestPageMetadata } from "@/lib/site-metadata";
 
@@ -45,7 +45,7 @@ export default async function PrivacyPage({
       <section className="section legal-page">
         <p className="section-note">{guestCopy(locale, "privacyNote")}</p>
         <h1>{guestCopy(locale, "privacyTitle")}</h1>
-        <p>{settings.privacyPolicy}</p>
+        <p>{localizeGuestPolicy(settings.privacyPolicy, locale)}</p>
         <p>
           {guestCopyReplace(locale, "privacyContact", {
             email: settings.contactEmail ?? guestCopy(locale, "privacyContactFallback"),

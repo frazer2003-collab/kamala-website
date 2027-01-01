@@ -2,6 +2,7 @@
 
 import { updateStaffUserEmailNotifications } from "@/app/staff/auth-actions";
 import { StaffFormBusyBridge } from "@/components/staff-busy";
+import { useStaffLocale } from "@/components/staff-locale";
 
 type StaffUserNotifyFormProps = {
   disabled?: boolean;
@@ -16,6 +17,7 @@ export function StaffUserNotifyForm({
   emailId,
   emailNotifications,
 }: StaffUserNotifyFormProps) {
+  const { t } = useStaffLocale();
   return (
     <form action={updateStaffUserEmailNotifications} className="staff-user-notify-form">
       <StaffFormBusyBridge />
@@ -31,8 +33,8 @@ export function StaffUserNotifyForm({
           type="checkbox"
           value="1"
         />
-        <span>Email notifications</span>
-        <span className="sr-only"> for {email}</span>
+        <span>{t("users.notify")}</span>
+        <span className="sr-only"> {email}</span>
       </label>
     </form>
   );

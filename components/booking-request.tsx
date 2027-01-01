@@ -20,6 +20,7 @@ import {
 import type { Room } from "@/lib/content";
 import { formatMoney, type PropertyCurrency } from "@/lib/currency";
 import { guestRoomDisplay } from "@/lib/guest-room-copy";
+import { guestCopyReplace, localizeGuestVisibleMessage } from "@/lib/guest-site-copy";
 import {
   FOUND_VIA_DETAIL_MAX,
   FOUND_VIA_OPTIONS,
@@ -536,7 +537,7 @@ export function BookingRequest({
           />
           {state.fieldErrors?.["guest-name"] ? (
             <span className="field-error" id="guest-name-error">
-              {state.fieldErrors["guest-name"]}
+              {localizeGuestVisibleMessage(state.fieldErrors["guest-name"], locale)}
             </span>
           ) : null}
         </div>
@@ -562,7 +563,7 @@ export function BookingRequest({
           />
           {state.fieldErrors?.["guest-email"] ? (
             <span className="field-error" id="guest-email-error">
-              {state.fieldErrors["guest-email"]}
+              {localizeGuestVisibleMessage(state.fieldErrors["guest-email"], locale)}
             </span>
           ) : null}
         </div>
@@ -590,7 +591,7 @@ export function BookingRequest({
           />
           {state.fieldErrors?.["guest-phone"] ? (
             <span className="field-error" id="guest-phone-error">
-              {state.fieldErrors["guest-phone"]}
+              {localizeGuestVisibleMessage(state.fieldErrors["guest-phone"], locale)}
             </span>
           ) : null}
         </div>
@@ -608,7 +609,7 @@ export function BookingRequest({
           <input type="hidden" name="arrival" value={fields.arrival} />
           {state.fieldErrors?.arrival ? (
             <span className="field-error" id="arrival-error">
-              {state.fieldErrors.arrival}
+              {localizeGuestVisibleMessage(state.fieldErrors.arrival, locale)}
             </span>
           ) : null}
         </div>
@@ -628,7 +629,7 @@ export function BookingRequest({
           <input type="hidden" name="departure" value={fields.departure} />
           {state.fieldErrors?.departure ? (
             <span className="field-error" id="departure-error">
-              {state.fieldErrors.departure}
+              {localizeGuestVisibleMessage(state.fieldErrors.departure, locale)}
             </span>
           ) : null}
         </div>
@@ -671,7 +672,7 @@ export function BookingRequest({
           </select>
           {state.fieldErrors?.room ? (
             <span className="field-error" id="room-error">
-              {state.fieldErrors.room}
+              {localizeGuestVisibleMessage(state.fieldErrors.room, locale)}
             </span>
           ) : roomIsFull ? (
             <span className="field-error" id="room-full-error">
@@ -714,7 +715,7 @@ export function BookingRequest({
               <span className="field-error" id="bed-setup-error">
                 {state.fieldErrors["bed-setup"] === BED_SETUP_REQUIRED_ERROR
                   ? t(locale, "bedsRequired")
-                  : state.fieldErrors["bed-setup"]}
+                  : localizeGuestVisibleMessage(state.fieldErrors["bed-setup"], locale)}
               </span>
             ) : (
               <span className="field-help" id="bed-setup-help">
@@ -857,7 +858,7 @@ export function BookingRequest({
                 </div>
                 {displayQuote.discountCodeError ? (
                   <p className="form-message form-message--error" role="alert">
-                    {displayQuote.discountCodeError}
+                    {localizeGuestVisibleMessage(displayQuote.discountCodeError, locale)}
                   </p>
                 ) : null}
                 {appliedDiscountCode && displayQuote.discountCodeApplied ? (
@@ -879,7 +880,8 @@ export function BookingRequest({
                 <div className="booking-receipt__line">
                   <span>
                     {nights} {t(locale, "nightsLine")}{" "}
-                    {formatMoney(nightlyRate, currency)}/night
+                    {formatMoney(nightlyRate, currency)}
+                    {t(locale, "perNight")}
                   </span>
                   <QuoteAmount
                     amount={showPromoPricing ? displayQuote.baseTotal : estimate}
@@ -954,10 +956,16 @@ export function BookingRequest({
               : null}
             .
             {showPromoPricing
-              ? ` Promotional pricing applies to ${displayQuote.promoNights} of ${nights} night${nights === 1 ? "" : "s"}.`
+              ? ` ${guestCopyReplace(locale, "promoNightsLine", {
+                  promoNights: String(displayQuote.promoNights),
+                  nights: String(nights),
+                  plural: nights === 1 ? "" : "s",
+                })}`
               : hasDates
                 ? ""
-                : ` Standard rate is ${formatMoney(selectedRoom.rate, currency)}/night.`}
+                : ` ${guestCopyReplace(locale, "standardRateLine", {
+                    price: formatMoney(selectedRoom.rate, currency),
+                  })}`}
           </p>
         </div>
         </fieldset>
@@ -970,7 +978,7 @@ export function BookingRequest({
 
         {state.status === "error" ? (
           <p className="form-message form-message--error" role="alert">
-            {state.message}
+            {state.message ? localizeGuestVisibleMessage(state.message, locale) : state.message}
           </p>
         ) : null}
 

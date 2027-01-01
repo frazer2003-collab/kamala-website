@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { loginStaff, type StaffLoginState } from "@/app/staff/auth-actions";
 import { StaffFormBusyBridge } from "@/components/staff-busy";
+import { useStaffLocale } from "@/components/staff-locale";
 
 const initialState: StaffLoginState = {};
 
@@ -12,21 +13,21 @@ type StaffLoginFormProps = {
 };
 
 export function StaffLoginForm({ nextPath, configured }: StaffLoginFormProps) {
+  const { t } = useStaffLocale();
   const [state, formAction] = useActionState(loginStaff, initialState);
 
   return (
     <form
       action={formAction}
       className="staff-login-form"
-      data-busy-message="Signing in…"
+      data-busy-message={t("login.signingIn")}
     >
-      <StaffFormBusyBridge message="Signing in…" />
+      <StaffFormBusyBridge message={t("login.signingIn")} />
       <input name="next" type="hidden" value={nextPath} />
 
       {!configured ? (
         <p className="form-message form-message--setup" role="status">
-          Staff sign-in isn’t set up yet. Add STAFF_ADMIN_PASSWORD and
-          STAFF_SESSION_SECRET to the environment, then reload this page.
+          {t("login.notConfigured")}
         </p>
       ) : null}
 
@@ -37,7 +38,7 @@ export function StaffLoginForm({ nextPath, configured }: StaffLoginFormProps) {
       ) : null}
 
       <div className="field-pair">
-        <label htmlFor="staff-username">Username or email</label>
+        <label htmlFor="staff-username">{t("login.username")}</label>
         <input
           autoComplete="username"
           disabled={!configured}
@@ -49,7 +50,7 @@ export function StaffLoginForm({ nextPath, configured }: StaffLoginFormProps) {
       </div>
 
       <div className="field-pair">
-        <label htmlFor="staff-password">Password</label>
+        <label htmlFor="staff-password">{t("login.password")}</label>
         <input
           autoComplete="current-password"
           disabled={!configured}
@@ -65,7 +66,7 @@ export function StaffLoginForm({ nextPath, configured }: StaffLoginFormProps) {
         disabled={!configured}
         type="submit"
       >
-        Sign in
+        {t("login.submit")}
       </button>
     </form>
   );

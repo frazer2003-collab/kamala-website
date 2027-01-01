@@ -35,7 +35,7 @@ export default async function GalleryPage({
   const { locale, explicit } = await readGuestLanguage(lang);
   const [settings, sections] = await Promise.all([
     getPropertySettings(),
-    getGuestGallerySections(),
+    getGuestGallerySections(locale),
   ]);
   const showRooms = settings.showRoomPhotosOnGallery && sections.some((section) => section.id === "rooms");
 

@@ -4,6 +4,7 @@ import { StaffFormBusyBridge } from "@/components/staff-busy";
 import { useActionState } from "react";
 import Link from "next/link";
 import { removeRoom, updateRoomDetails, type StaffRoomState } from "@/app/staff/auth-actions";
+import { useStaffLocale } from "@/components/staff-locale";
 import { StaffRoomPhotoFields } from "@/components/staff-room-photo-fields";
 import type { Room } from "@/lib/content";
 import { formatMoney, type PropertyCurrency } from "@/lib/currency";
@@ -19,6 +20,7 @@ export function StaffRoomEditForm({
   currency: PropertyCurrency;
   disabled: boolean;
 }) {
+  const { t } = useStaffLocale();
   const [state, formAction, pending] = useActionState(updateRoomDetails, initialState);
   const coverPreview = room.imageUrl;
 
@@ -39,11 +41,14 @@ export function StaffRoomEditForm({
         <input name="room-id" type="hidden" value={room.id} />
         <div className="staff-room-form__header">
           <h2>{room.shortName}</h2>
-          <span>{formatMoney(room.rate, currency)}/night</span>
+          <span>
+            {formatMoney(room.rate, currency)}
+            {t("rooms.perNight")}
+          </span>
         </div>
         <div className="staff-room-form__grid">
           <div className="field-pair">
-            <label htmlFor={`${room.id}-name`}>Room name</label>
+            <label htmlFor={`${room.id}-name`}>{t("rooms.name")}</label>
             <input
               defaultValue={room.name}
               disabled={disabled}
@@ -54,7 +59,7 @@ export function StaffRoomEditForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor={`${room.id}-short-name`}>Short label</label>
+            <label htmlFor={`${room.id}-short-name`}>{t("rooms.shortLabel")}</label>
             <input
               defaultValue={room.shortName}
               disabled={disabled}
@@ -65,7 +70,9 @@ export function StaffRoomEditForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor={`${room.id}-rate`}>Rate ({currency.toUpperCase()})</label>
+            <label htmlFor={`${room.id}-rate`}>
+              {t("rooms.rate").replace("{currency}", currency.toUpperCase())}
+            </label>
             <input
               defaultValue={room.rate}
               disabled={disabled}
@@ -77,7 +84,7 @@ export function StaffRoomEditForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor={`${room.id}-sleeps`}>Sleeps</label>
+            <label htmlFor={`${room.id}-sleeps`}>{t("rooms.sleeps")}</label>
             <input
               defaultValue={room.sleeps}
               disabled={disabled}
@@ -88,7 +95,7 @@ export function StaffRoomEditForm({
             />
           </div>
           <div className="field-pair">
-            <label htmlFor={`${room.id}-available-count`}>Available rooms</label>
+            <label htmlFor={`${room.id}-available-count`}>{t("rooms.available")}</label>
             <input
               defaultValue={room.availableCount}
               disabled={disabled}
@@ -98,15 +105,10 @@ export function StaffRoomEditForm({
               required
               type="number"
             />
-            <span className="field-help">
-              Default how many rooms of this type you have. The calendar can
-              override rooms to sell for specific nights without changing this
-              number. Availability still updates as bookings come in. Set to 0
-              to hide the room.
-            </span>
+            <span className="field-help">{t("rooms.availableHelp")}</span>
           </div>
           <div className="field-pair field-pair--wide">
-            <label htmlFor={`${room.id}-outlook`}>Outlook</label>
+            <label htmlFor={`${room.id}-outlook`}>{t("rooms.outlook")}</label>
             <input
               defaultValue={room.outlook}
               disabled={disabled}
@@ -117,7 +119,7 @@ export function StaffRoomEditForm({
             />
           </div>
           <div className="field-pair field-pair--wide">
-            <label htmlFor={`${room.id}-summary`}>Summary</label>
+            <label htmlFor={`${room.id}-summary`}>{t("rooms.summary")}</label>
             <textarea
               defaultValue={room.summary}
               disabled={disabled}
@@ -128,7 +130,7 @@ export function StaffRoomEditForm({
             />
           </div>
           <div className="field-pair field-pair--wide">
-            <label htmlFor={`${room.id}-amenities`}>Amenities</label>
+            <label htmlFor={`${room.id}-amenities`}>{t("rooms.amenities")}</label>
             <input
               defaultValue={room.amenities.join(", ")}
               disabled={disabled}
@@ -151,7 +153,7 @@ export function StaffRoomEditForm({
         ) : null}
         <div className="staff-room-form__actions">
           <button className="button button--primary" disabled={disabled || pending} type="submit">
-            {pending ? "Saving..." : "Save"}
+            {pending ? t("rooms.saving") : t("common.save")}
           </button>
           <button
             className="button button--quiet"
@@ -159,14 +161,13 @@ export function StaffRoomEditForm({
             formAction={removeRoom}
             type="submit"
           >
-            Remove
+            {t("common.remove")}
           </button>
         </div>
       </form>
 
       <p className="detail-help">
-        Add stays on the calendar — tap a day, then Book. Choose Website, Walk-in, Airbnb, Booking.com, or Expedia
-        under Source when the guest booked elsewhere.
+        {t("rooms.help")}
       </p>
     </article>
   );

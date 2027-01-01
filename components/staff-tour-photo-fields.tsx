@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { StaffBusyEffect } from "@/components/staff-busy";
+import { useStaffLocale } from "@/components/staff-locale";
 import { prepareRoomPhotoFile } from "@/lib/prepare-room-photo";
 import { MAX_TOUR_GALLERY_PHOTOS } from "@/lib/tour-catalog";
 import type { StaffTour } from "@/lib/tours";
@@ -38,6 +39,7 @@ async function uploadTourPhotoFile(tourId: string, file: File, kind: "cover" | "
 }
 
 export function StaffTourPhotoFields({ tour, disabled }: StaffTourPhotoFieldsProps) {
+  const { t } = useStaffLocale();
   const router = useRouter();
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -68,7 +70,7 @@ export function StaffTourPhotoFields({ tour, disabled }: StaffTourPhotoFieldsPro
       setStoragePath(result.storagePath ?? "");
       router.refresh();
     } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "Could not upload cover photo.");
+      setUploadError(error instanceof Error ? error.message : t("photos.coverFailed"));
     } finally {
       setIsUploading(false);
       if (coverInputRef.current) {
@@ -84,7 +86,7 @@ export function StaffTourPhotoFields({ tour, disabled }: StaffTourPhotoFieldsPro
 
     const remainingSlots = MAX_TOUR_GALLERY_PHOTOS - galleryUrls.length;
     if (remainingSlots <= 0) {
-      setUploadError(`You can add up to ${MAX_TOUR_GALLERY_PHOTOS} extra photos per tour.`);
+      setUploadError(t("tours.galleryLimit").replace("{max}", String(MAX_TOUR_GALLERY_PHOTOS)));
       return;
     }
 
@@ -103,7 +105,7 @@ export function StaffTourPhotoFields({ tour, disabled }: StaffTourPhotoFieldsPro
 
       router.refresh();
     } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "Could not upload gallery photos.");
+      setUploadError(error instanceof Error ? error.message : t("photos.galleryFailed"));
     } finally {
       setIsUploading(false);
       if (galleryInputRef.current) {
@@ -114,12 +116,10 @@ export function StaffTourPhotoFields({ tour, disabled }: StaffTourPhotoFieldsPro
 
   return (
     <div className="staff-tour-photos field-pair--wide">
-      <StaffBusyEffect active={isUploading} message="Uploading photo…" />
+      <StaffBusyEffect active={isUploading} message={t("photos.uploading")} />
       <div className="staff-tour-photos__section">
-        <label>Cover photo</label>
-        <p className="staff-tour-photos__hint">
-          Shown on the tour card. JPEG, PNG, WebP, or GIF · up to 4 MB. Saves automatically.
-        </p>
+        <label>{t("photos.cover")}</label>
+        <p className="staff-tour-photos__hint">{t("tours.coverHint")}</p>
         {coverUrl ? (
           <div className="staff-tour-photos__preview">
             <img alt="" className="staff-tour-photos__preview-image" src={coverUrl} />
@@ -132,7 +132,7 @@ export function StaffTourPhotoFields({ tour, disabled }: StaffTourPhotoFieldsPro
               }}
               type="button"
             >
-              Remove cover
+              {t("photos.removeCover")}
             </button>
           </div>
         ) : null}
@@ -149,16 +149,16 @@ export function StaffTourPhotoFields({ tour, disabled }: StaffTourPhotoFieldsPro
           className={`button button--secondary${disabled || isUploading ? " button--disabled" : ""}`}
           htmlFor={`${tour.id}-cover-photo`}
         >
-          {isUploading ? "Uploading..." : coverUrl ? "Replace cover" : "Upload cover photo"}
+          {isUploading ? t("settings.uploading") : coverUrl ? t("tours.replaceCover") : t("tours.uploadCover")}
         </label>
         <input name="image-url" type="hidden" value={coverUrl} />
         <input name="image-storage-path" type="hidden" value={storagePath} />
       </div>
 
       <div className="staff-tour-photos__section">
-        <label>More photos</label>
+        <label>{t("photos.more")}</label>
         <p className="staff-tour-photos__hint">
-          Optional extra images (up to {MAX_TOUR_GALLERY_PHOTOS}). Saves automatically after upload.
+          {t("tours.moreHint").replace("{max}", String(MAX_TOUR_GALLERY_PHOTOS))}
         </p>
         {galleryUrls.length > 0 ? (
           <ul className="staff-tour-photos__gallery">
@@ -171,7 +171,7 @@ export function StaffTourPhotoFields({ tour, disabled }: StaffTourPhotoFieldsPro
                   onClick={() => setGalleryUrls((current) => current.filter((entry) => entry !== url))}
                   type="button"
                 >
-                  Remove
+                  {t("common.remove")}
                 </button>
               </li>
             ))}
@@ -195,14 +195,14 @@ export function StaffTourPhotoFields({ tour, disabled }: StaffTourPhotoFieldsPro
           }`}
           htmlFor={`${tour.id}-gallery-photos`}
         >
-          Add photos
+          {t("tours.addPhotos")}
         </label>
         <input name="gallery-urls" type="hidden" value={galleryUrls.join("\n")} />
       </div>
 
       {isUploading ? (
         <p className="staff-tour-photos__status" role="status">
-          Uploading photo...
+          {t("photos.uploading")}
         </p>
       ) : null}
       {uploadError ? (

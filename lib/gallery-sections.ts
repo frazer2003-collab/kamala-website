@@ -1,4 +1,7 @@
 import type { Room } from "@/lib/content";
+import { guestRoomDisplay } from "@/lib/guest-room-copy";
+import { guestCopy } from "@/lib/guest-site-copy";
+import type { Locale } from "@/lib/i18n";
 import {
   getPublicPropertyGalleryPhotos,
   samplePropertyGalleryPhotos,
@@ -30,17 +33,21 @@ function uniqueUrls(urls: Array<string | null | undefined>) {
 }
 
 /** Room cover + gallery shots, in room sort order. */
-export function collectRoomGalleryPhotos(rooms: Room[]): PropertyGalleryPhoto[] {
+export function collectRoomGalleryPhotos(
+  rooms: Room[],
+  locale: Locale = "en",
+): PropertyGalleryPhoto[] {
   const photos: PropertyGalleryPhoto[] = [];
 
   for (const room of rooms) {
     const urls = uniqueUrls([room.imageUrl, ...room.galleryUrls]);
+    const name = guestRoomDisplay(room, locale).name;
 
     urls.forEach((url, index) => {
       photos.push({
         id: `room-${room.id}-${index}`,
         url,
-        caption: urls.length > 1 ? `${room.name} · ${index + 1}` : room.name,
+        caption: urls.length > 1 ? `${name} · ${index + 1}` : name,
         sortOrder: photos.length,
       });
     });
@@ -49,7 +56,9 @@ export function collectRoomGalleryPhotos(rooms: Room[]): PropertyGalleryPhoto[] 
   return photos;
 }
 
-export async function getGuestGallerySections(): Promise<GuestGallerySection[]> {
+export async function getGuestGallerySections(
+  locale: Locale = "en",
+): Promise<GuestGallerySection[]> {
   const [rooms, propertyPhotos, settings] = await Promise.all([
     getPublicRooms(),
     getPublicPropertyGalleryPhotos(),
@@ -57,15 +66,15 @@ export async function getGuestGallerySections(): Promise<GuestGallerySection[]> 
   ]);
 
   const roomPhotos = settings.showRoomPhotosOnGallery
-    ? collectRoomGalleryPhotos(rooms)
+    ? collectRoomGalleryPhotos(rooms, locale)
     : [];
   const sections: GuestGallerySection[] = [];
 
   if (roomPhotos.length > 0) {
     sections.push({
       id: "rooms",
-      title: "Rooms",
-      description: "A look inside each room type.",
+      title: guestCopy(locale, "galleryRoomsTitle"),
+      description: guestCopy(locale, "galleryRoomsBody"),
       photos: roomPhotos,
     });
   }
@@ -73,8 +82,8 @@ export async function getGuestGallerySections(): Promise<GuestGallerySection[]> 
   if (propertyPhotos.length > 0) {
     sections.push({
       id: "property",
-      title: "Around the guesthouse",
-      description: "Common areas, garden, and the neighborhood feel.",
+      title: guestCopy(locale, "galleryPlaceTitle"),
+      description: guestCopy(locale, "galleryPlaceBody"),
       photos: propertyPhotos,
     });
   }
@@ -82,8 +91,8 @@ export async function getGuestGallerySections(): Promise<GuestGallerySection[]> 
   if (sections.length === 0) {
     sections.push({
       id: "property",
-      title: "Around the guesthouse",
-      description: "Photos of the guesthouse, garden, and common areas.",
+      title: guestCopy(locale, "galleryPlaceTitle"),
+      description: guestCopy(locale, "galleryPlaceFallback"),
       photos: samplePropertyGalleryPhotos,
     });
   }

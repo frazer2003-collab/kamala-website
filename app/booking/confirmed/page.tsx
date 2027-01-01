@@ -6,7 +6,9 @@ import { fulfillBookingDeposit } from "@/lib/booking-payments";
 import { resolveGuestConversationUrl } from "@/lib/booking-chat";
 import { readGuestLanguage } from "@/lib/guest-locale";
 import { t, tReplace } from "@/lib/i18n";
+import { guestRoomDisplay } from "@/lib/guest-room-copy";
 import { getPropertySettings } from "@/lib/property-settings";
+import { getRoomForBooking } from "@/lib/rooms";
 import { createStaffSupabaseClient } from "@/lib/supabase";
 import { getStripe, hasStripeServerConfig } from "@/lib/stripe";
 
@@ -59,11 +61,14 @@ export default async function BookingConfirmedPage({
         const supabase = createStaffSupabaseClient();
         const { data: booking } = await supabase
           .from("booking_requests")
-          .select("room_name, conversation_token, deposit_paid_at, guest_email")
+          .select("room_id, room_name, conversation_token, deposit_paid_at, guest_email")
           .eq("id", resolvedBookingId)
           .maybeSingle();
 
-        if (booking?.room_name) {
+        if (booking?.room_id) {
+          const room = await getRoomForBooking(booking.room_id);
+          roomName = room ? guestRoomDisplay(room, locale).name : (booking.room_name ?? roomName);
+        } else if (booking?.room_name) {
           roomName = booking.room_name;
         }
 

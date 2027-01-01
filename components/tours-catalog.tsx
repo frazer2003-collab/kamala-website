@@ -1,5 +1,10 @@
+"use client";
+
 import { OptimizedImage } from "@/components/optimized-image";
+import { useGuestLocale } from "@/components/guest-locale-provider";
 import type { Tour } from "@/lib/content";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
+import { guestTourDisplay, guestTourLinkLabel } from "@/lib/guest-tour-copy";
 
 type ToursCatalogProps = {
   tours: Tour[];
@@ -7,21 +12,28 @@ type ToursCatalogProps = {
 };
 
 export function ToursCatalog({ tours, propertyName }: ToursCatalogProps) {
+  const locale = useGuestLocale();
+
   if (tours.length === 0) {
     return (
       <div className="tours-empty">
-        <h2>Tours coming soon</h2>
-        <p>Check back shortly — we are putting together local experiences for guests.</p>
+        <h2>{guestCopy(locale, "toursComingSoon")}</h2>
+        <p>{guestCopy(locale, "toursComingSoonBody")}</p>
       </div>
     );
   }
 
   return (
-    <section aria-label="Available tours" className="tours-catalog">
+    <section aria-label={guestCopy(locale, "toursAvailable")} className="tours-catalog">
       <div className="tours-grid">
         {tours.map((tour, index) => {
+          const display = guestTourDisplay(tour, locale);
           const ctaHref = tour.linkUrl?.trim() || null;
-          const ctaLabel = tour.linkLabel?.trim() || "Enquire";
+          const rawCta = tour.linkLabel?.trim() || "Enquire";
+          const ctaLabel =
+            rawCta === "Ask the front desk" || rawCta === "Enquire"
+              ? guestCopy(locale, "arrangeFrontDesk")
+              : guestTourLinkLabel(rawCta, locale);
           const isExternal = Boolean(ctaHref?.startsWith("http"));
 
           return (
@@ -41,23 +53,25 @@ export function ToursCatalog({ tours, propertyName }: ToursCatalogProps) {
                   />
                 ) : (
                   <div aria-hidden="true" className="tour-card__placeholder">
-                    <span>{tour.title.charAt(0)}</span>
+                    <span>{display.title.charAt(0)}</span>
                   </div>
                 )}
               </div>
 
               <div className="tour-card__body">
                 <div className="tour-card__copy">
-                  <h2>{tour.title}</h2>
-                  {tour.durationLabel || tour.priceLabel ? (
+                  <h2>{display.title}</h2>
+                  {display.durationLabel || display.priceLabel ? (
                     <div className="tour-card__meta">
-                      {tour.durationLabel ? (
-                        <span className="tour-card__duration">{tour.durationLabel}</span>
+                      {display.durationLabel ? (
+                        <span className="tour-card__duration">{display.durationLabel}</span>
                       ) : null}
-                      {tour.priceLabel ? <p className="tour-card__price">{tour.priceLabel}</p> : null}
+                      {display.priceLabel ? (
+                        <p className="tour-card__price">{display.priceLabel}</p>
+                      ) : null}
                     </div>
                   ) : null}
-                  <p className="tour-card__summary">{tour.summary}</p>
+                  <p className="tour-card__summary">{display.summary}</p>
                 </div>
               </div>
 
@@ -69,7 +83,7 @@ export function ToursCatalog({ tours, propertyName }: ToursCatalogProps) {
                     rel="noopener noreferrer"
                     target="_blank"
                   >
-                    <span className="sr-only">(opens in a new tab) </span>
+                    <span className="sr-only">{guestCopy(locale, "opensNewTab")} </span>
                     {ctaLabel}
                   </a>
                 ) : (
@@ -78,11 +92,7 @@ export function ToursCatalog({ tours, propertyName }: ToursCatalogProps) {
                   </a>
                 )
               ) : (
-                <p className="tour-card__enquire">
-                  {ctaLabel === "Ask the front desk" || ctaLabel === "Enquire"
-                    ? "Arrange at the front desk"
-                    : ctaLabel}
-                </p>
+                <p className="tour-card__enquire">{ctaLabel}</p>
               )}
             </article>
           );
@@ -90,8 +100,7 @@ export function ToursCatalog({ tours, propertyName }: ToursCatalogProps) {
       </div>
 
       <p className="tours-catalog__note">
-        Prefer to book ahead? Tell us which experience you want when you request a stay, or ask
-        at {propertyName} when you arrive.
+        {guestCopyReplace(locale, "toursBookAhead", { property: propertyName })}
       </p>
     </section>
   );

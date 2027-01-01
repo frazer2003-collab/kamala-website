@@ -8,18 +8,26 @@ import { StaffUserEditForm } from "@/components/staff-user-edit-form";
 import { StaffUserNotifyForm } from "@/components/staff-user-notify-form";
 import { requireStaffAdmin } from "@/lib/staff-auth";
 import { getStaffNotificationEmails } from "@/lib/staff-notification-emails";
-import { formatStaffRole } from "@/lib/staff-roles";
+import { staffT } from "@/lib/staff-i18n";
+import { getStaffLocale } from "@/lib/staff-locale-server";
+import type { StaffRole } from "@/lib/staff-roles";
 import { hasStaffUsersConfig } from "@/lib/staff-users-local-mock";
 import "@/app/staff-passcode.css";
 
 export const dynamic = "force-dynamic";
 
-function formatAddedAt(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
+function formatAddedAt(value: string, locale: "en" | "th") {
+  return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
   }).format(new Date(value));
+}
+
+function roleLabel(role: StaffRole, locale: "en" | "th") {
+  if (role === "admin") return staffT(locale, "users.admin");
+  if (role === "desk") return staffT(locale, "users.desk");
+  return staffT(locale, "users.housekeeping");
 }
 
 export default async function StaffSettingsUsersPage({
@@ -30,6 +38,7 @@ export default async function StaffSettingsUsersPage({
   await requireStaffAdmin("/staff/settings/users");
 
   const { saved, error } = await searchParams;
+  const locale = await getStaffLocale();
   const [users, usersReady] = await Promise.all([
     getStaffNotificationEmails(),
     Promise.resolve(hasStaffUsersConfig()),
@@ -41,15 +50,12 @@ export default async function StaffSettingsUsersPage({
       <section className="staff-main" aria-labelledby="staff-users-title">
         <div className="staff-header">
           <div>
-            <p className="section-note">Settings · Users</p>
-            <h1 id="staff-users-title">Staff users.</h1>
-            <p>
-              Add each person who signs in, set their role, and tick Email
-              notifications for anyone who should get booking alerts.
-            </p>
+            <p className="section-note">{staffT(locale, "users.note")}</p>
+            <h1 id="staff-users-title">{staffT(locale, "users.heading")}</h1>
+            <p>{staffT(locale, "users.lede")}</p>
           </div>
           <Link className="button button--secondary" href="/staff/settings">
-            Back to settings
+            {staffT(locale, "settings.back")}
           </Link>
         </div>
 
@@ -57,37 +63,32 @@ export default async function StaffSettingsUsersPage({
 
         {!usersReady ? (
           <p className="form-message form-message--setup" role="status">
-            Add Supabase environment variables before managing users here.
+            {staffT(locale, "users.needSupabase")}
           </p>
         ) : null}
         {saved === "notifications" ? (
           <p className="form-message form-message--success" role="status">
-            Email notifications updated.
+            {staffT(locale, "users.notifyUpdated")}
           </p>
         ) : null}
         {error === "notifications" ? (
           <p className="form-message form-message--error" role="alert">
-            Could not update email notifications. Run{" "}
-            <code>supabase/migrate-staff-user-roles.sql</code> in Supabase if you
-            have not already.
+            {staffT(locale, "users.notifyFailed")}{" "}
+            <code>supabase/migrate-staff-user-roles.sql</code>
           </p>
         ) : null}
 
         <div className="staff-settings-grid">
           <section className="staff-settings-card" aria-labelledby="add-user-title">
-            <h2 id="add-user-title">Add user</h2>
-            <p className="staff-settings-calendar-colors__hint">
-              Admin can manage users. Desk can run the calendar and desk work.
-              Housekeeping can view the calendar. Emails go only to users with
-              the notifications box ticked.
-            </p>
+            <h2 id="add-user-title">{staffT(locale, "users.add")}</h2>
+            <p className="staff-settings-calendar-colors__hint">{staffT(locale, "users.addHint")}</p>
             <StaffUserAddForm disabled={!usersReady} />
           </section>
 
           <section className="staff-settings-card" aria-labelledby="user-list-title">
             <div className="booking-list__header">
-              <h2 id="user-list-title">Current users</h2>
-              <span>{users.length} saved</span>
+              <h2 id="user-list-title">{staffT(locale, "users.current")}</h2>
+              <span>{staffT(locale, "users.savedCount").replace("{count}", String(users.length))}</span>
             </div>
 
             {users.length > 0 ? (
@@ -98,12 +99,15 @@ export default async function StaffSettingsUsersPage({
                       <strong>{entry.email}</strong>
                       {entry.label ? <span>{entry.label}</span> : null}
                       <small>
-                        {formatStaffRole(entry.role)}
+                        {roleLabel(entry.role, locale)}
                         {" · "}
-                        Added {formatAddedAt(entry.created_at)}
+                        {staffT(locale, "users.added").replace(
+                          "{date}",
+                          formatAddedAt(entry.created_at, locale),
+                        )}
                         {entry.hasPassword
-                          ? " · Password set"
-                          : " · Uses shared password until set"}
+                          ? ` · ${staffT(locale, "users.passwordSet")}`
+                          : ` · ${staffT(locale, "users.sharedPassword")}`}
                       </small>
                       <StaffUserNotifyForm
                         disabled={!usersReady}
@@ -125,7 +129,7 @@ export default async function StaffSettingsUsersPage({
                         <StaffFormBusyBridge />
                         <input name="email-id" type="hidden" value={entry.id} />
                         <button className="button button--quiet" type="submit">
-                          Remove
+                          {staffT(locale, "common.remove")}
                         </button>
                       </form>
                     </div>
@@ -134,11 +138,11 @@ export default async function StaffSettingsUsersPage({
               </ul>
             ) : (
               <div className="staff-empty-state staff-empty-state--compact">
-                <h3>No saved users yet.</h3>
+                <h3>{staffT(locale, "users.empty")}</h3>
                 <p>
                   {fallbackEmail
-                    ? `Booking alerts still go to ${fallbackEmail} from your environment until you add users here.`
-                    : "Add at least one user, or set STAFF_NOTIFICATION_EMAIL in your environment."}
+                    ? staffT(locale, "users.emptyFallback").replace("{email}", fallbackEmail)
+                    : staffT(locale, "users.emptyNeedEmail")}
                 </p>
               </div>
             )}

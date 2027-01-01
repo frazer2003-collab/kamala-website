@@ -18,6 +18,23 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2027-01-01-remaining-translations",
+    date: "2027-01-01",
+    title: "Staff screens follow Thai and English",
+    summary:
+      "Settings, rooms, tours, users, gallery, login, and passcode labels now switch with the staff language.",
+    image: {
+      src: "/staff/patch-notes/remaining-translations.jpg",
+      alt: "Staff Rooms in Thai with cover photo, choose photo, and extra photo labels",
+    },
+    changes: [
+      "Settings property fields, including Tagline and Address, use the staff language keys.",
+      "Rooms, tours, users, and gallery labels switch between English and Thai.",
+      "Staff login, passcode, and loading messages follow the staff language.",
+      "Patch note titles on Home stay readable in Thai instead of mixing English fragments.",
+    ],
+  },
+  {
     id: "2026-12-25-edit-request-values",
     date: "2026-12-25",
     title: "Edit requests show old and new values",
@@ -1241,12 +1258,12 @@ export function getLatestStaffPatchNote() {
   return STAFF_PATCH_NOTES[0] ?? null;
 }
 
-export function formatStaffPatchDate(iso: string) {
+export function formatStaffPatchDate(iso: string, locale: "en" | "th" = "en") {
   const parsed = new Date(`${iso}T12:00:00`);
   if (Number.isNaN(parsed.getTime())) {
     return iso;
   }
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en", {
     day: "numeric",
     month: "short",
     year: "numeric",

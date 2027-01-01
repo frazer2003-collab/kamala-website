@@ -3,6 +3,7 @@ import { StaffFormBusyBridge } from "@/components/staff-busy";
 
 import { useActionState } from "react";
 import { addTour, type StaffTourState } from "@/app/staff/auth-actions";
+import { useStaffLocale } from "@/components/staff-locale";
 import { MAX_TOURS } from "@/lib/tour-catalog";
 
 const initialState: StaffTourState = {};
@@ -14,17 +15,21 @@ export function StaffTourAddForm({
   disabled: boolean;
   tourCount: number;
 }) {
+  const { t } = useStaffLocale();
   const [state, formAction, pending] = useActionState(addTour, initialState);
   const atLimit = tourCount >= MAX_TOURS;
 
   return (
     <div className="staff-tour-add">
-      <h2>Add tour</h2>
+      <h2>{t("tours.add")}</h2>
       {atLimit ? (
-        <p className="staff-tour-add__limit">You can add up to {MAX_TOURS} tours.</p>
+        <p className="staff-tour-add__limit">
+          {t("tours.addLimit").replace("{max}", String(MAX_TOURS))}
+        </p>
       ) : (
         <p className="staff-tour-add__hint">
-          New tours appear on the public <a href="/tours">tours page</a>.
+          {t("tours.addHint")}{" "}
+          <a href="/tours">{t("tours.view")}</a>
         </p>
       )}
 
@@ -43,43 +48,43 @@ export function StaffTourAddForm({
       <StaffFormBusyBridge />
         <div className="staff-tour-form__grid">
           <div className="field-pair field-pair--wide">
-            <label htmlFor="new-tour-title">Tour title</label>
+            <label htmlFor="new-tour-title">{t("tours.title")}</label>
             <input
               disabled={disabled || atLimit}
               id="new-tour-title"
               name="title"
-              placeholder="Sunset cruise"
+              placeholder={t("tours.titlePlaceholder")}
               required
               type="text"
             />
           </div>
           <div className="field-pair">
-            <label htmlFor="new-tour-duration">Duration</label>
+            <label htmlFor="new-tour-duration">{t("tours.duration")}</label>
             <input
               disabled={disabled || atLimit}
               id="new-tour-duration"
               name="duration-label"
-              placeholder="2 hours"
+              placeholder={t("tours.durationPlaceholder")}
               type="text"
             />
           </div>
           <div className="field-pair">
-            <label htmlFor="new-tour-price">Price label</label>
+            <label htmlFor="new-tour-price">{t("tours.price")}</label>
             <input
               disabled={disabled || atLimit}
               id="new-tour-price"
               name="price-label"
-              placeholder="From ฿1,200"
+              placeholder={t("tours.pricePlaceholder")}
               type="text"
             />
           </div>
           <div className="field-pair field-pair--wide">
-            <label htmlFor="new-tour-summary">Summary</label>
+            <label htmlFor="new-tour-summary">{t("tours.summary")}</label>
             <textarea
               disabled={disabled || atLimit}
               id="new-tour-summary"
               name="summary"
-              placeholder="A short description guests see on the card."
+              placeholder={t("tours.summaryPlaceholder")}
               required
               rows={3}
             />
@@ -90,7 +95,7 @@ export function StaffTourAddForm({
           disabled={disabled || atLimit || pending}
           type="submit"
         >
-          {pending ? "Adding..." : "Add tour"}
+          {pending ? t("tours.adding") : t("tours.add")}
         </button>
       </form>
     </div>

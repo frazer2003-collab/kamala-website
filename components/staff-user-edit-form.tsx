@@ -6,6 +6,7 @@ import {
   type StaffSettingsState,
 } from "@/app/staff/auth-actions";
 import { StaffFormBusyBridge } from "@/components/staff-busy";
+import { useStaffLocale } from "@/components/staff-locale";
 import type { StaffRole } from "@/lib/staff-roles";
 
 const initialState: StaffSettingsState = {};
@@ -27,6 +28,7 @@ export function StaffUserEditForm({
   label,
   role,
 }: StaffUserEditFormProps) {
+  const { t } = useStaffLocale();
   const [open, setOpen] = useState(false);
   const [state, formAction] = useActionState(
     async (prev: StaffSettingsState, formData: FormData) => {
@@ -47,7 +49,7 @@ export function StaffUserEditForm({
         onClick={() => setOpen(true)}
         type="button"
       >
-        Edit
+        {t("common.edit")}
       </button>
     );
   }
@@ -62,7 +64,7 @@ export function StaffUserEditForm({
         </p>
       ) : null}
       <div className="field-pair">
-        <label htmlFor={`staff-user-email-${emailId}`}>Email address</label>
+        <label htmlFor={`staff-user-email-${emailId}`}>{t("users.email")}</label>
         <input
           defaultValue={email}
           disabled={disabled}
@@ -75,7 +77,7 @@ export function StaffUserEditForm({
 
       <div className="field-pair">
         <label htmlFor={`staff-user-label-${emailId}`}>
-          Name <span className="field-required">Optional</span>
+          {t("common.name")} <span className="field-required">{t("users.optional")}</span>
         </label>
         <input
           defaultValue={label ?? ""}
@@ -87,7 +89,7 @@ export function StaffUserEditForm({
       </div>
 
       <fieldset className="staff-settings-access" disabled={disabled}>
-        <legend>Role</legend>
+        <legend>{t("users.role")}</legend>
         <label className="staff-settings-access__option">
           <input
             defaultChecked={role === "admin"}
@@ -96,8 +98,8 @@ export function StaffUserEditForm({
             value="admin"
           />
           <span>
-            <strong>Admin</strong>
-            <span>Full staff access, including Users.</span>
+            <strong>{t("users.admin")}</strong>
+            <span>{t("users.adminHint")}</span>
           </span>
         </label>
         <label className="staff-settings-access__option">
@@ -108,8 +110,8 @@ export function StaffUserEditForm({
             value="desk"
           />
           <span>
-            <strong>Desk</strong>
-            <span>Calendar, desk work, and Settings except Users.</span>
+            <strong>{t("users.desk")}</strong>
+            <span>{t("users.deskHint")}</span>
           </span>
         </label>
         <label className="staff-settings-access__option">
@@ -120,8 +122,8 @@ export function StaffUserEditForm({
             value="housekeeping"
           />
           <span>
-            <strong>Housekeeping</strong>
-            <span>View the calendar. Cannot edit stays or open Settings.</span>
+            <strong>{t("users.housekeeping")}</strong>
+            <span>{t("users.housekeepingHint")}</span>
           </span>
         </label>
       </fieldset>
@@ -134,7 +136,7 @@ export function StaffUserEditForm({
 
       <div className="field-pair">
         <label htmlFor={`staff-user-password-${emailId}`}>
-          New password <span className="field-required">Optional</span>
+          {t("users.newPassword")} <span className="field-required">{t("users.optional")}</span>
         </label>
         <input
           autoComplete="new-password"
@@ -147,7 +149,7 @@ export function StaffUserEditForm({
       </div>
       <div className="field-pair">
         <label htmlFor={`staff-user-password-confirm-${emailId}`}>
-          Confirm new password
+          {t("users.confirmPassword")}
         </label>
         <input
           autoComplete="new-password"
@@ -161,7 +163,7 @@ export function StaffUserEditForm({
 
       <div className="staff-email-password-form__actions">
         <button className="button button--primary" disabled={disabled} type="submit">
-          Save user
+          {t("users.save")}
         </button>
         <button
           className="button button--quiet"
@@ -169,7 +171,7 @@ export function StaffUserEditForm({
           onClick={() => setOpen(false)}
           type="button"
         >
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </form>

@@ -18,10 +18,12 @@ import {
   submitGuestStayChange,
   type GuestStayChangeQuote,
 } from "@/app/booking/change/actions";
+import { useGuestLocale } from "@/components/guest-locale-provider";
 import { hasBankAccountDetails, type BankTransferDetails } from "@/lib/bank-transfer";
 import { formatMoney, type PropertyCurrency } from "@/lib/currency";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 import type { StayChangePayMethod } from "@/lib/guest-stay-change";
-import { t } from "@/lib/i18n";
+import { t, type Locale } from "@/lib/i18n";
 import { buildPromptPayPayload } from "@/lib/promptpay";
 
 const GuestStayCalendar = dynamic(
@@ -57,21 +59,24 @@ type Phase =
   | { step: "done"; kind: "applied" | "bank-pending"; showStay: boolean }
   | { step: "finishing" };
 
-function formatDay(iso: string) {
-  return new Intl.DateTimeFormat("en", {
+function formatDay(iso: string, locale: Locale) {
+  return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en", {
     weekday: "short",
     month: "short",
     day: "numeric",
   }).format(new Date(`${iso}T00:00:00`));
 }
 
-function formatRange(arrival: string, departure: string) {
-  const short = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
+function formatRange(arrival: string, departure: string, locale: Locale) {
+  const short = new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en", {
+    month: "short",
+    day: "numeric",
+  });
   return `${short.format(new Date(`${arrival}T00:00:00`))} – ${short.format(new Date(`${departure}T00:00:00`))}`;
 }
 
-function nightsLabel(count: number) {
-  return `${count} night${count === 1 ? "" : "s"}`;
+function nightsLabel(count: number, locale: Locale) {
+  return `${count} ${count === 1 ? guestCopy(locale, "nightOne") : guestCopy(locale, "nightMany")}`;
 }
 
 function countNights(arrival: string, departure: string) {
@@ -113,6 +118,7 @@ function CardTopUpForm({
   returnUrl: string;
   onPaid: (paymentIntentId: string) => void;
 }) {
+  const locale = useGuestLocale();
   const stripe = useStripe();
   const elements = useElements();
   const [error, setError] = useState<string | null>(null);
@@ -133,7 +139,7 @@ function CardTopUpForm({
     });
 
     if (result.error) {
-      setError(result.error.message || "The payment didn’t go through. Please try again.");
+      setError(result.error.message || guestCopy(locale, "stayChangePayFailed"));
       setIsPaying(false);
       return;
     }
@@ -162,7 +168,11 @@ function CardTopUpForm({
           disabled={!stripe || !elements || isPaying}
           type="submit"
         >
-          {isPaying ? "Paying…" : `Pay ${formatMoney(totalDue, currency)}`}
+          {isPaying
+            ? guestCopy(locale, "stayChangePaying")
+            : guestCopyReplace(locale, "stayChangePayAmount", {
+                amount: formatMoney(totalDue, currency),
+              })}
         </button>
       </div>
     </form>
@@ -193,6 +203,7 @@ function PayMorePanel({
     { ok: true; clientSecret: string } | { ok: false; message: string }
   >;
 }) {
+  const locale = useGuestLocale();
   const cardOn = Boolean(payMore.card && publishableKey);
   const bankOn = Boolean(payMore.bank && bankTransfer);
   const [method, setMethod] = useState<StayChangePayMethod | null>(
@@ -220,7 +231,10 @@ function PayMorePanel({
     }
     let cancelled = false;
     void startPayment()
-      .catch(() => ({ ok: false as const, message: "We couldn’t start the card payment. Please try again." }))
+      .catch(() => ({
+        ok: false as const,
+        message: guestCopy(locale, "stayChangeCardStartFailed"),
+      }))
       .then((result) => {
         if (cancelled) {
           return;
@@ -239,7 +253,7 @@ function PayMorePanel({
   if (!method) {
     return (
       <p className="stay-change__problem">
-        Online payment isn’t available right now. Message us and we’ll arrange the extra.
+        {guestCopy(locale, "stayChangeNoOnlinePay")}
       </p>
     );
   }
@@ -252,7 +266,7 @@ function PayMorePanel({
     <div className="booking-payment-shell stay-change__pay">
       {cardOn && bankOn ? (
         <div
-          aria-label={t("en", "paymentMethodLabel")}
+          aria-label={t(locale, "paymentMethodLabel")}
           className="booking-payment__method-toggle"
           role="group"
         >
@@ -262,7 +276,7 @@ function PayMorePanel({
             onClick={() => setMethod("bank")}
             type="button"
           >
-            {t("en", "payWithBankTransfer")}
+            {t(locale, "payWithBankTransfer")}
           </button>
           <button
             aria-pressed={method === "card"}
@@ -273,37 +287,37 @@ function PayMorePanel({
             }}
             type="button"
           >
-            {t("en", "payWithCard")}
+            {t(locale, "payWithCard")}
           </button>
         </div>
       ) : null}
 
       <p className="booking-payment-shell__secure">
-        {method === "bank" ? t("en", "bankTransferSecureBadge") : t("en", "paymentSecureBadge")}
+        {method === "bank" ? t(locale, "bankTransferSecureBadge") : t(locale, "paymentSecureBadge")}
       </p>
       <p className="booking-payment-shell__trust">
-        {method === "bank" ? t("en", "bankTransferTrust") : t("en", "stripeSecureCheckout")}
+        {method === "bank" ? t(locale, "bankTransferTrust") : t(locale, "stripeSecureCheckout")}
       </p>
       <p className="booking-payment-shell__legal">
-        {t("en", "paymentTrustPolicies")}{" "}
-        <Link href="/privacy">{t("en", "paymentPrivacyLink")}</Link>
+        {t(locale, "paymentTrustPolicies")}{" "}
+        <Link href="/privacy">{t(locale, "paymentPrivacyLink")}</Link>
         {" · "}
-        <Link href="/terms">{t("en", "paymentTermsLink")}</Link>
+        <Link href="/terms">{t(locale, "paymentTermsLink")}</Link>
       </p>
 
       {method === "card" && payMore.card ? (
         <>
           <div className="booking-payment__charge-lines">
             <div>
-              <span>Extra for the new stay</span>
+              <span>{guestCopy(locale, "stayChangeExtra")}</span>
               <span>{formatMoney(payMore.difference, currency)}</span>
             </div>
             <div>
-              <span>{t("en", "bankChargeLabel")}</span>
+              <span>{t(locale, "bankChargeLabel")}</span>
               <span>{formatMoney(payMore.card.surcharge, currency)}</span>
             </div>
             <div className="booking-payment__charge-total">
-              <strong>{t("en", "depositDue")}</strong>
+              <strong>{t(locale, "depositDue")}</strong>
               <strong>{formatMoney(payMore.card.totalDue, currency)}</strong>
             </div>
           </div>
@@ -317,12 +331,12 @@ function PayMorePanel({
                 onClick={() => setCardError(null)}
                 type="button"
               >
-                {t("en", "tryCardAgain")}
+                {t(locale, "tryCardAgain")}
               </button>
             </div>
           ) : !stripe || !options ? (
             <p className="booking-summary__hint" aria-live="polite">
-              {t("en", "startingCheckout")}
+              {t(locale, "startingCheckout")}
             </p>
           ) : (
             <Elements key={clientSecret} options={options} stripe={stripe}>
@@ -363,8 +377,10 @@ function PayMorePanel({
               type="button"
             >
               {isSending
-                ? t("en", "bankTransferWaiting")
-                : `I've sent ${formatMoney(payMore.difference, currency)}`}
+                ? t(locale, "bankTransferWaiting")
+                : guestCopyReplace(locale, "stayChangeSentAmount", {
+                    amount: formatMoney(payMore.difference, currency),
+                  })}
             </button>
           </div>
         </>
@@ -382,6 +398,7 @@ function TransferQr({
   bankTransfer: BankTransferDetails;
   currency: PropertyCurrency;
 }) {
+  const locale = useGuestLocale();
   const [qr, setQr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -408,14 +425,14 @@ function TransferQr({
   return (
     <>
       <div className="booking-payment__amount-due">
-        <span>{t("en", "depositDue")}</span>
+        <span>{t(locale, "depositDue")}</span>
         <strong>{formatMoney(amount, currency)}</strong>
       </div>
       {bankTransfer.promptPayId ? (
         <div className="booking-payment__qr">
           {qr ? (
             <Image
-              alt={t("en", "promptPayQrAlt")}
+              alt={t(locale, "promptPayQrAlt")}
               className="booking-payment__qr-image"
               height={280}
               src={qr}
@@ -424,27 +441,27 @@ function TransferQr({
             />
           ) : (
             <p className="booking-summary__hint" aria-live="polite">
-              {t("en", "bankTransferQrLoading")}
+              {t(locale, "bankTransferQrLoading")}
             </p>
           )}
           <p className="booking-payment__qr-amount">{formatMoney(amount, currency)}</p>
-          <p className="booking-payment__qr-hint">{t("en", "bankTransferExactAmount")}</p>
+          <p className="booking-payment__qr-hint">{t(locale, "bankTransferExactAmount")}</p>
         </div>
       ) : null}
       {hasBankAccountDetails(bankTransfer) ? (
         <div className="booking-payment__account">
-          <p className="booking-payment__account-title">{t("en", "bankTransferAccountTitle")}</p>
+          <p className="booking-payment__account-title">{t(locale, "bankTransferAccountTitle")}</p>
           <dl className="booking-payment__account-details">
             <div>
-              <dt>{t("en", "bankNameLabel")}</dt>
+              <dt>{t(locale, "bankNameLabel")}</dt>
               <dd>{bankTransfer.bankName}</dd>
             </div>
             <div>
-              <dt>{t("en", "accountNameLabel")}</dt>
+              <dt>{t(locale, "accountNameLabel")}</dt>
               <dd>{bankTransfer.accountName}</dd>
             </div>
             <div>
-              <dt>{t("en", "accountNumberLabel")}</dt>
+              <dt>{t(locale, "accountNumberLabel")}</dt>
               <dd className="booking-payment__account-number">{bankTransfer.accountNumber}</dd>
             </div>
           </dl>
@@ -477,6 +494,7 @@ export function GuestStayChange({
   todayIso: string;
   token: string;
 }) {
+  const locale = useGuestLocale();
   const formId = useId();
   const [roomId, setRoomId] = useState(current.roomId);
   const [arrival, setArrival] = useState(current.arrivalDate);
@@ -506,7 +524,7 @@ export function GuestStayChange({
 
   const startCardPayment = useCallback(async () => {
     if (quotedTotal === null) {
-      return { ok: false as const, message: "Pick your dates again." };
+      return { ok: false as const, message: guestCopy(locale, "stayChangePickDatesAgain") };
     }
     const result = await submitGuestStayChange(
       token,
@@ -518,14 +536,14 @@ export function GuestStayChange({
       return result;
     }
     if (result.result !== "card") {
-      return { ok: false as const, message: "We couldn’t start the card payment. Please try again." };
+      return { ok: false as const, message: guestCopy(locale, "stayChangeCardStartFailed") };
     }
     return { ok: true as const, clientSecret: result.clientSecret };
-  }, [arrival, departure, quotedTotal, roomId, token]);
+  }, [arrival, departure, locale, quotedTotal, roomId, token]);
 
   async function sendBankTopUp(): Promise<string | null> {
     if (quotedTotal === null) {
-      return "Pick your dates again.";
+      return guestCopy(locale, "stayChangePickDatesAgain");
     }
     try {
       const result = await submitGuestStayChange(
@@ -540,7 +558,7 @@ export function GuestStayChange({
       setPhase({ step: "done", kind: "bank-pending", showStay: true });
       return null;
     } catch {
-      return "Something went wrong. Your stay is unchanged — please try again.";
+      return guestCopy(locale, "stayChangeGenericError");
     }
   }
 
@@ -575,7 +593,7 @@ export function GuestStayChange({
         .catch(
           (): GuestStayChangeQuote => ({
             ok: false,
-            message: "We couldn’t check those dates. Please try again.",
+            message: guestCopy(locale, "stayChangeQuoteFailed"),
           }),
         )
         .then((result) => {
@@ -589,7 +607,7 @@ export function GuestStayChange({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [arrival, departure, roomId, shouldQuote, token]);
+  }, [arrival, departure, locale, roomId, shouldQuote, token]);
 
   async function handleSubmit() {
     if (!quote?.ok || isSubmitting) {
@@ -616,7 +634,7 @@ export function GuestStayChange({
         setPhase({ step: "done", kind: result.result, showStay: true });
       }
     } catch {
-      setSubmitError("Something went wrong. Your stay is unchanged — please try again.");
+      setSubmitError(guestCopy(locale, "stayChangeGenericError"));
     } finally {
       setIsSubmitting(false);
     }
@@ -636,31 +654,31 @@ export function GuestStayChange({
   if (phase.step === "finishing") {
     return (
       <div className="stay-change__panel" aria-live="polite">
-        <h1>Updating your stay…</h1>
-        <p className="stay-change__now">Confirming your payment. This takes a few seconds.</p>
+        <h1>{guestCopy(locale, "stayChangeUpdating")}</h1>
+        <p className="stay-change__now">{guestCopy(locale, "stayChangeConfirming")}</p>
       </div>
     );
   }
 
   if (phase.step === "done") {
-    const newStay = `${selectedRoomName} · ${formatRange(arrival, departure)} · ${nightsLabel(countNights(arrival, departure))}`;
+    const newStay = `${selectedRoomName} · ${formatRange(arrival, departure, locale)} · ${nightsLabel(countNights(arrival, departure), locale)}`;
     return (
       <div className="stay-change__panel stay-change__panel--done" aria-live="polite">
         {phase.kind === "applied" ? (
           <>
-            <h1>Your stay is updated.</h1>
+            <h1>{guestCopy(locale, "stayChangeUpdated")}</h1>
             {phase.showStay ? <p className="stay-change__now">{newStay}</p> : null}
-            <p>We’ve let the guesthouse know. See you soon, {guestName}.</p>
+            <p>{guestCopyReplace(locale, "stayChangeUpdatedBody", { name: guestName })}</p>
           </>
         ) : (
           <>
-            <h1>Thanks — we’re checking your transfer.</h1>
+            <h1>{guestCopy(locale, "stayChangeBankPending")}</h1>
             <p className="stay-change__now">{newStay}</p>
-            <p>Your stay moves to these dates once we see the payment. We’ll email you.</p>
+            <p>{guestCopy(locale, "stayChangeBankPendingBody")}</p>
           </>
         )}
         <Link className="button button--secondary" href={chatPath}>
-          Message us
+          {guestCopy(locale, "messageUs")}
         </Link>
       </div>
     );
@@ -672,17 +690,23 @@ export function GuestStayChange({
   return (
     <div className="stay-change__panel">
       <header className="stay-change__intro">
-        <h1>Change your stay</h1>
+        <h1>{guestCopy(locale, "stayChangeTitle")}</h1>
         <p className="stay-change__now">
-          Now: {current.roomName} · {formatRange(current.arrivalDate, current.departureDate)} ·{" "}
-          {nightsLabel(current.nights)}
-          {current.paidAmount ? ` · ${formatMoney(current.paidAmount, currency)} paid` : ""}
+          {guestCopyReplace(locale, "stayChangeNow", {
+            stay: `${current.roomName} · ${formatRange(current.arrivalDate, current.departureDate, locale)} · ${nightsLabel(current.nights, locale)}${
+              current.paidAmount
+                ? ` · ${guestCopyReplace(locale, "stayChangePaid", {
+                    amount: formatMoney(current.paidAmount, currency),
+                  })}`
+                : ""
+            }`,
+          })}
         </p>
       </header>
 
       <fieldset aria-labelledby={roomLegendId} className="stay-change__step">
         <h2 className="stay-change__step-title" id={roomLegendId}>
-          1. Pick a room
+          {guestCopy(locale, "stayChangePickRoom")}
         </h2>
         <div className="stay-change__rooms">
           {rooms.map((room) => (
@@ -702,7 +726,7 @@ export function GuestStayChange({
               />
               <span className="stay-change__room-name">{room.name}</span>
               <span className="stay-change__room-meta">
-                {room.id === current.roomId ? "Your room now" : room.sleeps}
+                {room.id === current.roomId ? guestCopy(locale, "stayChangeYourRoom") : room.sleeps}
               </span>
             </label>
           ))}
@@ -711,9 +735,9 @@ export function GuestStayChange({
 
       <fieldset aria-labelledby={datesLegendId} className="stay-change__step">
         <h2 className="stay-change__step-title" id={datesLegendId}>
-          2. Pick your dates
+          {guestCopy(locale, "stayChangePickDates")}
         </h2>
-        <p className="stay-change__hint">Grey dates are taken for this room.</p>
+        <p className="stay-change__hint">{guestCopy(locale, "stayChangeGreyDates")}</p>
         <div className="stay-change__dates">
           <button
             aria-haspopup="dialog"
@@ -722,8 +746,8 @@ export function GuestStayChange({
             onClick={() => setCalendarFocus("arrival")}
             type="button"
           >
-            <span className="stay-change__date-label">Check in</span>
-            <span className="stay-change__date-value">{formatDay(arrival)}</span>
+            <span className="stay-change__date-label">{guestCopy(locale, "checkIn")}</span>
+            <span className="stay-change__date-value">{formatDay(arrival, locale)}</span>
           </button>
           <button
             aria-haspopup="dialog"
@@ -732,30 +756,34 @@ export function GuestStayChange({
             onClick={() => setCalendarFocus("departure")}
             type="button"
           >
-            <span className="stay-change__date-label">Check out</span>
-            <span className="stay-change__date-value">{formatDay(departure)}</span>
+            <span className="stay-change__date-label">{guestCopy(locale, "checkOut")}</span>
+            <span className="stay-change__date-value">{formatDay(departure, locale)}</span>
           </button>
         </div>
       </fieldset>
 
       <div aria-live="polite" className="stay-change__result">
         {unchanged ? (
-          <p className="stay-change__hint">Pick a new room or new dates to see the price.</p>
+          <p className="stay-change__hint">{guestCopy(locale, "stayChangeNeedChoice")}</p>
         ) : isQuoting || !quote ? (
-          <p className="stay-change__hint">Checking {selectedRoomName}…</p>
+          <p className="stay-change__hint">
+            {guestCopyReplace(locale, "stayChangeChecking", { room: selectedRoomName })}
+          </p>
         ) : !quote.ok ? (
           <p className="stay-change__problem">{quote.message}</p>
         ) : (
           <div className="stay-change__offer">
             <p className="stay-change__new">
-              New: {selectedRoomName} · {formatRange(arrival, departure)} ·{" "}
-              {nightsLabel(quote.nights)}
+              {guestCopyReplace(locale, "stayChangeNew", {
+                stay: `${selectedRoomName} · ${formatRange(arrival, departure, locale)} · ${nightsLabel(quote.nights, locale)}`,
+              })}
             </p>
             {quote.payMore ? (
               <>
                 <p className="stay-change__money">
-                  This stay costs {formatMoney(quote.payMore.difference, currency)} more.
-                  Pay by bank transfer or card.
+                  {guestCopyReplace(locale, "stayChangePayMore", {
+                    amount: formatMoney(quote.payMore.difference, currency),
+                  })}
                 </p>
                 <PayMorePanel
                   bankTransfer={bankTransfer}
@@ -783,7 +811,7 @@ export function GuestStayChange({
                   onClick={() => void handleSubmit()}
                   type="button"
                 >
-                  {isSubmitting ? "One moment…" : quote.action}
+                  {isSubmitting ? guestCopy(locale, "stayChangeOneMoment") : quote.action}
                 </button>
               </>
             )}
@@ -797,7 +825,7 @@ export function GuestStayChange({
       </div>
 
       <p className="stay-change__help">
-        Need something else? <Link href={chatPath}>Message us</Link>.
+        {guestCopy(locale, "stayChangeNeedElse")} <Link href={chatPath}>{guestCopy(locale, "messageUs")}</Link>.
       </p>
 
       {calendarFocus ? (
@@ -807,7 +835,9 @@ export function GuestStayChange({
           blockFullRanges
           departure={departure}
           focus={calendarFocus}
-          fullHint={`Grey dates are taken for ${selectedRoomName}.`}
+          fullHint={guestCopyReplace(locale, "stayChangeGreyDatesFor", {
+            room: selectedRoomName,
+          })}
           key={availabilityUrl}
           onChange={({ arrival: nextArrival, departure: nextDeparture }) => {
             setArrival(nextArrival);

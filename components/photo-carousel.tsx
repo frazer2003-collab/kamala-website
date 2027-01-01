@@ -9,7 +9,9 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { useGuestLocale } from "@/components/guest-locale-provider";
 import { OptimizedImage } from "@/components/optimized-image";
+import { guestCopy, guestCopyReplace } from "@/lib/guest-site-copy";
 
 type PhotoCarouselProps = {
   photos: string[];
@@ -47,6 +49,7 @@ export function PhotoCarousel({
   placeholder,
   showThumbnails = false,
 }: PhotoCarouselProps) {
+  const locale = useGuestLocale();
   const [index, setIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const thumbsRef = useRef<HTMLDivElement>(null);
@@ -165,7 +168,11 @@ export function PhotoCarousel({
       return alt;
     }
 
-    return `${alt} (photo ${photoIndex + 1} of ${photos.length})`;
+    return guestCopyReplace(locale, "photoAltCount", {
+      alt,
+      current: String(photoIndex + 1),
+      total: String(photos.length),
+    });
   }
 
   function handleViewportKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -208,7 +215,10 @@ export function PhotoCarousel({
     }
   }
 
-  const statusLabel = `Photo ${index + 1} of ${photos.length}`;
+  const statusLabel = guestCopyReplace(locale, "photoStatus", {
+    current: String(index + 1),
+    total: String(photos.length),
+  });
   const showOverlayChrome = photos.length > 1 && !showThumbnails;
 
   return (
@@ -218,7 +228,7 @@ export function PhotoCarousel({
       <div className="photo-carousel__stage">
         <div
           aria-describedby={photos.length > 1 ? statusId : undefined}
-          aria-label={photos.length > 1 ? "Room photos" : undefined}
+          aria-label={photos.length > 1 ? guestCopy(locale, "roomPhotosAria") : undefined}
           aria-roledescription={photos.length > 1 ? "carousel" : undefined}
           className="photo-carousel__viewport"
           onKeyDown={handleViewportKeyDown}
@@ -250,7 +260,7 @@ export function PhotoCarousel({
         {showOverlayChrome ? (
           <>
             <button
-              aria-label="Previous photo"
+              aria-label={guestCopy(locale, "prevPhoto")}
               className="photo-carousel__control photo-carousel__control--prev"
               disabled={index === 0}
               onClick={() => goTo(index - 1)}
@@ -259,7 +269,7 @@ export function PhotoCarousel({
               <span aria-hidden="true">‹</span>
             </button>
             <button
-              aria-label="Next photo"
+              aria-label={guestCopy(locale, "nextPhoto")}
               className="photo-carousel__control photo-carousel__control--next"
               disabled={index === photos.length - 1}
               onClick={() => goTo(index + 1)}
@@ -267,11 +277,14 @@ export function PhotoCarousel({
             >
               <span aria-hidden="true">›</span>
             </button>
-            <div aria-label="Choose photo" className="photo-carousel__dots" role="group">
+            <div aria-label={guestCopy(locale, "choosePhoto")} className="photo-carousel__dots" role="group">
               {photos.map((photo, photoIndex) => (
                 <button
                   aria-current={photoIndex === index ? "true" : undefined}
-                  aria-label={`Photo ${photoIndex + 1} of ${photos.length}`}
+                  aria-label={guestCopyReplace(locale, "photoStatus", {
+                    current: String(photoIndex + 1),
+                    total: String(photos.length),
+                  })}
                   className={`photo-carousel__dot${
                     photoIndex === index ? " photo-carousel__dot--active" : ""
                   }`}
@@ -288,10 +301,13 @@ export function PhotoCarousel({
       {showThumbnails && photos.length > 1 ? (
         <div className="photo-carousel__thumbs-bar">
           <p aria-hidden="true" className="photo-carousel__count">
-            {index + 1} of {photos.length}
+            {guestCopyReplace(locale, "roomCount", {
+              current: String(index + 1),
+              total: String(photos.length),
+            })}
           </p>
           <div
-            aria-label="Photo thumbnails"
+            aria-label={guestCopy(locale, "photoThumbs")}
             className="photo-carousel__thumbs"
             onKeyDown={handleThumbsKeyDown}
             ref={thumbsRef}
@@ -300,7 +316,10 @@ export function PhotoCarousel({
             {photos.map((photo, photoIndex) => (
               <button
                 aria-current={photoIndex === index ? "true" : undefined}
-                aria-label={`Show photo ${photoIndex + 1} of ${photos.length}`}
+                aria-label={guestCopyReplace(locale, "showPhoto", {
+                  current: String(photoIndex + 1),
+                  total: String(photos.length),
+                })}
                 className={`photo-carousel__thumb${
                   photoIndex === index ? " photo-carousel__thumb--active" : ""
                 }`}

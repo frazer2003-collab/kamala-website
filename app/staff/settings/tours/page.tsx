@@ -4,6 +4,8 @@ import { StaffShell } from "@/components/staff-shell";
 import { StaffTourAddForm } from "@/components/staff-tour-add-form";
 import { StaffTourEditForm } from "@/components/staff-tour-edit-form";
 import { requireStaffSensitiveAccess } from "@/lib/staff-auth";
+import { staffT } from "@/lib/staff-i18n";
+import { getStaffLocale } from "@/lib/staff-locale-server";
 import { hasStaffSupabaseConfig } from "@/lib/supabase";
 import { getStaffTours } from "@/lib/tours";
 
@@ -17,6 +19,7 @@ export default async function StaffSettingsToursPage({
   await requireStaffSensitiveAccess("/staff/settings/tours");
 
   const { removed } = await searchParams;
+  const locale = await getStaffLocale();
   const [tours, supabaseReady] = await Promise.all([
     getStaffTours(),
     Promise.resolve(hasStaffSupabaseConfig()),
@@ -27,15 +30,12 @@ export default async function StaffSettingsToursPage({
       <section className="staff-main staff-main--tours" aria-labelledby="staff-tours-title">
         <div className="staff-header">
           <div>
-            <p className="section-note">Settings · Tours</p>
-            <h1 id="staff-tours-title">Tours on your guest site.</h1>
-            <p>
-              Card-style listings on the public <a href="/tours">tours page</a>. Add a
-              photo, summary, and optional enquiry link for each experience.
-            </p>
+            <p className="section-note">{staffT(locale, "tours.note")}</p>
+            <h1 id="staff-tours-title">{staffT(locale, "tours.heading")}</h1>
+            <p>{staffT(locale, "tours.lede")}</p>
           </div>
           <Link className="button button--secondary" href="/tours">
-            View tours page
+            {staffT(locale, "tours.view")}
           </Link>
         </div>
 
@@ -43,12 +43,12 @@ export default async function StaffSettingsToursPage({
 
         {!supabaseReady ? (
           <p className="form-message form-message--setup" role="status">
-            Add Supabase environment variables before managing tours here.
+            {staffT(locale, "tours.needSupabase")}
           </p>
         ) : null}
         {removed === "1" ? (
           <p className="form-message form-message--success" role="status">
-            Tour removed.
+            {staffT(locale, "tours.removed")}
           </p>
         ) : null}
 

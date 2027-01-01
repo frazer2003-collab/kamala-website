@@ -3,6 +3,7 @@ import { StaffFormBusyBridge } from "@/components/staff-busy";
 
 import { useActionState } from "react";
 import { addRoom, type StaffRoomState } from "@/app/staff/auth-actions";
+import { useStaffLocale } from "@/components/staff-locale";
 import { MAX_ROOM_TYPES, ROOM_TONES } from "@/lib/room-catalog";
 
 const initialState: StaffRoomState = {};
@@ -14,14 +15,14 @@ export function StaffRoomAddForm({
   disabled: boolean;
   roomCount: number;
 }) {
+  const { t } = useStaffLocale();
   const [state, formAction, pending] = useActionState(addRoom, initialState);
   const atLimit = roomCount >= MAX_ROOM_TYPES;
 
   if (atLimit) {
     return (
       <p className="staff-room-add__limit">
-        You have reached the maximum of {MAX_ROOM_TYPES} room types. Remove a
-        room without bookings to add another.
+        {t("rooms.atLimit").replace("{max}", String(MAX_ROOM_TYPES))}
       </p>
     );
   }
@@ -29,13 +30,15 @@ export function StaffRoomAddForm({
   return (
     <form action={formAction} className="staff-room-add">
       <StaffFormBusyBridge />
-      <h2>Add room type</h2>
+      <h2>{t("rooms.add")}</h2>
       <p className="staff-room-add__hint">
-        New rooms appear at the bottom of the list ({roomCount}/{MAX_ROOM_TYPES}).
+        {t("rooms.addHint")
+          .replace("{count}", String(roomCount))
+          .replace("{max}", String(MAX_ROOM_TYPES))}
       </p>
       <div className="staff-room-add__fields">
         <div className="field-pair">
-          <label htmlFor="add-room-short-name">Short label</label>
+          <label htmlFor="add-room-short-name">{t("rooms.shortLabel")}</label>
           <input
             disabled={disabled || pending}
             id="add-room-short-name"
@@ -46,7 +49,7 @@ export function StaffRoomAddForm({
           />
         </div>
         <div className="field-pair">
-          <label htmlFor="add-room-name">Room name</label>
+          <label htmlFor="add-room-name">{t("rooms.name")}</label>
           <input
             disabled={disabled || pending}
             id="add-room-name"
@@ -57,7 +60,7 @@ export function StaffRoomAddForm({
           />
         </div>
         <div className="field-pair">
-          <label htmlFor="add-room-rate">Nightly rate</label>
+          <label htmlFor="add-room-rate">{t("rooms.nightlyRate")}</label>
           <input
             disabled={disabled || pending}
             id="add-room-rate"
@@ -68,7 +71,7 @@ export function StaffRoomAddForm({
           />
         </div>
         <div className="field-pair">
-          <label htmlFor="add-room-available-count">Available rooms</label>
+          <label htmlFor="add-room-available-count">{t("rooms.available")}</label>
           <input
             defaultValue={1}
             disabled={disabled || pending}
@@ -80,7 +83,7 @@ export function StaffRoomAddForm({
           />
         </div>
         <div className="field-pair">
-          <label htmlFor="add-room-tone">Card color</label>
+          <label htmlFor="add-room-tone">{t("rooms.cardColor")}</label>
           <select disabled={disabled || pending} id="add-room-tone" name="tone">
             {ROOM_TONES.map((tone) => (
               <option key={tone} value={tone}>
@@ -101,7 +104,7 @@ export function StaffRoomAddForm({
         </p>
       ) : null}
       <button className="button button--secondary" disabled={disabled || pending} type="submit">
-        {pending ? "Adding..." : "Add room type"}
+        {pending ? t("rooms.adding") : t("rooms.add")}
       </button>
     </form>
   );

@@ -10,6 +10,8 @@ import { getPropertyTodayIso } from "@/lib/calendar";
 import { listPendingDeskEditRequests } from "@/lib/desk-edit-request-data";
 import { listDeskTourSalesInRange } from "@/lib/desk-ops-data";
 import { getPropertySettings } from "@/lib/property-settings";
+import { getStaffLocale } from "@/lib/staff-locale-server";
+import { staffT } from "@/lib/staff-i18n";
 import {
   requireStaffSessionDetails,
   staffCanWriteCalendar,
@@ -43,6 +45,7 @@ function addDaysIso(iso: string, days: number) {
 
 export default async function StaffHomePage() {
   const session = await requireStaffSessionDetails();
+  const locale = await getStaffLocale();
   const canManage = staffCanWriteCalendar(session);
   const todayIso = getPropertyTodayIso();
   const tourFrom = addDaysIso(todayIso, -1);
@@ -82,8 +85,8 @@ export default async function StaffHomePage() {
       <section className="staff-main staff-home" aria-labelledby="staff-home-title">
         <header className="staff-header staff-header--compact">
           <div>
-            <h1 id="staff-home-title">Home</h1>
-            <p>Today’s desk board — bank, moves, tours, cleans, and replies.</p>
+            <h1 id="staff-home-title">{staffT(locale, "home.title")}</h1>
+            <p>{staffT(locale, "home.lede")}</p>
           </div>
         </header>
 
@@ -110,10 +113,11 @@ export default async function StaffHomePage() {
             href="/staff/home/patch-notes"
             prefetch={false}
           >
-            <span className="staff-home-patch__eyebrow">What’s new</span>
-            <strong>{latestPatch.title}</strong>
+            <span className="staff-home-patch__eyebrow">{staffT(locale, "home.whatsNew")}</span>
+            <strong data-staff-no-translate="">{latestPatch.title}</strong>
             <span className="staff-home-patch__meta">
-              {formatStaffPatchDate(latestPatch.date)} · {latestPatch.summary}
+              {formatStaffPatchDate(latestPatch.date, locale)} ·{" "}
+              <span data-staff-no-translate="">{latestPatch.summary}</span>
             </span>
           </Link>
         ) : null}

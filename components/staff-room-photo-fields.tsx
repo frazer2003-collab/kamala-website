@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { StaffBusyEffect } from "@/components/staff-busy";
+import { useStaffLocale } from "@/components/staff-locale";
 import type { Room } from "@/lib/content";
 import { prepareRoomPhotoFile } from "@/lib/prepare-room-photo";
 import { MAX_GALLERY_PHOTOS } from "@/lib/room-photo-shared";
@@ -31,6 +32,7 @@ async function uploadRoomPhotoFile(roomId: string, file: File) {
 }
 
 export function StaffRoomPhotoFields({ room, disabled }: StaffRoomPhotoFieldsProps) {
+  const { t } = useStaffLocale();
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const [coverUrl, setCoverUrl] = useState(room.imageUrl ?? "");
@@ -56,7 +58,7 @@ export function StaffRoomPhotoFields({ room, disabled }: StaffRoomPhotoFieldsPro
       const url = await uploadRoomPhotoFile(room.id, prepared);
       setCoverUrl(url);
     } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "Could not upload cover photo.");
+      setUploadError(error instanceof Error ? error.message : t("photos.coverFailed"));
     } finally {
       setIsUploading(false);
       if (coverInputRef.current) {
@@ -72,7 +74,7 @@ export function StaffRoomPhotoFields({ room, disabled }: StaffRoomPhotoFieldsPro
 
     const remainingSlots = MAX_GALLERY_PHOTOS - galleryUrls.length;
     if (remainingSlots <= 0) {
-      setUploadError(`You can add up to ${MAX_GALLERY_PHOTOS} gallery photos per room.`);
+      setUploadError(t("photos.galleryLimit").replace("{max}", String(MAX_GALLERY_PHOTOS)));
       return;
     }
 
@@ -90,7 +92,7 @@ export function StaffRoomPhotoFields({ room, disabled }: StaffRoomPhotoFieldsPro
 
       setGalleryUrls((current) => [...current, ...uploadedUrls]);
     } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "Could not upload gallery photos.");
+      setUploadError(error instanceof Error ? error.message : t("photos.galleryFailed"));
     } finally {
       setIsUploading(false);
       if (galleryInputRef.current) {
@@ -101,12 +103,10 @@ export function StaffRoomPhotoFields({ room, disabled }: StaffRoomPhotoFieldsPro
 
   return (
     <div className="staff-room-photos field-pair--wide">
-      <StaffBusyEffect active={isUploading} message="Uploading photo…" />
+      <StaffBusyEffect active={isUploading} message={t("photos.uploading")} />
       <div className="staff-room-photos__section">
-        <label htmlFor={`${room.id}-cover-photo`}>Cover photo</label>
-        <p className="staff-room-photos__hint">
-          JPEG, PNG, WebP, or GIF · up to 4 MB. Large photos are resized and optimized before upload.
-        </p>
+        <label htmlFor={`${room.id}-cover-photo`}>{t("photos.cover")}</label>
+        <p className="staff-room-photos__hint">{t("photos.hint")}</p>
         {coverUrl ? (
           <div className="staff-room-photos__preview">
             <img alt="" className="staff-room-photos__preview-image" src={coverUrl} />
@@ -116,25 +116,32 @@ export function StaffRoomPhotoFields({ room, disabled }: StaffRoomPhotoFieldsPro
               onClick={() => setCoverUrl("")}
               type="button"
             >
-              Remove cover
+              {t("photos.removeCover")}
             </button>
           </div>
         ) : null}
         <input
           accept="image/jpeg,image/png,image/webp,image/gif"
+          className="sr-only"
           disabled={disabled || isUploading}
           id={`${room.id}-cover-photo`}
           onChange={(event) => void handleCoverUpload(event.target.files?.[0])}
           ref={coverInputRef}
           type="file"
         />
+        <label
+          className={`button button--secondary${disabled || isUploading ? " button--disabled" : ""}`}
+          htmlFor={`${room.id}-cover-photo`}
+        >
+          {isUploading ? t("photos.uploading") : t("photos.choose")}
+        </label>
         <input name="image-url" type="hidden" value={coverUrl} />
       </div>
 
       <div className="staff-room-photos__section">
-        <label htmlFor={`${room.id}-gallery-photos`}>More photos</label>
+        <label htmlFor={`${room.id}-gallery-photos`}>{t("photos.more")}</label>
         <p className="staff-room-photos__hint">
-          Add up to {MAX_GALLERY_PHOTOS} extra photos for the room detail popup.
+          {t("photos.extraHint").replace("{max}", String(MAX_GALLERY_PHOTOS))}
         </p>
         {galleryUrls.length > 0 ? (
           <ul className="staff-room-photos__gallery">
@@ -149,7 +156,7 @@ export function StaffRoomPhotoFields({ room, disabled }: StaffRoomPhotoFieldsPro
                   }
                   type="button"
                 >
-                  Remove
+                  {t("common.remove")}
                 </button>
               </li>
             ))}
@@ -157,6 +164,7 @@ export function StaffRoomPhotoFields({ room, disabled }: StaffRoomPhotoFieldsPro
         ) : null}
         <input
           accept="image/jpeg,image/png,image/webp,image/gif"
+          className="sr-only"
           disabled={disabled || isUploading || galleryUrls.length >= MAX_GALLERY_PHOTOS}
           id={`${room.id}-gallery-photos`}
           multiple
@@ -164,12 +172,22 @@ export function StaffRoomPhotoFields({ room, disabled }: StaffRoomPhotoFieldsPro
           ref={galleryInputRef}
           type="file"
         />
+        <label
+          className={`button button--secondary${
+            disabled || isUploading || galleryUrls.length >= MAX_GALLERY_PHOTOS
+              ? " button--disabled"
+              : ""
+          }`}
+          htmlFor={`${room.id}-gallery-photos`}
+        >
+          {t("photos.chooseMore")}
+        </label>
         <input name="gallery-urls" type="hidden" value={galleryUrls.join("\n")} />
       </div>
 
       {isUploading ? (
         <p className="staff-room-photos__status" role="status">
-          Uploading photo...
+          {t("photos.uploading")}
         </p>
       ) : null}
       {uploadError ? (

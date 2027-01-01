@@ -18,8 +18,10 @@ import {
   canGuestChangeStay,
 } from "@/lib/guest-stay-change";
 import { hasPendingStayChange } from "@/lib/guest-stay-change-server";
+import { guestRoomDisplay } from "@/lib/guest-room-copy";
 import { getPropertySettings } from "@/lib/property-settings";
-import { countStayNights } from "@/lib/stay-dates";
+import { getRoomForBooking } from "@/lib/rooms";
+import { countStayNights, formatStayDateRange } from "@/lib/stay-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -59,14 +61,9 @@ export default async function BookingMessagesPage({
         />
         <section className="section booking-result">
           <h1>{guestCopy(locale, "linkInvalid")}</h1>
-          <p>
-            Open the private conversation link from your booking email, or
-            contact the guesthouse for help.
-          </p>
+          <p>{guestCopy(locale, "messagesInvalidBody")}</p>
           <Link className="button button--primary" href="/">
-            {locale === "th"
-              ? `กลับไปที่ ${settings.propertyName}`
-              : `Back to ${settings.propertyName}`}
+            {guestCopyReplace(locale, "backToProperty", { property: settings.propertyName })}
           </Link>
         </section>
         <SiteFooter locale={locale} settings={settings} />
@@ -76,6 +73,8 @@ export default async function BookingMessagesPage({
   }
 
   const todayIso = getPropertyTodayIso();
+  const room = await getRoomForBooking(booking.room_id);
+  const roomName = room ? guestRoomDisplay(room, locale).name : booking.room_name;
   const pendingChange = hasPendingStayChange(booking);
   const canModify = canGuestChangeStay({
     status: booking.status,
@@ -110,29 +109,27 @@ export default async function BookingMessagesPage({
         <header className="booking-chat-page__intro-block">
           <h1>{guestCopyReplace(locale, "helloGuest", { name: booking.guest_name })}</h1>
           <p className="booking-chat-page__stay">
-            {booking.room_name} · {booking.arrival_date} to {booking.departure_date}
+            {roomName} · {formatStayDateRange(booking.arrival_date, booking.departure_date, locale)}
           </p>
-          <p className="booking-chat-page__intro">
-            Private messages about your stay. We email you when there is a reply.
-          </p>
+          <p className="booking-chat-page__intro">{guestCopy(locale, "messagesIntro")}</p>
           <GuestConversationActions
             canCancel={canCancel}
             canModify={canModify}
             changeHref={getGuestChangePath(token)}
+            locale={locale}
             token={token}
           />
         </header>
         <div className="booking-chat-page__chat">
           <BookingChat
+            locale={locale}
             readOnly={isChatReadOnly(booking.status)}
             token={token}
             variant="guest"
           />
         </div>
         <Link className="button button--secondary booking-chat-page__back" href="/">
-          {locale === "th"
-            ? `กลับไปที่ ${settings.propertyName}`
-            : `Back to ${settings.propertyName}`}
+          {guestCopyReplace(locale, "backToProperty", { property: settings.propertyName })}
         </Link>
       </section>
       <SiteFooter locale={locale} settings={settings} />

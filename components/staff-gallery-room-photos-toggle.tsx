@@ -7,6 +7,7 @@ import {
   type StaffGalleryState,
 } from "@/app/staff/auth-actions";
 import { StaffBusyEffect, StaffFormBusyBridge } from "@/components/staff-busy";
+import { useStaffLocale } from "@/components/staff-locale";
 
 type StaffGalleryRoomPhotosToggleProps = {
   disabled: boolean;
@@ -19,6 +20,7 @@ export function StaffGalleryRoomPhotosToggle({
   disabled,
   showRoomPhotosOnGallery,
 }: StaffGalleryRoomPhotosToggleProps) {
+  const { t } = useStaffLocale();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [checked, setChecked] = useState(showRoomPhotosOnGallery);
@@ -70,7 +72,7 @@ export function StaffGalleryRoomPhotosToggle({
 
   return (
     <form action={formAction} className="staff-gallery-room-toggle" ref={formRef}>
-      <StaffBusyEffect active={pending} message="Updating gallery…" />
+      <StaffBusyEffect active={pending} message={t("gallery.updating")} />
       <StaffFormBusyBridge />
       {/* Unchecked submits as empty; action treats missing value as off. */}
       <label className="checkbox-field staff-gallery-room-toggle__label">
@@ -93,10 +95,8 @@ export function StaffGalleryRoomPhotosToggle({
           value="1"
         />
         <span>
-          <strong>Show room photos on the guest gallery</strong>
-          <span>
-            When off, guests only see guesthouse photos below. Room photos stay on each room page.
-          </span>
+          <strong>{t("gallery.showRooms")}</strong>
+          <span>{t("gallery.showRoomsHint")}</span>
         </span>
       </label>
       <p
@@ -111,16 +111,16 @@ export function StaffGalleryRoomPhotosToggle({
         aria-live="polite"
       >
         {status === "saving"
-          ? "Saving…"
+          ? t("common.saving")
           : status === "saved"
             ? checked
-              ? "Saved — room photos show on the guest gallery."
-              : "Saved — room photos hidden from the guest gallery."
+              ? t("gallery.savedOn")
+              : t("gallery.savedOff")
             : status === "error"
-              ? state.error ?? "Could not save. Try again."
+              ? state.error ?? t("gallery.saveFailed")
               : checked
-                ? "On for guests"
-                : "Off for guests"}
+                ? t("gallery.on")
+                : t("gallery.off")}
       </p>
     </form>
   );

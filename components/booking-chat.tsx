@@ -18,11 +18,14 @@ import {
   type ChatActionState,
 } from "@/app/chat-actions";
 import { StaffCloseConversation } from "@/components/staff-close-conversation";
+import { useStaffLocale } from "@/components/staff-locale";
 import type { ChatMessage } from "@/lib/booking-chat";
 import {
   playChatAlertSound,
   unlockChatAlertSound,
 } from "@/lib/chat-alert-sound";
+import { guestCopy, guestCopyReplace, localizeGuestVisibleMessage } from "@/lib/guest-site-copy";
+import type { Locale } from "@/lib/i18n";
 
 type BookingChatProps = {
   /** When true, compose is blocked. History still loads. */
@@ -32,6 +35,7 @@ type BookingChatProps = {
   showHeading?: boolean;
   /** Staff view: label for guest-authored messages (defaults to "Guest"). */
   guestLabel?: string;
+  locale?: Locale;
 } & (
   | {
       variant: "staff";
@@ -46,13 +50,13 @@ type BookingChatProps = {
 const initialActionState: ChatActionState = {};
 const NEAR_BOTTOM_PX = 80;
 
-function formatMessageTime(value: string) {
+function formatMessageTime(value: string, locale: Locale, justNow: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    return "Just now";
+    return justNow;
   }
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en", {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -60,12 +64,12 @@ function formatMessageTime(value: string) {
   }).format(date);
 }
 
-function formatSyncTime(value: number | null) {
+function formatSyncTime(value: number | null, locale: Locale) {
   if (!value) {
     return null;
   }
 
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en", {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(value));
@@ -98,7 +102,12 @@ export function BookingChat(props: BookingChatProps) {
     readOnly = false,
     showHeading = true,
     guestLabel = "Guest",
+    locale: localeProp,
   } = props;
+  const staffLocale = useStaffLocale();
+  const locale: Locale = props.variant === "guest" ? (localeProp ?? "en") : staffLocale.locale;
+  const copy = (guestKey: Parameters<typeof guestCopy>[1], staffKey: string) =>
+    props.variant === "guest" ? guestCopy(locale, guestKey) : staffLocale.t(staffKey);
   const canCompose = !disabled && !readOnly;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -167,7 +176,7 @@ export function BookingChat(props: BookingChatProps) {
             setLoadError(result.error);
             setIsInitialLoading(false);
           } else {
-            setPollError("Could not refresh messages.");
+            setPollError(copy("chatCouldNotRefresh", "chat.refreshFailed"));
           }
           return;
         }
@@ -209,10 +218,10 @@ export function BookingChat(props: BookingChatProps) {
         }
 
         if (initial) {
-          setLoadError("Could not load messages.");
+          setLoadError(copy("chatCouldNotLoad", "chat.loadFailed"));
           setIsInitialLoading(false);
         } else {
-          setPollError("Could not refresh messages.");
+          setPollError(copy("chatCouldNotRefresh", "chat.refreshFailed"));
         }
       }
     },
@@ -340,7 +349,11 @@ export function BookingChat(props: BookingChatProps) {
             : props.variant === "staff"
               ? guestLabel
               : "You";
-        setLiveAnnouncement(`New message from ${who}`);
+        setLiveAnnouncement(
+          props.variant === "guest"
+            ? guestCopyReplace(locale, "chatNewFrom", { who })
+            : staffLocale.t("chat.newFrom").replace("{who}", who),
+        );
         scrollToLatest(false);
 
         const fromOther =
@@ -383,13 +396,17 @@ export function BookingChat(props: BookingChatProps) {
       setDraft("");
       queueMicrotask(() => scrollToLatest(true));
       if (actionState.emailSent === false) {
-        setSendStatus("Saved · email failed");
+        setSendStatus(
+          props.variant === "guest"
+            ? guestCopy(locale, "chatSavedGuest")
+            : staffLocale.t("chat.savedEmailFailed"),
+        );
       } else if (props.variant === "staff" && actionState.emailSent === true) {
-        setSendStatus("Saved · guest notified");
+        setSendStatus(staffLocale.t("chat.savedGuestNotified"));
       } else if (props.variant === "guest") {
-        setSendStatus("Saved · Kamala will see your message");
+        setSendStatus(guestCopy(locale, "chatSavedGuest"));
       } else {
-        setSendStatus("Saved");
+        setSendStatus(staffLocale.t("chat.saved"));
       }
     }
   }, [actionState, props.variant, scrollToLatest]);
@@ -408,7 +425,7 @@ export function BookingChat(props: BookingChatProps) {
       return "Kamala";
     }
 
-    return props.variant === "staff" ? guestLabel : "You";
+    return props.variant === "staff" ? guestLabel : guestCopy(locale, "chatYou");
   }
 
   function handleThreadScroll() {
@@ -455,12 +472,14 @@ export function BookingChat(props: BookingChatProps) {
     });
   }
 
-  const syncedLabel = formatSyncTime(lastSyncedAt);
+  const syncedLabel = formatSyncTime(lastSyncedAt, locale);
   const statusLabel = isInitialLoading
-    ? "Loading messages…"
+    ? copy("chatLoading", "chat.loading")
     : syncedLabel
-      ? `Updated ${syncedLabel}`
-      : "Updates every few seconds";
+      ? props.variant === "guest"
+        ? guestCopyReplace(locale, "chatUpdated", { time: syncedLabel })
+        : staffLocale.t("chat.updated").replace("{time}", syncedLabel)
+      : copy("chatUpdatesEvery", "chat.updatesEvery");
 
   const headingId =
     props.variant === "staff"
@@ -469,7 +488,7 @@ export function BookingChat(props: BookingChatProps) {
 
   return (
     <section
-      aria-label={showHeading ? undefined : "Conversation"}
+      aria-label={showHeading ? undefined : copy("chatConversation", "chat.conversation")}
       aria-labelledby={showHeading ? headingId : undefined}
       className={`booking-chat${
         props.variant === "guest" ? " booking-chat--guest" : ""
@@ -478,7 +497,7 @@ export function BookingChat(props: BookingChatProps) {
     >
       <div className="booking-chat__header">
         <div>
-          {showHeading ? <h3 id={headingId}>Conversation</h3> : null}
+          {showHeading ? <h3 id={headingId}>{copy("chatConversation", "chat.conversation")}</h3> : null}
           {guestTitle ? <p className="booking-chat__meta">{guestTitle}</p> : null}
         </div>
         <span className="booking-chat__status">{statusLabel}</span>
@@ -490,32 +509,32 @@ export function BookingChat(props: BookingChatProps) {
 
       {loadError ? (
         <p className="form-message form-message--error" role="alert">
-          {loadError}
+          {props.variant === "guest" ? localizeGuestVisibleMessage(loadError, locale) : loadError}
           <button
             className="button button--quiet booking-chat__retry"
             onClick={() => void refreshMessages(true)}
             type="button"
           >
-            Retry
+            {copy("chatRetry", "chat.retry")}
           </button>
         </p>
       ) : null}
 
       {pollError ? (
         <p className="form-message form-message--error" role="alert">
-          {pollError}
+          {props.variant === "guest" ? localizeGuestVisibleMessage(pollError, locale) : pollError}
           <button
             className="button button--quiet booking-chat__retry"
             onClick={() => void refreshMessages(false)}
             type="button"
           >
-            Retry
+            {copy("chatRetry", "chat.retry")}
           </button>
         </p>
       ) : null}
 
       <div
-        aria-label="Message history"
+        aria-label={copy("chatHistory", "chat.history")}
         aria-relevant="additions"
         className="booking-chat__thread message-thread"
         id={threadId}
@@ -526,10 +545,10 @@ export function BookingChat(props: BookingChatProps) {
         {messages.length === 0 && !loadError ? (
           <p className="booking-chat__empty">
             {isInitialLoading
-              ? "Loading messages…"
+              ? copy("chatLoading", "chat.loading")
               : props.variant === "staff"
-                ? "No messages yet. Send the first note; the guest is notified by email."
-                : "No messages yet. Write Kamala a note — your message stays with this reservation."}
+                ? staffLocale.t("chat.empty")
+                : guestCopy(locale, "chatEmptyGuest")}
           </p>
         ) : (
           messages.map((message) => (
@@ -539,7 +558,11 @@ export function BookingChat(props: BookingChatProps) {
             >
               <span>
                 {senderLabel(message.sender)} ·{" "}
-                {formatMessageTime(message.createdAt)}
+                {formatMessageTime(
+                  message.createdAt,
+                  locale,
+                  copy("chatJustNow", "chat.justNow"),
+                )}
               </span>
               <p>{message.body}</p>
             </article>
@@ -550,8 +573,8 @@ export function BookingChat(props: BookingChatProps) {
       {!canCompose ? (
         <p className="booking-chat__closed">
           {readOnly
-            ? "This conversation is closed. The full history stays on your booking record."
-            : "Messaging is unavailable for this booking. History above stays readable."}
+            ? copy("chatClosed", "chat.closed")
+            : copy("chatUnavailable", "chat.unavailable")}
         </p>
       ) : (
         <form
@@ -567,7 +590,7 @@ export function BookingChat(props: BookingChatProps) {
             <input name="token" type="hidden" value={props.token} />
           )}
           <label htmlFor={textareaId}>
-            {props.variant === "staff" ? "Message guest" : "Your message"}
+            {props.variant === "staff" ? staffLocale.t("chat.messageGuest") : guestCopy(locale, "chatYourMessage")}
           </label>
           <textarea
             disabled={isPending}
@@ -578,19 +601,21 @@ export function BookingChat(props: BookingChatProps) {
             onKeyDown={handleTextareaKeyDown}
             placeholder={
               props.variant === "staff"
-                ? "Arrival details, questions, or a quick update."
-                : "Ask a question or share arrival details."
+                ? staffLocale.t("chat.placeholder")
+                : guestCopy(locale, "chatPlaceholderGuest")
             }
             required
             rows={4}
             value={draft}
           />
           <p className="booking-chat__compose-hint">
-            Press Ctrl+Enter or ⌘Enter to send.
+            {copy("chatSendHint", "chat.sendHint")}
           </p>
           {actionState.error ? (
             <p className="form-message form-message--error" role="alert">
-              {actionState.error}
+              {props.variant === "guest"
+                ? localizeGuestVisibleMessage(actionState.error, locale)
+                : actionState.error}
             </p>
           ) : null}
           {sendStatus ? (
@@ -610,7 +635,13 @@ export function BookingChat(props: BookingChatProps) {
             disabled={isPending || !draft.trim()}
             type="submit"
           >
-            {isPending ? "Sending…" : "Send message"}
+            {isPending
+              ? props.variant === "guest"
+                ? guestCopy(locale, "sending")
+                : staffLocale.t("chat.sending")
+              : props.variant === "guest"
+                ? guestCopy(locale, "sendMessage")
+                : staffLocale.t("chat.send")}
           </button>
         </form>
       )}
@@ -623,7 +654,7 @@ export function BookingChat(props: BookingChatProps) {
             lastTimestampRef.current = null;
             messageCountRef.current = 0;
             setSendStatus(null);
-            setLiveAnnouncement("Conversation closed. Message history cleared.");
+            setLiveAnnouncement(staffLocale.t("chat.closedCleared"));
           }}
         />
       ) : null}

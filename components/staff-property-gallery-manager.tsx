@@ -18,6 +18,7 @@ import {
   type StaffGalleryState,
 } from "@/app/staff/auth-actions";
 import { OptimizedImage } from "@/components/optimized-image";
+import { useStaffLocale } from "@/components/staff-locale";
 import type { PropertyGalleryPhoto } from "@/lib/property-gallery";
 import { prepareRoomPhotoFile } from "@/lib/prepare-room-photo";
 import { MAX_PROPERTY_GALLERY_PHOTOS } from "@/lib/room-photo-shared";
@@ -77,6 +78,7 @@ export function StaffPropertyGalleryManager({
   disabled,
   roomsShowFirst = false,
 }: StaffPropertyGalleryManagerProps) {
+  const { t } = useStaffLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const draggingIdRef = useRef<string | null>(null);
   const router = useRouter();
@@ -127,7 +129,7 @@ export function StaffPropertyGalleryManager({
 
     const remainingSlots = MAX_PROPERTY_GALLERY_PHOTOS - photos.length;
     if (remainingSlots <= 0) {
-      setUploadError(`You can add up to ${MAX_PROPERTY_GALLERY_PHOTOS} gallery photos.`);
+      setUploadError(t("gallery.limit").replace("{max}", String(MAX_PROPERTY_GALLERY_PHOTOS)));
       return;
     }
 
@@ -147,11 +149,11 @@ export function StaffPropertyGalleryManager({
       setPhotos((current) => [...current, ...uploaded]);
       setUploadSuccess(
         uploaded.length === 1
-          ? "1 photo added — visible on the gallery page."
-          : `${uploaded.length} photos added — visible on the gallery page.`,
+          ? t("gallery.uploadVisibleOne")
+          : t("gallery.uploadVisibleMany").replace("{count}", String(uploaded.length)),
       );
     } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "Could not upload photos.");
+      setUploadError(error instanceof Error ? error.message : t("gallery.uploadFailed"));
     } finally {
       setIsUploading(false);
       if (inputRef.current) {
@@ -212,17 +214,19 @@ export function StaffPropertyGalleryManager({
     <div className="staff-gallery-manager">
       <StaffBusyEffect
         active={isUploading || removing || moving || reordering}
-        message={isUploading ? "Uploading photos…" : "Updating gallery…"}
+        message={isUploading ? t("gallery.uploading") : t("gallery.updating")}
       />
       <div className="staff-gallery-manager__toolbar">
         <div>
           <p className="staff-gallery-manager__count">
-            {photos.length} of {MAX_PROPERTY_GALLERY_PHOTOS} photos
+            {t("gallery.count")
+              .replace("{count}", String(photos.length))
+              .replace("{max}", String(MAX_PROPERTY_GALLERY_PHOTOS))}
           </p>
           <p className="staff-gallery-manager__hint">
-            Drag to set guesthouse photo order
-            {roomsShowFirst ? " (after rooms on the guest page)" : ""}. Up/Down works too · JPEG,
-            PNG, WebP, or GIF · up to 4 MB each.
+            {t("gallery.orderHint")}
+            {roomsShowFirst ? t("gallery.orderHintAfter") : ""}
+            {t("gallery.orderHintEnd")}
           </p>
         </div>
         <input
@@ -239,13 +243,13 @@ export function StaffPropertyGalleryManager({
           className={`button button--primary${busy || photos.length >= MAX_PROPERTY_GALLERY_PHOTOS ? " button--disabled" : ""}`}
           htmlFor="staff-gallery-upload"
         >
-          {isUploading ? "Uploading…" : "Add photos"}
+          {isUploading ? t("gallery.uploading") : t("gallery.addPhotos")}
         </label>
       </div>
 
       {isUploading ? (
         <p className="staff-gallery-manager__status" role="status">
-          Uploading photos…
+          {t("gallery.uploading")}
         </p>
       ) : null}
       {uploadSuccess ? (
@@ -270,9 +274,13 @@ export function StaffPropertyGalleryManager({
       ) : null}
 
       {photos.length > 0 ? (
-        <ul className="staff-gallery-manager__grid" aria-label="Guesthouse photo order">
+        <ul className="staff-gallery-manager__grid" aria-label={t("gallery.orderAria")}>
           {photos.map((photo, index) => {
-            const alt = photo.caption ?? `Guesthouse gallery photo ${index + 1} of ${photos.length}`;
+            const alt =
+              photo.caption ??
+              t("gallery.photoAlt")
+                .replace("{current}", String(index + 1))
+                .replace("{total}", String(photos.length));
             const confirming = confirmingId === photo.id;
             const isDragging = draggingId === photo.id;
             const isDropTarget = dropTargetId === photo.id && draggingId !== photo.id;
@@ -308,7 +316,9 @@ export function StaffPropertyGalleryManager({
                   </span>
                 </div>
                 <span className="staff-gallery-manager__caption sr-only">
-                  Position {index + 1} of {photos.length}
+                  {t("gallery.position")
+                    .replace("{current}", String(index + 1))
+                    .replace("{total}", String(photos.length))}
                 </span>
                 <div
                   className="staff-gallery-manager__item-actions"
@@ -319,12 +329,12 @@ export function StaffPropertyGalleryManager({
                     <input name="photo-id" type="hidden" value={photo.id} />
                     <input name="direction" type="hidden" value="up" />
                     <button
-                      aria-label={`Move ${alt} earlier`}
+                      aria-label={t("gallery.moveEarlier").replace("{alt}", alt)}
                       className="button button--quiet staff-gallery-manager__action"
                       disabled={busy || index === 0}
                       type="submit"
                     >
-                      Up
+                      {t("gallery.up")}
                     </button>
                   </form>
                   <form action={moveAction}>
@@ -332,24 +342,24 @@ export function StaffPropertyGalleryManager({
                     <input name="photo-id" type="hidden" value={photo.id} />
                     <input name="direction" type="hidden" value="down" />
                     <button
-                      aria-label={`Move ${alt} later`}
+                      aria-label={t("gallery.moveLater").replace("{alt}", alt)}
                       className="button button--quiet staff-gallery-manager__action"
                       disabled={busy || index === photos.length - 1}
                       type="submit"
                     >
-                      Down
+                      {t("gallery.down")}
                     </button>
                   </form>
                   {confirming ? (
                     <form
                       action={removeAction}
-                      aria-label={`Confirm remove ${alt}`}
+                      aria-label={t("gallery.confirmRemove").replace("{alt}", alt)}
                       className="staff-gallery-manager__confirm"
                     >
                       <StaffFormBusyBridge />
                       <input name="photo-id" type="hidden" value={photo.id} />
                       <p className="staff-gallery-manager__confirm-copy">
-                        Remove this photo? Guests will no longer see it on the gallery page.
+                        {t("gallery.removeConfirm")}
                       </p>
                       <div className="staff-gallery-manager__confirm-actions">
                         <button
@@ -357,7 +367,7 @@ export function StaffPropertyGalleryManager({
                           disabled={busy}
                           type="submit"
                         >
-                          {removing ? "Removing…" : "Remove photo"}
+                          {removing ? t("gallery.removing") : t("gallery.removePhoto")}
                         </button>
                         <button
                           className="button button--quiet staff-gallery-manager__action"
@@ -365,19 +375,19 @@ export function StaffPropertyGalleryManager({
                           onClick={() => setConfirmingId(null)}
                           type="button"
                         >
-                          Keep it
+                          {t("gallery.keep")}
                         </button>
                       </div>
                     </form>
                   ) : (
                     <button
-                      aria-label={`Remove ${alt}`}
+                      aria-label={`${t("gallery.remove")} ${alt}`}
                       className="button button--quiet staff-gallery-manager__action"
                       disabled={busy}
                       onClick={() => setConfirmingId(photo.id)}
                       type="button"
                     >
-                      Remove
+                      {t("gallery.remove")}
                     </button>
                   )}
                 </div>
@@ -387,15 +397,13 @@ export function StaffPropertyGalleryManager({
         </ul>
       ) : (
         <div className="staff-empty-state staff-gallery-manager__empty">
-          <h3>No guesthouse photos yet</h3>
-          <p>
-            Add photos of the garden, common areas, and views. Guests see them on the gallery page.
-          </p>
+          <h3>{t("gallery.emptyTitle")}</h3>
+          <p>{t("gallery.emptyBody")}</p>
           <label
             className={`button button--primary${busy ? " button--disabled" : ""}`}
             htmlFor="staff-gallery-upload"
           >
-            Add photos
+            {t("gallery.addPhotos")}
           </label>
         </div>
       )}

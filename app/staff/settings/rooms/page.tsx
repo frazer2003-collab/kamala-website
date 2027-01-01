@@ -7,6 +7,8 @@ import { MAX_ROOM_TYPES } from "@/lib/room-catalog";
 import { getPropertySettings } from "@/lib/property-settings";
 import { getStaffRooms } from "@/lib/rooms";
 import { requireStaffSensitiveAccess } from "@/lib/staff-auth";
+import { staffT } from "@/lib/staff-i18n";
+import { getStaffLocale } from "@/lib/staff-locale-server";
 import { hasStaffSupabaseConfig } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ export default async function StaffSettingsRoomsPage({
   await requireStaffSensitiveAccess("/staff/settings/rooms");
 
   const { error, removed } = await searchParams;
+  const locale = await getStaffLocale();
   const [rooms, settings, supabaseReady] = await Promise.all([
     getStaffRooms(),
     getPropertySettings(),
@@ -34,17 +37,12 @@ export default async function StaffSettingsRoomsPage({
       <section className="staff-main staff-main--rooms" aria-labelledby="staff-rooms-title">
         <div className="staff-header">
           <div>
-            <p className="section-note">Settings · Rooms</p>
-            <h1 id="staff-rooms-title">Room types on your guest site.</h1>
-            <p>
-              Up to {MAX_ROOM_TYPES} room types. New rooms are added to the bottom.
-              Set the default rooms of each type here. The calendar can override
-              rooms to sell for specific nights; rooms left still update as
-              bookings come in.
-            </p>
+            <p className="section-note">{staffT(locale, "rooms.note")}</p>
+            <h1 id="staff-rooms-title">{staffT(locale, "rooms.heading")}</h1>
+            <p>{staffT(locale, "rooms.lede").replace("{max}", String(MAX_ROOM_TYPES))}</p>
           </div>
           <Link className="button button--secondary" href="/staff/settings">
-            Back to settings
+            {staffT(locale, "settings.back")}
           </Link>
         </div>
 
@@ -52,18 +50,17 @@ export default async function StaffSettingsRoomsPage({
 
         {!supabaseReady ? (
           <p className="form-message form-message--setup" role="status">
-            Add Supabase environment variables before managing rooms here.
+            {staffT(locale, "rooms.needSupabase")}
           </p>
         ) : null}
         {error === "has-bookings" ? (
           <p className="form-message form-message--error" role="status">
-            This room cannot be removed while it has booking history. Archive it by
-            setting availability to zero instead.
+            {staffT(locale, "rooms.hasBookings")}
           </p>
         ) : null}
         {removed === "1" ? (
           <p className="form-message form-message--success" role="status">
-            Room removed.
+            {staffT(locale, "rooms.removed")}
           </p>
         ) : null}
 

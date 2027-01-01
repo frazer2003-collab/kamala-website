@@ -4,16 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { cancelGuestBooking } from "@/app/booking/change/actions";
+import { guestCopy, localizeGuestVisibleMessage } from "@/lib/guest-site-copy";
+import type { Locale } from "@/lib/i18n";
 
 export function GuestConversationActions({
   changeHref,
   canModify,
   canCancel,
+  locale,
   token,
 }: {
   changeHref: string;
   canModify: boolean;
   canCancel: boolean;
+  locale: Locale;
   token: string;
 }) {
   const router = useRouter();
@@ -24,7 +28,7 @@ export function GuestConversationActions({
   if (cancelled) {
     return (
       <p className="booking-chat-page__actions-note" role="status">
-        Your booking is cancelled. A refund is on the way if you paid.
+        {guestCopy(locale, "messagesCancelled")}
       </p>
     );
   }
@@ -34,15 +38,13 @@ export function GuestConversationActions({
   }
 
   function onCancel() {
-    const ok = window.confirm(
-      "Cancel this booking? More than 3 days before check-in you get a full refund of your stay payment (card/bank processing fees are kept).",
-    );
+    const ok = window.confirm(guestCopy(locale, "messagesCancelConfirm"));
     if (!ok) return;
     setError(null);
     startTransition(async () => {
       const result = await cancelGuestBooking(token);
       if (!result.ok) {
-        setError(result.message);
+        setError(localizeGuestVisibleMessage(result.message, locale));
         return;
       }
       setCancelled(true);
@@ -54,7 +56,7 @@ export function GuestConversationActions({
     <div className="booking-chat-page__actions">
       {canModify ? (
         <Link className="button button--primary" href={changeHref} prefetch={false}>
-          Modify your booking
+          {guestCopy(locale, "messagesModify")}
         </Link>
       ) : null}
       {canCancel ? (
@@ -64,7 +66,7 @@ export function GuestConversationActions({
           onClick={onCancel}
           type="button"
         >
-          {pending ? "Cancelling…" : "Cancel booking"}
+          {pending ? guestCopy(locale, "messagesCancelling") : guestCopy(locale, "messagesCancel")}
         </button>
       ) : null}
       {error ? (

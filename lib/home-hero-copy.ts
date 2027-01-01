@@ -1,3 +1,4 @@
+import { localizeGuestClock } from "@/lib/guest-site-copy";
 import type { Locale } from "@/lib/i18n";
 import {
   THA_PHAE_ABOUT_HEADING,
@@ -358,7 +359,7 @@ export function buildStayStoryCheckInDetails(
   locale: Locale = "en",
 ): string {
   if (locale === "th") {
-    return `เช็คอินตั้งแต่ ${checkInFrom} ถึง ${checkInUntil} หลังจองห้อง เราจะส่งรายละเอียดการเข้าพักให้`;
+    return `เช็คอินตั้งแต่ ${localizeGuestClock(checkInFrom, locale)} ถึง ${localizeGuestClock(checkInUntil, locale)} หลังจองห้อง เราจะส่งรายละเอียดการเข้าพักให้`;
   }
 
   const checkInRule = houseRules.find((rule) => /^check[\s-]?in/i.test(rule.trim()));
