@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guestRateLimitResponse } from "@/lib/enforce-request-rate-limit";
 import { getPropertyTodayIso } from "@/lib/calendar";
 import { getGuestNightAvailability } from "@/lib/guest-night-availability";
 import {
@@ -14,6 +15,11 @@ function isIsoDate(value: string | null): value is string {
 }
 
 export async function GET(request: Request) {
+  const limited = await guestRateLimitResponse("availability", request, "search");
+  if (limited) {
+    return limited;
+  }
+
   const { searchParams } = new URL(request.url);
   const fromRaw = searchParams.get("from");
   const toRaw = searchParams.get("to");

@@ -13,6 +13,8 @@ export function parseStaffLocale(value: string | undefined | null): StaffLocale 
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  "portal.rateLimited":
+    "Too many passcode attempts from this connection. Please wait a few minutes and try again.",
   "nav.stay": "Stay",
   "nav.desk": "Desk",
   "nav.otherIncome": "Other income",
@@ -407,6 +409,8 @@ const en: Dict = {
 };
 
 const th: Dict = {
+  "portal.rateLimited":
+    "ใส่รหัสผ่านจากเครือข่ายนี้มากเกินไป กรุณารอสักครู่แล้วลองอีกครั้ง",
   "nav.stay": "ที่พัก",
   "nav.desk": "เคาน์เตอร์",
   "nav.otherIncome": "รายได้อื่น",

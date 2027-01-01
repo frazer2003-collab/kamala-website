@@ -32,6 +32,8 @@ export type BookingQuoteResult = StayQuote & {
   discountCodeError: string | null;
   discountCodeId: string | null;
   discountCodeText: string | null;
+  /** Set when this lookup was rejected before the price was calculated. */
+  rateLimitMessage?: string | null;
 };
 
 const emptyQuote: BookingQuoteResult = {

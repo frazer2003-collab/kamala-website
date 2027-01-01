@@ -39,6 +39,7 @@ type HomeDateSearchProps = {
   departure?: string;
   dateError?: boolean;
   openMonths?: readonly string[];
+  searchLimitedMessage?: string | null;
 };
 
 function addIsoDays(iso: string, days: number) {
@@ -99,6 +100,7 @@ export function HomeDateSearch({
   departure,
   dateError = false,
   openMonths = [],
+  searchLimitedMessage = null,
 }: HomeDateSearchProps) {
   const locale = useGuestLocale();
   const router = useRouter();
@@ -289,6 +291,12 @@ export function HomeDateSearch({
       {dateError ? (
         <p className="form-message form-message--error hero-atmosphere__message" role="alert">
           {guestDateError(locale, MIN_STAY_NIGHTS, MAX_STAY_NIGHTS)}
+        </p>
+      ) : null}
+
+      {searchLimitedMessage ? (
+        <p className="form-message form-message--error hero-atmosphere__message" role="alert">
+          {searchLimitedMessage}
         </p>
       ) : null}
 

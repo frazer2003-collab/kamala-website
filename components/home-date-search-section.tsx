@@ -13,6 +13,7 @@ type HomeDateSearchSectionProps = {
   dateError?: boolean;
   locale?: Locale;
   openMonths?: readonly string[];
+  searchLimitedMessage?: string | null;
 };
 
 export function HomeDateSearchSection({
@@ -24,6 +25,7 @@ export function HomeDateSearchSection({
   dateError,
   locale = "en",
   openMonths = [],
+  searchLimitedMessage = null,
 }: HomeDateSearchSectionProps) {
   return (
     <section
@@ -57,6 +59,7 @@ export function HomeDateSearchSection({
             openMonths={openMonths}
             dateError={dateError}
             departure={departure}
+            searchLimitedMessage={searchLimitedMessage}
           />
         </Suspense>
       </div>

@@ -8,6 +8,7 @@ import {
   verifyDeskPortalPasscode,
 } from "@/lib/desk-portal";
 import { hasStaffAuthConfig } from "@/lib/staff-auth";
+import { staffRateLimitOrNull } from "@/lib/enforce-request-rate-limit";
 
 export async function loginDeskPortal(formData: FormData) {
   if (!hasStaffAuthConfig()) {
@@ -18,6 +19,10 @@ export async function loginDeskPortal(formData: FormData) {
     redirect("/staff/portal/login?portal=laundry");
   }
   const kind: DeskPortalKind = "laundry";
+  const limited = await staffRateLimitOrNull("portal");
+  if (limited) {
+    redirect("/staff/portal/login?portal=laundry&error=rate-limit");
+  }
   const passcode = String(formData.get("passcode") ?? "");
   if (!verifyDeskPortalPasscode(kind, passcode)) {
     redirect("/staff/portal/login?portal=laundry&error=passcode");

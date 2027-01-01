@@ -37,6 +37,7 @@ import {
   shiftStayDatesIfArrivalFull,
 } from "@/lib/guest-night-availability";
 import { addIsoDays } from "@/lib/room-day-inventory";
+import { guestRateLimitOrNull } from "@/lib/enforce-request-rate-limit";
 
 import "./home-landing.css";
 import "./home-direct-booking.css";
@@ -102,8 +103,11 @@ export default async function Home({
   let stayDates = closedMonthStay ? null : resolvedStayDates;
   let stayAvailability: Awaited<ReturnType<typeof getRoomsStayAvailability>> | null =
     null;
+  const searchLimitedMessage = stayDates
+    ? await guestRateLimitOrNull("homeSearch", "search")
+    : null;
 
-  if (stayDates) {
+  if (stayDates && !searchLimitedMessage) {
     const today = getPropertyTodayIso();
     const latest = guestNightAvailabilityLatestIso(today);
     const searchToCandidate = addIsoDays(stayDates.arrival, 45);
@@ -160,7 +164,8 @@ export default async function Home({
     }
   }
 
-  const availabilityVerifyFailed = stayAvailability?.status === "verify-failed";
+  const availabilityVerifyFailed =
+    Boolean(searchLimitedMessage) || stayAvailability?.status === "verify-failed";
   const availabilityByRoomId = Object.fromEntries(
     (stayAvailability?.rooms ??
       rooms.map((room) => ({
@@ -168,9 +173,10 @@ export default async function Home({
         availableCount: room.availableCount,
       }))).map((entry) => [entry.roomId, entry.availableCount]),
   );
-  const quotesByRoomId = stayDates
-    ? await getBookingQuotesForRooms(rooms, stayDates.arrival, stayDates.departure, promotions)
-    : {};
+  const quotesByRoomId =
+    stayDates && !searchLimitedMessage
+      ? await getBookingQuotesForRooms(rooms, stayDates.arrival, stayDates.departure, promotions)
+      : {};
   const appUrl = getMetadataBase()?.origin ?? null;
   const lodgingJsonLd = buildHomePageJsonLd(settings, rooms, appUrl);
   const websiteJsonLd = buildHomePageWebSiteJsonLd(settings, appUrl);
@@ -205,6 +211,7 @@ export default async function Home({
             locale={locale}
             propertyName={settings.propertyName}
             propertyTagline={settings.propertyTagline}
+            searchLimitedMessage={searchLimitedMessage}
           />
         </div>
       </HomeHeroShell>

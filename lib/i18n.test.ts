@@ -12,6 +12,8 @@ describe("payment error translations", () => {
     assert.notEqual(t("th", "card_processing"), "");
     assert.notEqual(t("en", "cardPaymentStartFailed"), "");
     assert.notEqual(t("th", "cardPaymentStartFailed"), "");
+    assert.notEqual(t("en", "requestRateLimited"), t("th", "requestRateLimited"));
+    assert.match(t("th", "requestRateLimited"), /คำขอ/);
   });
 
   it("does not direct guests to missing bank details after QR failure", () => {

@@ -18,6 +18,22 @@ export type StaffPatchNote = {
  */
 export const STAFF_PATCH_NOTES: StaffPatchNote[] = [
   {
+    id: "2027-01-01-request-rate-limits",
+    date: "2027-01-01",
+    title: "Sign-in tries are limited",
+    summary:
+      "Too many sign-in or passcode tries from one connection are stopped before they slow the site.",
+    image: {
+      src: "/staff/patch-notes/request-rate-limits.jpg",
+      alt: "Staff sign-in showing too many attempts from this connection",
+    },
+    changes: [
+      "Staff sign-in stops after 20 tries in 15 minutes from the same connection.",
+      "The Finance and Settings passcode, and the laundry portal passcode, use the same limit.",
+      "The message is shown in the staff language you have selected.",
+    ],
+  },
+  {
     id: "2026-12-25-edit-request-values",
     date: "2026-12-25",
     title: "Edit requests show old and new values",

@@ -68,9 +68,10 @@ import {
   releaseDiscountCodeUse,
 } from "@/lib/discount-codes-store";
 import {
-  getBookingQuote,
+  getBookingQuote as loadBookingQuote,
   quoteRoomStay,
 } from "@/lib/booking-quote";
+import { guestRateLimitOrNull } from "@/lib/enforce-request-rate-limit";
 import { isRoomBookable } from "@/lib/room-availability";
 import { resolveStayStatusFromDates } from "@/lib/stay-status";
 import { parseStayEndReason } from "@/lib/stay-end-reason";
@@ -143,7 +144,33 @@ function calendarHrefFromFormData(
   });
 }
 
-export { getBookingQuote };
+export async function getBookingQuote(
+  roomId: string,
+  arrival: string,
+  departure: string,
+  discountCodeInput?: string,
+) {
+  const limited = await guestRateLimitOrNull("quote");
+  if (limited) {
+    return {
+      nights: 0,
+      total: 0,
+      baseTotal: 0,
+      promoNights: 0,
+      hasPromotion: false,
+      baseNightlyRate: 0,
+      effectiveNightlyRate: null,
+      promoPercentOff: null,
+      promoNote: null,
+      discountCodeApplied: false,
+      discountCodeError: null,
+      discountCodeId: null,
+      discountCodeText: null,
+      rateLimitMessage: limited,
+    };
+  }
+  return loadBookingQuote(roomId, arrival, departure, discountCodeInput);
+}
 
 export type BookingFormValues = {
   guestName: string;
@@ -308,6 +335,11 @@ export async function createBookingRequest(
   _previousState: BookingActionState,
   formData: FormData,
 ): Promise<BookingActionState> {
+  const limited = await guestRateLimitOrNull("booking");
+  if (limited) {
+    return bookingErrorState(limited, formData);
+  }
+
   const guestName = getValue(formData, "guest-name");
   const guestEmail = getValue(formData, "guest-email").toLowerCase();
   const guestPhone = getValue(formData, "guest-phone");
@@ -715,6 +747,11 @@ export async function cancelPendingBooking(
     return;
   }
 
+  const limited = await guestRateLimitOrNull("payment");
+  if (limited) {
+    return;
+  }
+
   const supabase = createStaffSupabaseClient();
   const { data: booking } = await supabase
     .from("booking_requests")
@@ -820,8 +857,13 @@ export async function startCardPaymentForBooking(
   conversationToken: string,
 ): Promise<
   | { ok: true; clientSecret: string; stayTotal: number; cardTotalDue: number }
-  | { ok: false; errorCode: "cardPaymentStartFailed" }
+  | { ok: false; errorCode: "cardPaymentStartFailed" | "requestRateLimited" }
 > {
+  const limited = await guestRateLimitOrNull("payment");
+  if (limited) {
+    return { ok: false, errorCode: "requestRateLimited" };
+  }
+
   if (!bookingId || !conversationToken) {
     return { ok: false, errorCode: "cardPaymentStartFailed" };
   }
@@ -933,9 +975,15 @@ export async function claimBankTransferPayment(
       errorCode:
         | "bankTransferClaimFailed"
         | "card_already_paid"
-        | "card_processing";
+        | "card_processing"
+        | "requestRateLimited";
     }
 > {
+  const limited = await guestRateLimitOrNull("payment");
+  if (limited) {
+    return { ok: false, errorCode: "requestRateLimited" };
+  }
+
   if (!bookingId || !conversationToken) {
     return { ok: false, errorCode: "bankTransferClaimFailed" };
   }
@@ -1077,6 +1125,11 @@ export async function claimBankTransferPayment(
 export async function setPendingBookingPaymentMethods(
   bookingId: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+  const limited = await guestRateLimitOrNull("payment");
+  if (limited) {
+    return { ok: false, message: limited };
+  }
+
   if (!bookingId) {
     return { ok: false, message: "Payment method update failed. Try again." };
   }
